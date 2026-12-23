@@ -1212,7 +1212,13 @@ async function addGame(){
 // ── 예정 경기 / 점수 입력 ──
 // sched=true : 아직 결과(점수)가 없는 경기. 순위·전적·통계에서 빠진다.
 function gStart(g){return new Date(`${g.date}T${g.time||'00:00'}:00`);}
-function gStarted(g){return gStart(g).getTime()<=Date.now();}
+// 미리보기(?preview=alarm): 다음 예정 경기가 막 시작한 것처럼 보여준다. 데이터는 바꾸지 않는다.
+const PREVIEW_ALARM=new URLSearchParams(location.search).get('preview')==='alarm';
+function nowMs(){
+  if(PREVIEW_ALARM){const t=games.filter(g=>g.sched).map(g=>gStart(g).getTime()).filter(t=>t>Date.now()).sort((a,b)=>a-b)[0];if(t)return t+5*60000;}
+  return Date.now();
+}
+function gStarted(g){return gStart(g).getTime()<=nowMs();}
 function playedGames(){return games.filter(g=>!g.sched);}
 function fmtWhen(g){return fmtDate(g.date)+(g.time?` ${g.time}`:'');}
 function gScore(g){return g.sched?'결과 입력 전':`${g.scoreA}:${g.scoreB}`;}
@@ -1623,7 +1629,7 @@ async function selfAbsent(){
 // 경기 당일 알림: 경기 시작 시각부터 다음 날 자정까지, 아직 본인 기록이 없는 사람에게
 // 홈 배너와 (기기당 경기마다 한 번) 입력 창을 띄운다. 기록 요청을 보낸 경기는 기간 제한 없이 배너 유지.
 function inPromptWindow(g){
-  const n=Date.now(),end=new Date(g.date+'T00:00:00').getTime()+2*864e5;
+  const n=nowMs(),end=new Date(g.date+'T00:00:00').getTime()+2*864e5;
   return n>=gStart(g).getTime()&&n<end;
 }
 function needsMine(g,me){
@@ -1635,7 +1641,7 @@ function needsMine(g,me){
   return true;
 }
 function dayWord(g){
-  const t=new Date();t.setHours(0,0,0,0);
+  const t=new Date(nowMs());t.setHours(0,0,0,0);
   const d=Math.round((t.getTime()-new Date(g.date+'T00:00:00').getTime())/864e5);
   return d<=0?'오늘':d===1?'어제':'지난';
 }
@@ -1655,7 +1661,8 @@ function autoPrompt(){
   const g=games.find(x=>inPromptWindow(x)&&needsMine(x,me));
   if(!g)return;
   const key='gladius_prompted_'+g.id;
-  try{if(localStorage.getItem(key))return;localStorage.setItem(key,'1');}catch(e){return;}
+  if(PREVIEW_ALARM){if(window._pvShown)return;window._pvShown=true;}
+  else{try{if(localStorage.getItem(key))return;localStorage.setItem(key,'1');}catch(e){return;}}
   openSelfModal(g.id);
 }
 setInterval(()=>{renderTodo();autoPrompt();},60000);
