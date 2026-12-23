@@ -353,6 +353,11 @@ tr:last-child td{border-bottom:none}
 .self-note.ok{border-left-color:var(--green);background:#EAF6EE;color:#0E5C2F}
 .self-prog{font-size:17px;color:var(--muted);margin-top:14px;padding-top:12px;border-top:1px solid var(--border)}
 .self-status{font-size:18px;margin-top:12px;padding:10px 12px;border-left:5px solid var(--amber);background:#fffbeb;color:#5F3A00}
+.self-status summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:700}
+.self-status summary::-webkit-details-marker{display:none}
+.self-status summary::after{content:'이름 보기';font-size:15px;font-weight:400;text-decoration:underline;flex-shrink:0}
+.self-status[open] summary::after{content:'접기'}
+.self-status .ss-names{margin-top:8px;font-size:16px;line-height:1.5}
 .self-status.ok{border-left-color:var(--green);background:#EAF6EE;color:#0E5C2F}
 .self-done{text-align:center;padding:14px 0 6px}
 .self-done .ic{width:56px;height:56px;stroke:var(--green);stroke-width:2.4}
@@ -1487,7 +1492,7 @@ function selfStatusHtml(g){
   const st=gamePending(g);
   if(!st.total)return'';
   if(!st.pending.length)return`<div class="self-status ok">기록 입력 ${st.done}/${st.total}명 · 전원 입력 완료</div>`;
-  return`<div class="self-status">기록 입력 ${st.done}/${st.total}명 · 미입력: ${st.pending.map(pid=>esc(pLabel(pid))).join(', ')}</div>`;
+  return`<details class="self-status"><summary>기록 입력 ${st.done}/${st.total}명 · 미입력 ${st.pending.length}명</summary><div class="ss-names">${st.pending.map(pid=>esc(pLabel(pid))).join(', ')}</div></details>`;
 }
 function gameRef(gid){return window._doc(window._db,`seasons/${curSeasonId}/games`,gid);}
 // 여러 명이 동시에 저장해도 서로 덮어쓰지 않도록 트랜잭션으로 저장
