@@ -555,6 +555,7 @@ tr:last-child td{border-bottom:none}
     <div class="dash-grid">
       <div class="dash-card"><h3>득점 TOP 5</h3><div id="dash-scorers"></div></div>
       <div class="dash-card"><h3>어시스트 TOP 5</h3><div id="dash-assists"></div></div>
+      <div class="dash-card"><h3>배지 TOP 5</h3><div id="dash-badges"></div></div>
       <div class="dash-card"><h3>이번 주 핫 플레이어</h3><div id="dash-hot"></div></div>
       <div class="dash-card"><h3>최근 경기</h3><div id="dash-recent"></div></div>
     </div>
@@ -1119,6 +1120,7 @@ const BART={
   king:()=>`<rect x="40" y="58" width="70" height="44" rx="5" fill="#fff" ${BOL}/><path d="M58 70h34" stroke="${BC.ink}" stroke-width="6" stroke-linecap="round"/><path d="M62 70V52h26v18" fill="${BC.teal}" ${BOL}/><path d="M48 44l-6-28 17 12 16-22 16 22 17-12-6 28z" fill="${BC.gold}" ${BOL}/>`,
   scribe:()=>`<rect x="40" y="20" width="62" height="80" rx="7" fill="#fff" ${BOL}/><rect x="58" y="12" width="26" height="16" rx="5" fill="${BC.grey}" ${BOL}/><path d="M52 46h38M52 60h38M52 74h24" stroke="${BC.grey}" stroke-width="5" stroke-linecap="round"/><path d="M118 34L88 84l-4 16 13-10 30-50z" fill="${BC.org}" ${BOL}/><path d="M84 100l4-16 9 6z" fill="${BC.ink}"/>`,
   brag:()=>`<path d="M36 50h18l40-26v64L54 70H36z" fill="#fff" ${BOL}/><path d="M54 50v20" stroke="${BC.ink}" stroke-width="3"/><path d="M40 70l6 26h14l-6-26z" fill="${BC.org}" ${BOL}/><path d="M106 40q10 16 0 32M116 30q16 26 0 52" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/>`,
+  collect:()=>`<path transform="translate(44,56) scale(1.05)" d="M0 -22L22 -16V4C22 18 12 26 0 31C-12 26 -22 18 -22 4V-16Z" fill="#C9712E" ${BOL}/><path transform="translate(106,56) scale(1.05)" d="M0 -22L22 -16V4C22 18 12 26 0 31C-12 26 -22 18 -22 4V-16Z" fill="#E9EEF2" ${BOL}/><path transform="translate(75,50) scale(1.5)" d="M0 -22L22 -16V4C22 18 12 26 0 31C-12 26 -22 18 -22 4V-16Z" fill="${BC.gold}" ${BOL}/>`+bStar(75,50,15,'#fff'),
   hat:()=>`<ellipse cx="75" cy="58" rx="40" ry="9" fill="${BC.ink}" ${BOL}/><path d="M52 56V22q23-9 46 0v34q-23 8-46 0z" fill="${BC.ink}" ${BOL}/><path d="M52 44q23 8 46 0v10q-23 8-46 0z" fill="${BC.org}" stroke="${BC.ink}" stroke-width="2"/><ellipse cx="75" cy="21" rx="23" ry="6" fill="#3A4048" ${BOL}/>`+bPuck(48,84,11,4.2,7)+bPuck(75,90,11,4.2,7)+bPuck(102,84,11,4.2,7),
   poker:()=>bPuck(75,88,26,9,9)+bPuck(75,70,26,9,9)+bPuck(75,52,26,9,9)+bPuck(75,34,26,9,9)+bStar(112,26,9,'#fff'),
   helper:()=>bStick([[32,12],[58,94],[80,88]])+bPuck(104,36,11,4.2,7)+bPuck(112,60,11,4.2,7)+bPuck(104,84,11,4.2,7)+`<path d="M70 40l18-2M72 62l24 0M74 84l14 2" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".85"/>`,
@@ -1186,6 +1188,7 @@ const BD=[
   {id:'king',cat:'fun',name:'킹메이커',art:'king',label:'KINGMAKER',desc:'내가 뽑은 사람이 MVP가 된 경기 5번',t:x=>x.king>=5},
   {id:'scribe',cat:'fun',name:'성실 기록원',art:'scribe',label:'SCRIBE',desc:'내 기록을 직접 입력한 경기 10번',t:x=>x.scribe>=10},
   {id:'brag',cat:'fun',name:'자랑쟁이',art:'brag',label:'SHOW OFF',desc:'결과 카드를 단톡방에 3번 공유',t:x=>x.brag>=3},
+  {id:'collect',cat:'fun',name:'배지 수집가',art:'collect',label:'COLLECTOR',desc:'다른 배지 10개 모으기',t:x=>false},
   {id:'t_goal',cat:'title',name:'득점왕',art:'sniper',label:'TOP SCORER',desc:'시즌 최다 골 (시즌 종료 시)',t:x=>x.title.goal},
   {id:'t_ast',cat:'title',name:'도움왕',art:'play',label:'TOP ASSIST',desc:'시즌 최다 어시스트 (시즌 종료 시)',t:x=>x.title.ast},
   {id:'t_pts',cat:'title',name:'포인트왕',art:'points',label:'TOP POINTS',desc:'시즌 최다 포인트 (시즌 종료 시)',t:x=>x.title.pts},
@@ -1254,6 +1257,10 @@ function badgeStates(pid,gs,titles){
   return BD.map(b=>{
     if(b.cat==='tier'){const val=b.v(x)||0;const tier=b.th.filter(n=>val>=n).length;return{b,tier,val,earned:tier>0,key:b.id+':'+tier};}
     const ok=!!b.t(x);return{b,tier:ok?1:0,val:ok?1:0,earned:ok,key:b.id+':1'};
+  }).map((st,i,arr)=>{
+    if(st.b.id!=='collect')return st;
+    const n=arr.filter(o=>o.b.id!=='collect'&&o.earned).length,ok=n>=10;   // 다른 배지 개수로 판정
+    return{...st,tier:ok?1:0,val:n,earned:ok};
   });
 }
 function badgeLook(st){return st.b.cat==='tier'?BD_TIER[st.tier||1]:st.b.cat==='shot'?'red':st.b.cat==='fun'?'ice':'legend';}
@@ -1264,6 +1271,7 @@ function badgeDraw(st,o={}){
 }
 function badgeSub(st){
   const b=st.b;
+  if(b.id==='collect'&&!st.earned)return`${st.val} / 10개`;
   if(b.cat!=='tier')return st.earned?'획득':esc(b.desc.replace(/ \(.*\)$/,''));
   return st.earned?`${st.tier} / 3단계`:`${st.val} / ${b.th[0]}${b.unit}`;
 }
@@ -2397,6 +2405,8 @@ function renderDash(){
 
   document.getElementById('dash-scorers').innerHTML=splitRankHtml(allStats,'total','골');
   document.getElementById('dash-assists').innerHTML=splitRankHtml(allStats,'a','A');
+  {const br=badgeRanking().slice(0,5),el=document.getElementById('dash-badges');
+   if(el)el.innerHTML=br.length?br.map(r=>`<div class="rank-row" onclick="bdWho='${r.p.id}';switchTab('badges')" style="cursor:pointer"><span class="rank-num ${r.rank===1?'top':''}">${r.rank}</span><span class="rank-name">#${r.p.number} ${r.p.name}</span><span class="rank-val">${r.n}<small>개</small></span></div>`).join(''):'<div class="empty" style="padding:1rem">아직 배지 없음</div>';}
 
   // 최근 경기 — 승리팀 강조 + 요일
   const recent=playedGames().slice(0,5);
