@@ -850,6 +850,7 @@ tr:last-child td{border-bottom:none}
   <div class="modal">
     <div class="modal-head"><h3 id="badge-title">배지</h3><button class="btn btn-sm btn-ghost" onclick="closeBadge()">✕</button></div>
     <div id="badge-detail"></div>
+    <button class="btn btn-block btn-share" id="badge-share" style="margin-top:14px" onclick="shareBadgeImage()">이미지로 공유하기</button>
     <div class="modal-foot"><button class="btn btn-primary" onclick="closeBadge()">닫기</button></div>
   </div>
 </div>
@@ -1354,6 +1355,8 @@ function openBadge(id,pid){
     prog=`<div class="bd-tiers">${row}</div><div class="bd-prog"><div class="bd-prog-t">${esc(b.what)} <b>${st.val}</b>${next?` · ${BD_TIER_KO[st.tier+1]}까지 ${next-st.val}${b.unit}`:' · 최고 단계 달성'}</div><div class="bd-bar"><i style="width:${next?Math.min(100,Math.round((st.val-base)/(next-base)*100)):100}%"></i></div></div>`;
   }else prog=`<div class="bd-prog"><div class="bd-prog-t">${esc(b.desc)}</div></div>`;
   const holders=players.map(x=>({p:x,s:badgeStates(x.id,games,titles).find(s=>s.b.id===id)})).filter(h=>h.s.earned).sort((a,c)=>c.s.tier-a.s.tier||c.s.val-a.s.val||(parseInt(a.p.number)||999)-(parseInt(c.p.number)||999));
+  badgeOpen=who&&p?{id,pid:who}:null;
+  document.getElementById('badge-share').style.display=badgeOpen?'':'none';
   document.getElementById('badge-title').textContent=b.name;
   document.getElementById('badge-detail').innerHTML=`<div class="bd-hero">${badgeDraw(st,{size:150})}<div class="bd-hero-who">${p?`#${esc(p.number)} ${esc(p.name)}`:''} · ${st.earned?(b.cat==='tier'?BD_TIER_KO[st.tier]:'획득'):'아직 없음'}</div></div>
     ${prog}
@@ -1537,12 +1540,33 @@ async function drawReportImage(g){
   rule();cvText(ctx,`출석 ${d.att.length}명 · 기록 입력 ${d.entered}명`,60,y+10,{font:`600 34px ${F_TXT}`,fill:'#C9CED3'});
   return c;
 }
+// 배지 한 개 1080×1350
+async function drawBadgeImage(id,pid){
+  await cvFonts();
+  const b=BD.find(x=>x.id===id),p=players.find(x=>x.id===pid);if(!b||!p)return null;
+  const st=badgeStates(pid,games).find(x=>x.b.id===id),W=1080,H=1350,[c,ctx]=cvNew(W,H);
+  ctx.fillStyle=CV.ink;ctx.fillRect(0,0,W,H);ctx.fillStyle=CV.org;ctx.fillRect(0,0,20,H);
+  cvLogo(ctx,480,200,760,'#fff',.05);
+  cvBrand(ctx,W,120,st.earned?'배지 획득':'도전 중');
+  await cvBadge(ctx,st,190,190,700);
+  const ns=cvFit(ctx,b.name,W-120,120,`italic 800 $px ${F_DISP}`);
+  cvText(ctx,b.name+(b.cat==='tier'&&st.earned?' · '+BD_TIER_KO[st.tier]:''),W/2,1040,{font:`800 ${Math.min(ns,92)}px ${F_TXT}`,align:'center',fill:'#fff'});
+  const sub=b.cat==='tier'?`${b.what} ${st.val}${st.tier<3?` · ${BD_TIER_KO[st.tier+1]}까지 ${b.th[st.tier]-st.val}${b.unit}`:' · 최고 단계'}`:b.desc.replace(/ \(.*\)$/,'');
+  const ss=cvFit(ctx,sub,W-120,44,`600 $px ${F_TXT}`);
+  cvText(ctx,sub,W/2,1110,{font:`600 ${ss}px ${F_TXT}`,align:'center',fill:'#C9CED3'});
+  ctx.fillStyle='#2E343C';ctx.fillRect(60,1170,W-120,3);
+  const who=`#${p.number} ${p.name}`,ws=cvFit(ctx,who,W-120,84,`italic 800 $px ${F_DISP}`);
+  cvText(ctx,who,W/2,1270,{font:`italic 800 ${ws}px ${F_DISP}`,align:'center',fill:'#fff'});
+  return c;
+}
+let badgeOpen=null;
+function shareBadgeImage(){if(badgeOpen)shareCanvas(()=>drawBadgeImage(badgeOpen.id,badgeOpen.pid),`gladius-badge-${badgeOpen.id}`,'');}
 // 이미지 공유: 공유 시트(카톡 등) → 안 되면 파일 저장
 async function shareCanvas(make,name,text){
   let c;try{c=await make();}catch(e){c=null;}
-  if(!c){alert('이미지를 만들지 못했어요. 글로 공유를 이용해주세요.');return false;}
+  if(!c){alert('이미지를 만들지 못했어요. 잠시 후 다시 시도해주세요.');return false;}
   const blob=await new Promise(r=>{try{c.toBlob(r,'image/png');}catch(e){r(null);}});
-  if(!blob){alert('이 브라우저에서는 이미지를 만들 수 없어요. 글로 공유를 이용해주세요.');return false;}
+  if(!blob){alert('이 브라우저에서는 이미지를 만들 수 없어요. 사파리나 크롬에서 열어주세요.');return false;}
   const file=new File([blob],name+'.png',{type:'image/png'});
   if(navigator.canShare&&navigator.canShare({files:[file]})){
     try{await navigator.share({files:[file],text:text||''});return true;}catch(e){if(e&&e.name==='AbortError')return false;}
@@ -1623,7 +1647,7 @@ function openReport(gid){
     <div class="rp-foot">출석 ${d.att.length}명 · 기록 입력 ${d.entered}명${d.pimTop?` · 최다 반칙 ${esc(d.pn(d.pimTop.playerId))} ${d.pimTop.pim}회`:''}</div>
   </div>
   ${!d.entered?'<div class="self-note" style="margin-top:10px">아직 입력된 개인 기록이 없어요. 기록이 들어오면 리포트가 채워져요.</div>':''}
-  <button class="btn btn-block btn-share" style="margin-top:10px" onclick="shareReportImage()">${IC.horn}이미지로 공유하기</button><button class="share-txt" onclick="shareReport()">글로 공유</button>`;
+  <button class="btn btn-block btn-share" style="margin-top:10px" onclick="shareReportImage()">${IC.horn}이미지로 공유하기</button>`;
   document.getElementById('report-modal').classList.add('open');
 }
 function closeReport(){document.getElementById('report-modal').classList.remove('open');reportGameId=null;}
@@ -2396,7 +2420,7 @@ function renderSelf(){
   // 2) 저장 완료
   if(selfView==='done'){
     body.innerHTML=`
-      ${(g.records||[]).some(r=>r.playerId===me)?`<div class="self-saved">${IC.done}<span class="msg">${esc(selfDoneMsg)}</span></div>${resultHtml(g,me)}<button class="btn btn-block btn-share" onclick="shareResultImage()">${IC.horn}이미지로 자랑하기</button><button class="share-txt" onclick="shareResult()">글로 공유</button>`:`<div class="self-done">${IC.done}<div class="who">${esc(pLabel(me))}</div><div class="msg">${esc(selfDoneMsg)}</div></div>`}
+      ${(g.records||[]).some(r=>r.playerId===me)?`<div class="self-saved">${IC.done}<span class="msg">${esc(selfDoneMsg)}</span></div>${resultHtml(g,me)}<button class="btn btn-block btn-share" onclick="shareResultImage()">${IC.horn}이미지로 자랑하기</button>`:`<div class="self-done">${IC.done}<div class="who">${esc(pLabel(me))}</div><div class="msg">${esc(selfDoneMsg)}</div></div>`}
       ${selfProgressHtml(g)}
       <div class="modal-foot" style="flex-wrap:wrap">
         <button class="btn" onclick="selfEdit()">수정</button>
