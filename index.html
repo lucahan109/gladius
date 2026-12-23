@@ -2838,12 +2838,11 @@ function renderStats(){
   const attTotal=games.filter(g=>!g.sched||(g.lineup||[]).length).length;
   const att=[...allStats].filter(p=>p.gp>0).sort((a,b)=>b.gp-a.gp||(parseInt(a.number)||999)-(parseInt(b.number)||999));
   let attRank=0,attPrev=null;
-  document.getElementById('sub-attend').innerHTML=!att.length?'<div class="empty">출석 기록 없음</div>':`<table class="stats-table" style="table-layout:fixed;width:100%"><colgroup><col style="width:13%"><col style="width:40%"><col style="width:27%"><col style="width:20%"></colgroup>
-    <thead><tr><th>#</th><th>선수</th><th>팀</th><th style="text-align:right">출석</th></tr></thead>
+  document.getElementById('sub-attend').innerHTML=!att.length?'<div class="empty">출석 기록 없음</div>':`<table class="stats-table" style="table-layout:fixed;width:100%"><colgroup><col style="width:13%"><col style="width:67%"><col style="width:20%"></colgroup>
+    <thead><tr><th>#</th><th>선수</th><th style="text-align:right">출석</th></tr></thead>
     <tbody>${att.map((p,i)=>{if(p.gp!==attPrev){attRank=i+1;attPrev=p.gp;}return`<tr>
       <td style="font-weight:700;color:var(--muted)">${attRank}</td>
-      <td style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${streakChip(streakOf(p.id,games).cur)}#${p.number} ${p.name}</td>
-      <td>${p.teamName?`<span style="display:inline-flex;align-items:center;gap:4px;overflow:hidden"><span class="team-dot" style="background:${p.teamColor};flex-shrink:0"></span><span style="overflow:hidden;text-overflow:ellipsis">${p.teamName}</span></span>`:'<span style="color:var(--muted)">-</span>'}</td>
+      <td style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><span class="team-dot" title="${p.teamName||'미배정'}" style="background:${p.teamName?p.teamColor:'#c5cad1'};margin-right:6px"></span>${streakChip(streakOf(p.id,games).cur)}#${p.number} ${p.name}</td>
       <td style="text-align:right;font-weight:700;white-space:nowrap">${p.gp}<span style="font-weight:400;color:var(--muted)">/${attTotal}</span></td>
     </tr>`;}).join('')}</tbody></table>`;
   document.getElementById('sub-log').innerHTML=!playedGames().length?'<div class="empty">경기 없음</div>':playedGames().map(g=>`<div class="gl-row">
