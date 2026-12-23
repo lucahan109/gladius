@@ -2565,7 +2565,9 @@ async function selfAbsent(){
 // 경기 당일 알림: 경기 시작 시각부터 다음 날 자정까지, 아직 본인 기록이 없는 사람에게
 // 홈 배너와 (기기당 경기마다 한 번) 입력 창을 띄운다. 기록 요청을 보낸 경기는 기간 제한 없이 배너 유지.
 function inPromptWindow(g){
-  const n=nowMs(),end=new Date(g.date+'T00:00:00').getTime()+2*864e5;
+  // 경기 시작부터 다음 경기 당일 0시 전까지 (다음 경기가 없으면 일주일)
+  const n=nowMs(),next=games.filter(x=>x.id!==g.id&&x.date>g.date).map(x=>x.date).sort()[0];
+  const end=next?new Date(next+'T00:00:00').getTime():new Date(g.date+'T00:00:00').getTime()+8*864e5;
   return n>=gStart(g).getTime()&&n<end;
 }
 function needsMine(g,me){
@@ -2594,7 +2596,8 @@ function autoPrompt(){
   if(pendingLink||!players.length||!teams.length)return;
   if(document.querySelector('.modal-bg.open'))return;
   const me=getMe();
-  const g=games.find(x=>inPromptWindow(x)&&needsMine(x,me));
+  // 자동으로 뜨는 창은 경기 다음 날까지만, 배너는 다음 경기 당일 전까지
+  const g=games.find(x=>inPromptWindow(x)&&nowMs()<new Date(x.date+'T00:00:00').getTime()+2*864e5&&needsMine(x,me));
   if(!g)return;
   const key='gladius_prompted_'+g.id;
   if(PREVIEW_ALARM){if(window._pvShown)return;window._pvShown=true;}
