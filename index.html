@@ -2121,8 +2121,11 @@ function fmtDate(dateStr){
 function renderGameList(){
   const el=document.getElementById('game-list');if(!el)return;
   if(!games.length){el.innerHTML='<div class="empty">등록된 경기가 없습니다</div>';return;}
-  const upcoming=games.filter(g=>g.sched&&!gStarted(g)).reverse();
-  const shown=games.filter(g=>!g.sched||gStarted(g));
+  // 경기 당일은 시작 전이라도 카드로 맨 위에 보여준다
+  const _d=new Date(nowMs()),today=`${_d.getFullYear()}-${String(_d.getMonth()+1).padStart(2,'0')}-${String(_d.getDate()).padStart(2,'0')}`;
+  const onList=g=>!g.sched||gStarted(g)||g.date<=today;
+  const upcoming=games.filter(g=>!onList(g)).reverse();
+  const shown=games.filter(onList);
   const upHtml=upcoming.length?`<details class="up-wrap"${shown.length?'':' open'}><summary>예정 경기 ${upcoming.length}경기 · 다음 ${esc(fmtWhen(upcoming[0]).slice(5))}</summary>${upcoming.map(g=>`<div class="up-row"><span class="up-when">${esc(fmtWhen(g).slice(5))}</span><span class="up-match">${esc(g.teamAName)} vs ${esc(g.teamBName)}</span><button class="up-del admin-only" onclick="removeGame('${g.id}')">삭제</button></div>`).join('')}</details>`:'';
   el.innerHTML=upHtml+shown.map(g=>{
     const w=g.scoreA>g.scoreB?'A':g.scoreA<g.scoreB?'B':'TIE';
