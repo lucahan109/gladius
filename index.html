@@ -2,14 +2,20 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8"/>
-<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
 <title>GLADIUS MANAGER</title>
 <meta property="og:title" content="GLADIUS MANAGER"/>
 <meta property="og:description" content="글라디우스 아이스하키 클럽 리그 관리"/>
+<meta property="og:image" content="https://gladius-blush.vercel.app/og.png"/>
+<meta name="theme-color" content="#000000"/>
+<link rel="icon" type="image/svg+xml" href="logo.svg"/>
+<link rel="apple-touch-icon" href="icon-180.png"/>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css"/>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;1,700;1,800&display=swap"/>
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-import { getFirestore,collection,addDoc,deleteDoc,doc,onSnapshot,updateDoc,query,orderBy } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+import { getFirestore,collection,addDoc,deleteDoc,doc,onSnapshot,updateDoc,query,orderBy,runTransaction } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 const firebaseConfig={
   apiKey:"AIzaSyD9kQJ35TDt4PtADW2PliDdKYJ-MbbjlnY",
   authDomain:"gladius-36a9a.firebaseapp.com",
@@ -22,325 +28,453 @@ const app=initializeApp(firebaseConfig);
 const db=getFirestore(app);
 window._db=db;window._col=collection;window._addDoc=addDoc;window._deleteDoc=deleteDoc;
 window._doc=doc;window._onSnapshot=onSnapshot;window._updateDoc=updateDoc;
-window._query=query;window._orderBy=orderBy;
+window._query=query;window._orderBy=orderBy;window._runTx=runTransaction;
 document.dispatchEvent(new Event("db-ready"));
 </script>
 
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Bebas+Neue&display=swap');
 :root{
-  --navy:#0d1f3c;--blue:#1a3a6b;--accent:#2e7dd1;--ice:#e8f4fd;
-  --red:#c0392b;--green:#1e7e34;--amber:#c67b00;
-  --text:#1a1a2e;--muted:#64748b;--border:#e2e8f0;--bg:#f8fafc;--white:#fff;
+  --ink:#000;         /* 검정: 헤더, 전광판, 하단 탭 */
+  --panel:#14171B;    /* 어두운 패널 */
+  --silver:#A2AAAD;   /* 실버 */
+  --red:#E60012;      /* 글라디우스 로고 레드 */
+  --bg:#E8EBEE;       /* 얼음 */
+  --white:#fff;
+  --border:#CDD3DA;
+  --muted:#4A5360;
+  --text:#0E1114;
+  --accent:#1B4F9C;   /* 블루라인 */
+  --ice:#E3ECF7;
+  --green:#12703A;--amber:#B26A00;
+  --navy:#000;--blue:#0E1114; /* 예전 변수명 (템플릿에서 계속 사용) */
+  --num:'Barlow Condensed','Pretendard Variable',Pretendard,sans-serif;
+  --tabbar-h:72px;
 }
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
-.site-header{background:var(--navy);padding:0 1.5rem;display:flex;align-items:center;justify-content:space-between;height:54px;position:sticky;top:0;z-index:50}
-.logo{display:flex;align-items:center;gap:10px}
-.logo-icon{width:30px;height:30px;background:var(--accent);border-radius:7px;display:flex;align-items:center;justify-content:center}
-.logo-icon svg{width:18px;height:18px}
-.logo-text{font-family:'Bebas Neue',sans-serif;font-size:20px;letter-spacing:1px;color:#fff}
-.logo-sub{font-size:10px;color:rgba(255,255,255,0.45)}
-.conn-wrap{display:flex;align-items:center;gap:6px}
-.status-dot{width:7px;height:7px;border-radius:50%;background:#6b7280;transition:background 0.3s}
-.status-dot.on{background:#22c55e;box-shadow:0 0 5px #22c55e88}
-#conn-label{font-size:11px;color:rgba(255,255,255,0.5)}
-.season-bar{background:var(--white);border-bottom:1px solid var(--border);padding:0 1.5rem;display:flex;align-items:center;gap:10px;height:46px;overflow-x:auto}
-.season-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;color:var(--muted);white-space:nowrap}
-.season-select{padding:5px 10px;font-size:13px;font-family:inherit;border:1px solid var(--border);border-radius:7px;background:var(--white);color:var(--text);outline:none;cursor:pointer;max-width:200px;flex-shrink:0}
-.btn-new-season{padding:5px 12px;font-size:12px;font-weight:500;font-family:inherit;border:1px solid var(--border);border-radius:7px;background:var(--white);color:var(--muted);cursor:pointer;transition:all 0.15s;white-space:nowrap;flex-shrink:0}
-.btn-new-season:hover{background:var(--ice);color:var(--accent);border-color:var(--accent)}
-.nav-tabs{background:var(--white);border-bottom:1px solid var(--border);display:flex;padding:0 0.5rem;overflow-x:auto;-webkit-overflow-scrolling:touch}
-.nav-tab{padding:11px 14px;font-size:12px;font-weight:500;cursor:pointer;border:none;background:transparent;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px;transition:all 0.15s;white-space:nowrap;font-family:inherit;display:flex;align-items:center;gap:4px;flex-shrink:0}
-.nav-tab:hover{color:var(--text)}
-.nav-tab.active{color:var(--blue);border-bottom-color:var(--blue)}
-.cnt{background:var(--ice);color:var(--accent);font-size:10px;padding:1px 5px;border-radius:9px;font-weight:700}
-.main{max-width:960px;margin:0 auto;padding:1.5rem 1rem 4rem}
+html{-webkit-text-size-adjust:100%}
+body{font-family:'Pretendard Variable',Pretendard,-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',sans-serif;font-size:17px;line-height:1.5;background:var(--bg);color:var(--text);min-height:100vh;word-break:keep-all;-webkit-tap-highlight-color:transparent}
+button,input,select{font-family:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.ic{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+
+/* ── 헤더 ── */
+.site-header{background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;min-height:72px;border-bottom:3px solid;border-image:linear-gradient(90deg,#5F6770,#E6E9EC 50%,#5F6770) 1}
+.logo{display:flex;align-items:center;gap:12px;min-width:0}
+.logo-mark{width:44px;height:46px;flex-shrink:0;fill:var(--red)}
+.logo-text{font-family:var(--num);font-weight:800;font-style:italic;font-size:38px;letter-spacing:1.5px;line-height:.95;color:#fff}
+.logo-sub{font-family:var(--num);font-weight:600;font-size:15px;letter-spacing:2.6px;text-transform:uppercase;color:var(--silver);margin-top:3px;white-space:nowrap}
+.conn-wrap{display:flex;align-items:center;gap:6px;flex-shrink:0}
+.status-dot{width:10px;height:10px;border-radius:50%;background:#6b7280;transition:background .3s}
+.status-dot.on{background:#22c55e}
+#conn-label{font-size:14px;color:var(--silver)}
+
+/* ── 시즌 선택 ── */
+.season-bar{background:var(--panel);padding:10px 16px;display:flex;align-items:center;gap:8px}
+.season-label{font-size:16px;font-weight:700;color:var(--silver);flex-shrink:0}
+.season-select{flex:1;min-width:0;height:48px;padding:0 10px;font-size:18px;font-weight:700;border:none;border-radius:6px;background:var(--white);color:var(--text);outline:none;cursor:pointer}
+.btn-new-season{height:48px;padding:0 12px;font-size:15px;font-weight:700;border:1.5px solid #4A525C;border-radius:6px;background:transparent;color:#fff;cursor:pointer;white-space:nowrap;flex-shrink:0}
+.btn-new-season.danger{color:#FF7A82}
+
+/* ── 하단 탭 ── */
+.nav-tabs{position:fixed;left:0;right:0;bottom:0;z-index:60;background:var(--ink);border-top:1px solid #2A3038;display:grid;grid-template-columns:repeat(5,1fr);padding-bottom:env(safe-area-inset-bottom)}
+.nav-tab{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;height:var(--tabbar-h);border:none;background:none;font-size:16px;font-weight:600;color:var(--silver);cursor:pointer;touch-action:manipulation}
+.nav-tab svg{width:27px;height:27px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.nav-tab.active{color:#fff;font-weight:800}
+.nav-tab.active::before{content:'';position:absolute;top:0;left:16%;right:16%;height:5px;background:var(--red);transform:skewX(-24deg)}
+.cnt{display:inline-block;font-family:var(--num);font-style:italic;font-weight:700;background:var(--ink);color:#fff;font-size:18px;line-height:1.3;padding:0 9px;margin-left:8px;vertical-align:2px;transform:skewX(-10deg)}
+
+/* ── 본문 ── */
+.main{max-width:760px;margin:0 auto;padding:0 0 calc(var(--tabbar-h) + 28px + env(safe-area-inset-bottom))}
 .section{display:none}.section.active{display:block}
-.card{background:var(--white);border:1px solid var(--border);border-radius:12px;padding:1.25rem;margin-bottom:1rem;box-shadow:0 1px 3px rgba(0,0,0,0.06)}
-.card-title{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;color:var(--muted);margin-bottom:1rem}
-.form-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:12px}
-.fg{display:flex;flex-direction:column;gap:4px}
-.fg label{font-size:11px;font-weight:500;color:var(--muted);text-transform:uppercase;letter-spacing:0.4px}
-.fg input,.fg select{padding:8px 10px;font-size:13px;font-family:inherit;border:1px solid var(--border);border-radius:7px;background:var(--white);color:var(--text);outline:none;transition:border 0.15s;width:100%;box-sizing:border-box}
-.fg input:focus,.fg select:focus{border-color:var(--accent)}
-.btn{padding:7px 14px;font-size:13px;font-weight:500;font-family:inherit;border:1px solid var(--border);border-radius:7px;cursor:pointer;background:var(--white);color:var(--text);transition:all 0.15s;display:inline-flex;align-items:center;gap:5px}
-.btn:hover{background:var(--bg)}.btn:active{transform:scale(0.98)}
-.btn-primary{background:var(--blue);color:#fff;border-color:var(--blue)}.btn-primary:hover{background:#142d54}
-.btn-danger{color:var(--red)}.btn-danger:hover{background:#fef2f2;border-color:#fecaca}
-.btn-sm{padding:4px 9px;font-size:12px}.btn-ghost{border-color:transparent}
+.card,.dash-card,.game-card,.team-card{background:var(--white);padding:18px 16px;margin-bottom:10px;border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
+.card-title,.dash-card h3,.top-bar h2,.list-title,.modal-head h3,.log-title{font-weight:800;font-style:italic;letter-spacing:-.3px;color:var(--text)}
+.card-title,.dash-card h3{font-size:22px;margin-bottom:12px}
+.top-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:18px 16px 12px}
+.top-bar h2,.list-title{font-size:26px}
+.list-title{padding:18px 16px 12px}
+.card-title::before,.dash-card h3::before,.top-bar h2::before,.list-title::before{content:'';display:inline-block;width:7px;height:.9em;background:var(--red);transform:skewX(-14deg);margin-right:10px;vertical-align:-.08em}
+.back-btn{margin:12px 16px}
+.empty{text-align:center;padding:2.5rem 1rem;color:var(--muted);font-size:17px}
+.search-input{display:block;width:calc(100% - 32px);margin:0 16px 12px;height:52px;padding:0 14px;font-size:18px;border:1.5px solid var(--border);border-radius:6px;background:var(--white);outline:none}
+.search-input:focus{border-color:var(--ink)}
+
+/* ── 폼 ── */
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+.form-row.date-venue{grid-template-columns:1fr}
+.fg{display:flex;flex-direction:column;gap:6px;min-width:0}
+.fg label{font-size:15px;font-weight:700;color:var(--muted)}
+.fg input,.fg select{height:52px;padding:0 12px;font-size:18px;border:1.5px solid var(--border);border-radius:6px;background:var(--white);color:var(--text);outline:none;width:100%;min-width:0}
+.fg input:focus,.fg select:focus{border-color:var(--ink)}
+details.card>summary{list-style:none;cursor:pointer;font-size:20px;font-weight:800;font-style:italic;display:flex;align-items:center;justify-content:space-between;min-height:32px}
+details.card>summary::-webkit-details-marker{display:none}
+details.card>summary::after{content:'+';font-family:var(--num);font-style:normal;font-size:34px;line-height:1;color:var(--text)}
+details.card[open]>summary{margin-bottom:16px}
+details.card[open]>summary::after{content:'−'}
+.match-form{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:end;margin-bottom:16px}
+.match-colon{font-family:var(--num);font-size:40px;font-weight:700;color:var(--red);line-height:64px}
+.fg input.score-input{height:64px;text-align:center;font-family:var(--num);font-style:italic;font-size:44px;font-weight:800;padding:0}
+
+/* ── 버튼 ── */
+.btn{min-height:50px;padding:0 16px;font-size:17px;font-weight:700;border:1.5px solid var(--border);border-radius:6px;cursor:pointer;background:var(--white);color:var(--text);display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;touch-action:manipulation}
+.btn:active{transform:scale(.98);background:var(--bg)}
+.btn:disabled{opacity:.55;cursor:default}
+.btn-primary{background:var(--ink);color:#fff;border-color:var(--ink)}.btn-primary:active{background:#222}
+.btn-danger{color:var(--red)}
+.btn-sm{min-height:44px;padding:0 12px;font-size:16px}
+.btn-ghost{border-color:transparent;font-size:22px}
+.btn-block{width:100%}
+.btn-me{background:var(--red);border-color:var(--red);color:#fff;font-size:20px;font-weight:800;min-height:58px}
+.btn-me:active{background:#C1000F}
+.btn-mvp{background:#F2C14E;border-color:#F2C14E;color:#000}
+
+/* ── 표 ── */
 .tbl-wrap{overflow-x:hidden;width:100%}
-table{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed}
-th{text-align:left;padding:9px 10px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.4px;color:var(--muted);background:var(--bg);border-bottom:1px solid var(--border);white-space:nowrap;overflow:hidden}
-td{padding:9px 10px;border-bottom:1px solid var(--border);vertical-align:middle;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+table{width:100%;border-collapse:collapse;font-size:18px;table-layout:fixed}
+th{text-align:left;padding:10px 6px;font-size:14px;font-weight:700;color:#fff;background:var(--ink);white-space:nowrap;overflow:hidden}
+td{padding:12px 6px;border-bottom:1px solid var(--border);vertical-align:middle;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+th:first-child,td:first-child{padding-left:16px}th:last-child,td:last-child{padding-right:16px}
 tr:last-child td{border-bottom:none}
-tr:hover td{background:#fafbfc}
-.avatar{width:28px;height:28px;border-radius:50%;background:var(--ice);color:var(--accent);font-size:10px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
-.badge{display:inline-block;padding:2px 7px;border-radius:20px;font-size:10px;font-weight:700;white-space:nowrap}
+.stats-table td:first-child{font-family:var(--num);font-style:italic;font-size:24px;line-height:1}
+.stats-table td:last-child{font-family:var(--num);font-style:italic;font-size:26px;line-height:1}
+.badge{display:inline-block;padding:3px 8px;border-radius:4px;font-size:14px;font-weight:700;white-space:nowrap}
 .b-F{background:#dbeafe;color:#1e40af}.b-D{background:#dcfce7;color:#166534}.b-G{background:#fef3c7;color:#92400e}
-.team-dot{width:10px;height:10px;border-radius:50%;display:inline-block;flex-shrink:0}
-.sub-tabs{display:flex;gap:6px;margin-bottom:1rem;flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:2px}
-.sub-tab{padding:5px 12px;font-size:12px;font-weight:500;border-radius:20px;border:1px solid var(--border);cursor:pointer;background:var(--white);color:var(--muted);transition:all 0.15s;font-family:inherit;white-space:nowrap;flex-shrink:0}
-.sub-tab.on{background:var(--blue);color:#fff;border-color:var(--blue)}
-.top-bar{display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem}
-.top-bar h2{font-size:15px;font-weight:700}
-.empty{text-align:center;padding:2.5rem;color:var(--muted);font-size:13px}
-.stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:1.5rem}
-.stat-box{background:var(--white);border:1px solid var(--border);border-radius:12px;padding:1rem;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:80px}
-.stat-box .num{font-size:24px;font-weight:700;color:var(--blue);line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
-.stat-box .lbl{font-size:11px;color:var(--muted);margin-top:4px;white-space:nowrap}
-.game-card{background:var(--white);border:1px solid var(--border);border-radius:12px;padding:1rem 1.25rem;margin-bottom:10px;box-shadow:0 1px 3px rgba(0,0,0,0.06)}
-.game-vs{display:flex;align-items:center;gap:8px;flex-wrap:nowrap;overflow:hidden}
-.game-team{font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100px}
-.game-score-big{font-size:20px;font-weight:700;padding:0 4px;flex-shrink:0}
-.game-meta{font-size:12px;color:var(--muted);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.game-records{font-size:12px;color:var(--muted);margin-top:8px;padding-top:8px;border-top:1px dashed var(--border)}
-.team-card{background:var(--white);border:1px solid var(--border);border-radius:12px;padding:1rem 1.25rem;margin-bottom:10px}
-.player-assign-list{display:flex;flex-wrap:wrap;gap:6px}
-.player-tag{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:20px;font-size:12px;border:1px solid var(--border);background:var(--bg);white-space:nowrap}
-.player-tag .remove{cursor:pointer;color:var(--muted);font-size:14px;line-height:1}.player-tag .remove:hover{color:var(--red)}
-.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:200;align-items:center;justify-content:center;padding:0.75rem}
-.modal-bg.open{display:flex}
-.modal{background:var(--white);border-radius:16px;padding:1rem;width:100%;max-width:500px;max-height:92vh;overflow-y:auto;overflow-x:hidden;box-shadow:0 20px 60px rgba(0,0,0,0.2);box-sizing:border-box}
-.modal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:0.75rem}
-.modal-head h3{font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-right:8px}
-.modal-foot{display:flex;gap:8px;justify-content:flex-end;margin-top:1rem;padding-top:1rem;border-top:1px solid var(--border)}
-.pill-wrap{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0 10px;max-width:100%}
-.pill{padding:4px 10px;font-size:11px;font-weight:500;border-radius:20px;border:1px solid var(--border);cursor:pointer;background:var(--white);color:var(--muted);transition:all 0.15s;font-family:inherit;white-space:nowrap;max-width:100%}
-.pill:hover{border-color:var(--accent);color:var(--accent)}.pill.on{background:var(--blue);color:#fff;border-color:var(--blue)}
-.rec-item{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--border);font-size:13px}.rec-item:last-child{border-bottom:none}
-.season-new-input{width:100%;padding:10px;font-size:14px;font-family:inherit;border:1px solid var(--border);border-radius:8px;outline:none}.season-new-input:focus{border-color:var(--accent)}
-.color-picker-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
-.color-opt{width:26px;height:26px;border-radius:50%;cursor:pointer;border:2px solid transparent;transition:all 0.15s}.color-opt.selected{border-color:var(--text);transform:scale(1.15)}
-.hint-box{font-size:12px;padding:8px 10px;border-radius:6px;border-left:3px solid var(--amber);background:#fffbeb;color:#92400e;margin-top:8px}
+.b-sel{background:#dbeafe;color:#1e40af}.b-non{background:#E6E9EC;color:#3F4852}
+.team-dot{width:12px;height:12px;border-radius:2px;display:inline-block;flex-shrink:0;transform:skewX(-10deg)}
+.sub-tabs{display:flex;gap:6px;margin-bottom:10px;padding:0 16px 2px;flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.sub-tab{min-height:46px;padding:0 16px;font-size:17px;font-weight:700;border-radius:6px;border:1.5px solid var(--border);cursor:pointer;background:var(--white);color:var(--muted);white-space:nowrap;flex-shrink:0}
+.sub-tab.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 
-/* PC column widths */
-.col-name{width:15%}.col-role{width:8%}.col-type{width:7%}.col-num{width:6%}.col-pos{width:7%}
-.col-team{width:10%}.col-gp{width:5%}.col-g{width:5%}.col-pk{width:5%}
-.col-a{width:5%}.col-p{width:5%}.col-pim{width:6%}.col-action{width:74px}
-.hide-mobile{display:table-cell}.show-mobile{display:none}
+/* ── 숫자 박스 ── */
+.stat-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:1px;background:#2E343C;margin-bottom:10px}
+.stat-grid.four{grid-template-columns:repeat(4,1fr)}
+.stat-box{background:var(--panel);color:#fff;padding:14px 8px;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:108px;min-width:0}
+.stat-box .num{font-family:var(--num);font-style:italic;font-size:56px;font-weight:800;color:#fff;line-height:1;max-width:100%}
+.stat-box .num.txt{font-family:inherit;font-style:normal;font-size:24px;line-height:1.3}
+.stat-box .lbl{font-size:15px;font-weight:600;color:var(--silver);margin-top:6px}
+.stat-grid.four .stat-box{min-height:92px}.stat-grid.four .stat-box .num{font-size:42px}
 
-/* ── Dashboard ── */
-.dash-grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1rem}
-.dash-card{background:var(--white);border:1px solid var(--border);border-radius:12px;padding:1rem;box-shadow:0 1px 3px rgba(0,0,0,0.06)}
-.dash-card h3{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;color:var(--muted);margin-bottom:10px}
-.rank-row{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--border);font-size:13px;white-space:nowrap;overflow:hidden}
-.rank-row:last-child{border-bottom:none}
-.rank-num{width:20px;font-weight:700;color:var(--muted);font-size:12px;flex-shrink:0;text-align:center}
-.rank-name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
-.rank-val{font-weight:700;color:var(--blue);flex-shrink:0;font-size:14px}
-.recent-game{display:flex;align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid var(--border);font-size:12px;white-space:nowrap;overflow:hidden}
-.recent-game:last-child{border-bottom:none}
-.mvp-badge{display:inline-flex;align-items:center;gap:4px;background:#fef3c7;color:#92400e;font-size:11px;font-weight:700;padding:2px 8px;border-radius:20px;white-space:nowrap}
+/* ── 경기 카드 (전광판) ── */
+.game-card{padding:0;border-top:none}
+.sb{position:relative;overflow:hidden;background:var(--ink);color:#fff;padding:14px 22px 18px}
+.sb-strip{position:absolute;top:0;bottom:0;width:22px}
+.sb-strip.l{left:0;clip-path:polygon(0 0,100% 0,45% 100%,0 100%)}
+.sb-strip.r{right:0;clip-path:polygon(55% 0,100% 0,100% 100%,0 100%)}
+.sb-top{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:18px;padding:0 6px}
+.sb-top b{color:#fff;font-weight:700}
+.sb-venue{font-size:16px;color:var(--silver);padding:0 6px;margin-bottom:8px}
+.sb-final{font-family:var(--num);font-weight:700;font-size:16px;letter-spacing:2px;line-height:1.35;color:#000;background:var(--silver);padding:0 9px;transform:skewX(-12deg);flex-shrink:0}
+.scoreboard{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;padding:0 6px}
+.sb-team{min-width:0;font-size:26px;font-weight:800;font-style:italic;line-height:1.2;color:#fff;overflow-wrap:anywhere}
+.sb-team.lose{color:#8C959F}
+.sb-team.right{text-align:right}
+.sb-score{font-family:var(--num);font-style:italic;font-weight:800;font-size:80px;line-height:.9;display:flex;align-items:center;gap:8px;color:#fff}
+.sb-score .colon{color:var(--red);font-size:50px;font-style:normal;transform:translateY(-6px)}
+.sb-score .lose{color:#6F7780}
+.sb-mvp{display:flex;align-items:center;gap:10px;font-size:19px;font-weight:700;padding:10px 6px 0}
+.tag-mvp{font-family:var(--num);font-weight:700;font-size:16px;letter-spacing:1.5px;line-height:1.35;background:#F2C14E;color:#000;padding:0 8px;transform:skewX(-12deg);flex-shrink:0}
+.game-body{padding:14px 16px 16px}
+.game-btns{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
+.game-btns .btn{flex-direction:column;gap:4px;min-height:70px;padding:0 2px;font-size:16px}
+.game-records{font-size:17px;color:var(--muted);margin-top:14px;padding-top:12px;border-top:1px solid var(--border)}
+.rec-team{margin-bottom:10px}
+.rec-team-name{display:flex;align-items:center;gap:7px;font-size:16px;font-weight:800;font-style:italic;color:var(--text);margin-bottom:6px}
+.rec-chips{display:flex;flex-wrap:wrap;gap:6px}
+.rec-chip{background:var(--bg);border-radius:4px;padding:6px 10px;font-size:19px;color:var(--text);white-space:nowrap}
+.rec-chip b{font-weight:800}
+.link-del{display:block;margin:12px 0 0 auto;background:none;border:none;font-size:15px;color:var(--muted);text-decoration:underline;cursor:pointer;padding:8px 0 0}
 
-/* ── Formation / Rink ── */
-.team-layout{display:grid;grid-template-columns:300px 1fr;gap:1.25rem;align-items:start}
-.team-layout-rink{flex-shrink:0;width:300px}
+/* ── 선수 목록: 등번호 · 이름 · 포지션/구분을 한 줄에 ── */
+.p-list{background:var(--white);border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
+.p-row{border-bottom:1px solid var(--border)}.p-row:last-child{border-bottom:none}
+.p-main{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:6px 10px;width:100%;padding:10px 14px 10px 12px;background:none;border:none;text-align:left;cursor:pointer;min-height:76px}
+.p-num{font-family:var(--num);font-style:italic;font-weight:800;font-size:38px;line-height:1;min-width:60px;height:54px;padding:0 10px 0 6px;display:flex;align-items:center;justify-content:center;background:#5C6670;color:#fff;clip-path:polygon(14% 0,100% 0,86% 100%,0 100%);text-shadow:0 1px 2px rgba(0,0,0,.45)}
+.p-name{display:flex;align-items:center;flex-wrap:wrap;gap:3px 8px;min-width:0;font-size:clamp(23px,7vw,32px);font-weight:800;line-height:1.15;letter-spacing:-.5px}
+.p-name.long{font-size:clamp(20px,5.9vw,27px)}
+.p-name.xlong{font-size:clamp(17px,4.9vw,22px)}
+.p-name .nm{min-width:0;overflow-wrap:anywhere}
+.role-patch{font-family:var(--num);font-style:normal;font-weight:700;font-size:17px;line-height:1.35;letter-spacing:.5px;background:var(--ink);color:#fff;padding:0 7px;flex-shrink:0;transform:skewX(-10deg)}
+.p-tags{display:flex;align-items:center;gap:5px;flex-shrink:0}
+.p-tags .badge{font-size:15px;padding:4px 7px}
+.p-chev{font-size:26px;color:var(--muted);flex-shrink:0;transition:transform .2s;line-height:1}
+.p-row.open .p-chev{transform:rotate(90deg)}
+.p-acts{display:flex;gap:6px;flex-shrink:0;padding-right:14px}
+.p-row.flat{display:flex;align-items:center}
+.p-row.flat .p-main{flex:1;min-width:0;width:auto;cursor:default;grid-template-columns:auto minmax(0,1fr)}
+.p-row.flat .p-info{display:flex;flex-direction:column;gap:4px;min-width:0}
+.p-row.flat .p-name{font-size:24px}
+.p-detail{background:var(--bg);padding:14px 16px 16px}
+.p-meta{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:17px;font-weight:600;margin-bottom:12px}
+.p-meta span{display:inline-flex;align-items:center;gap:6px}
+.p-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:#2E343C;margin-bottom:14px}
+.p-stat{background:var(--panel);color:#fff;padding:10px 6px;text-align:center;min-width:0}
+.p-stat .v{font-family:var(--num);font-style:italic;font-size:40px;font-weight:800;line-height:1}
+.p-stat .k{font-size:14px;font-weight:600;color:var(--silver);margin-top:3px}
+.log-title{font-size:19px;margin-bottom:4px}
+.log-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);font-size:17px}
+.log-row:last-child{border-bottom:none}
+.log-l{min-width:0}
+.log-date{font-size:14px;color:var(--muted)}
+.log-match{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.log-r{flex-shrink:0;text-align:right;white-space:nowrap;font-size:19px}
+.log-r small{display:block;font-size:14px;color:var(--muted)}
+.p-actions{display:flex;gap:8px;margin-top:14px}
+.p-actions .btn{flex:1}
+
+/* ── 통계 ── */
+.st-row{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid var(--border)}
+.st-row:last-child{border-bottom:none}
+.st-rank{font-family:var(--num);font-style:italic;font-weight:800;font-size:40px;line-height:1;width:30px;text-align:center;flex-shrink:0;color:var(--muted)}
+.st-row:first-child .st-rank{color:var(--red)}
+.st-main{flex:1;min-width:0}
+.st-name{display:flex;align-items:center;gap:8px;font-size:24px;font-weight:800;font-style:italic}
+.st-sub{font-size:16px;color:var(--muted);margin-top:2px}
+.st-pts{flex-shrink:0;text-align:center}
+.st-pts b{display:block;font-family:var(--num);font-style:italic;font-weight:800;font-size:46px;line-height:1}
+.st-pts span{font-family:var(--num);font-weight:700;font-size:15px;letter-spacing:1.5px;color:var(--muted)}
+.gl-row{padding:12px 16px;border-bottom:1px solid var(--border)}.gl-row:last-child{border-bottom:none}
+.gl-meta{font-size:15px;color:var(--muted)}
+.gl-match{display:flex;align-items:center;gap:7px;font-size:20px;margin-top:2px}
+.gl-match .sc{font-family:var(--num);font-style:italic;font-size:30px;font-weight:800;line-height:1;margin:0 4px}
+
+/* ── 팀 관리 ── */
+.team-layout{display:grid;grid-template-columns:1fr;gap:18px;align-items:start}
+.team-layout-rink{display:flex;justify-content:center}
 .team-layout-list{min-width:0}
-.rink-wrap{position:relative;width:300px}
+.rink-wrap{position:relative;width:100%;max-width:380px}
 .rink-svg{width:100%;display:block}
-.rink-overlay{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:22px 10px 22px}
-.formation-row{display:flex;justify-content:center;gap:4px;flex-wrap:nowrap}
-.pos-slot{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:56px;max-width:80px;flex:1}
-.pos-label{font-size:8px;font-weight:700;color:rgba(0,0,0,0.4);text-transform:uppercase;letter-spacing:0.5px;white-space:nowrap;text-align:center}
-.pos-player{background:rgba(26,58,107,0.85);border:1px solid rgba(255,255,255,0.6);border-radius:5px;padding:3px 5px;text-align:center;width:100%;margin-bottom:2px}
-.pos-player .pnum{font-size:10px;font-weight:700;color:#fff;white-space:nowrap}
-.pos-player .pname{font-size:9px;color:rgba(255,255,255,0.92);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:74px;display:block}
-.pos-empty{background:rgba(0,0,0,0.04);border:1px dashed rgba(0,0,0,0.15);border-radius:5px;padding:4px;text-align:center;width:100%}
-.pos-empty span{font-size:9px;color:rgba(0,0,0,0.25)}
+.rink-overlay{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:9% 3% 9%}
+.formation-row{display:flex;justify-content:center;gap:5px;flex-wrap:nowrap}
+.pos-slot{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;max-width:124px;flex:1}
+.pos-label{font-family:var(--num);font-size:15px;font-weight:700;letter-spacing:1px;color:rgba(0,0,0,.65);white-space:nowrap;text-align:center}
+.pos-player{display:flex;align-items:baseline;justify-content:center;gap:4px;background:rgba(0,0,0,.9);border-radius:3px;padding:4px 6px;width:100%;margin-bottom:2px;min-width:0}
+.pos-player .pnum{font-family:var(--num);font-style:italic;font-size:18px;font-weight:800;color:#fff;white-space:nowrap;line-height:1.2}
+.pos-player .pname{font-size:16px;font-weight:600;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3}
+.pos-empty{background:rgba(0,0,0,.04);border:1px dashed rgba(0,0,0,.2);border-radius:3px;padding:4px;text-align:center;width:100%}
+.pos-empty span{font-size:13px;color:rgba(0,0,0,.3)}
+.tm-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+.tm-title{display:flex;align-items:center;gap:9px;font-size:28px;font-weight:800;font-style:italic;min-width:0}
+.tm-count{font-size:17px;font-weight:500;font-style:normal;color:var(--muted)}
+.tm-btns{display:flex;gap:6px}
+.tm-pos{font-size:15px;font-weight:800;color:var(--muted);padding:14px 0 4px}
+.tm-row{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--border);min-height:52px}
+.tm-num{font-family:var(--num);font-style:italic;font-size:30px;font-weight:800;width:42px;text-align:center;flex-shrink:0;line-height:1}
+.tm-name{flex:1;font-size:22px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tm-x{width:44px;height:44px;border:none;background:none;font-size:26px;line-height:1;color:var(--muted);cursor:pointer;flex-shrink:0}
+
+/* ── 대시보드 ── */
+.dash-grid{display:grid;grid-template-columns:1fr;gap:0}
+.rank-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border);font-size:22px;white-space:nowrap;overflow:hidden}
+.rank-row:last-child{border-bottom:none}
+.rank-num{font-family:var(--num);font-style:italic;font-weight:800;width:26px;color:var(--muted);font-size:28px;line-height:1;flex-shrink:0;text-align:center}
+.rank-num.top{color:var(--red)}
+.rank-name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
+.rank-val{font-family:var(--num);font-style:italic;font-weight:800;color:var(--text);flex-shrink:0;font-size:32px;line-height:1}
+.split-lbl{display:inline-block;font-size:14px;font-weight:700;padding:2px 9px;border-radius:4px;margin:12px 0 2px}
+.split-lbl:first-child{margin-top:0}
+.hot{text-align:center;padding:4px 0}
+.hot-name{font-size:30px;font-weight:800;font-style:italic;line-height:1.25}
+.hot-line{font-size:18px;color:var(--muted);margin-top:6px}
+.hot-line b{color:var(--text)}
+.hot-line .pts{font-family:var(--num);font-style:italic;font-weight:800;font-size:30px;color:var(--red);vertical-align:-3px}
+.hot-week{font-size:15px;color:var(--muted);margin-top:4px}
+.recent-game{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);font-size:19px}
+.recent-game:last-child{border-bottom:none}
+.rg-date{font-size:15px;color:var(--muted);flex-shrink:0}
+.rg-match{display:flex;align-items:center;gap:6px;min-width:0}
+.rg-match .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:84px}
+.rg-match .sc{font-family:var(--num);font-style:italic;font-size:30px;font-weight:800;line-height:1;flex-shrink:0;margin:0 3px}
+
+/* ── 모달 (모바일에서는 아래에서 올라오는 시트) ── */
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.62);z-index:200;align-items:flex-end;justify-content:center}
+.modal-bg.open{display:flex}
+.modal{background:var(--white);border-radius:14px 14px 0 0;border-top:5px solid var(--red);padding:18px 16px calc(20px + env(safe-area-inset-bottom));width:100%;max-width:560px;max-height:92vh;overflow-y:auto;overflow-x:hidden}
+.modal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:10px}
+.modal-head h3{font-size:23px;line-height:1.3}
+.modal-head .btn-ghost{margin:-8px -8px 0 0;flex-shrink:0}
+.modal-foot{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;padding-top:16px;border-top:1px solid var(--border)}
+.modal-foot .btn{flex:1}
+.pill-wrap{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 12px;max-width:100%}
+.pill{min-height:50px;padding:0 14px;font-size:20px;font-weight:700;border-radius:6px;border:1.5px solid var(--border);cursor:pointer;background:var(--white);color:var(--text);white-space:nowrap;max-width:100%;touch-action:manipulation}
+.pill.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.rec-item{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--border);font-size:19px}.rec-item:last-child{border-bottom:none}
+.season-new-input{width:100%;height:52px;padding:0 12px;font-size:18px;border:1.5px solid var(--border);border-radius:6px;outline:none}.season-new-input:focus{border-color:var(--ink)}
+.color-picker-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+.color-opt{width:44px;height:40px;cursor:pointer;border:3px solid transparent;transform:skewX(-10deg);transition:transform .15s}.color-opt.selected{border-color:var(--text);transform:skewX(-10deg) scale(1.1)}
+.hint-box{font-size:15px;padding:10px 12px;border-left:4px solid var(--amber);background:#fffbeb;color:#7A4A00;margin-top:8px}
 
 /* MVP */
-.mvp-players{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
-.mvp-candidate{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 8px;border:2px solid var(--border);border-radius:10px;cursor:pointer;transition:all 0.15s;min-width:70px;background:var(--white)}
-.mvp-candidate:hover{border-color:var(--accent);background:var(--ice)}
-.mvp-candidate.voted{border-color:#f59e0b;background:#fffbeb}
-.mvp-candidate .mvp-name{font-size:12px;font-weight:500;white-space:nowrap}
-.mvp-candidate .mvp-votes{font-size:11px;color:var(--muted)}
-.mvp-winner{background:linear-gradient(135deg,#fef3c7,#fde68a);border:2px solid #f59e0b;border-radius:10px;padding:10px 14px;display:flex;align-items:center;gap:10px;margin-top:8px}
+.mvp-players{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px;margin:10px 0}
+.mvp-candidate{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 6px;border:2px solid var(--border);border-radius:6px;cursor:pointer;background:var(--white);min-width:0}
+.mvp-candidate.voted{border-color:#D9A21B;background:#FFF7DF}
+.mvp-candidate .mvp-name{font-size:20px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.mvp-candidate .mvp-votes{font-size:16px;color:var(--muted)}
+.mvp-winner{background:var(--ink);color:#fff;padding:12px 14px;display:flex;align-items:center;gap:12px;margin-top:8px}
+.mvp-winner .who{font-size:24px;font-weight:800;font-style:italic}
+.mvp-winner .cnt2{font-size:16px;color:var(--silver);margin-left:auto}
 
-#loading{position:fixed;inset:0;background:var(--navy);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:999;color:#fff;gap:14px}
-#loading .spin{width:34px;height:34px;border:3px solid rgba(255,255,255,0.15);border-top-color:#fff;border-radius:50%;animation:spin 0.8s linear infinite}
+/* ── 본인 기록 입력 ── */
+.stp-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-bottom:12px}
+.stp{border:1.5px solid var(--border);border-radius:6px;padding:10px 6px 12px;text-align:center;min-width:0}
+.stp-lbl{font-size:17px;font-weight:800;color:var(--text);margin-bottom:8px}
+.stp-row{display:flex;align-items:center;justify-content:space-between;gap:4px}
+.stp-btn{width:52px;height:52px;border-radius:6px;border:none;background:var(--ink);font-size:30px;font-weight:700;color:#fff;cursor:pointer;line-height:1;touch-action:manipulation;flex-shrink:0}
+.stp-btn:active{background:#333}
+.stp-val{font-family:var(--num);font-style:italic;font-size:56px;font-weight:800;line-height:1;min-width:28px}
+.self-me{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--ink);color:#fff;padding:12px 14px;margin-bottom:12px}
+.self-me b{font-size:26px;font-weight:800;font-style:italic;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.self-link{font-size:15px;color:var(--silver);text-decoration:underline;cursor:pointer;background:none;border:none;white-space:nowrap;flex-shrink:0;padding:8px 0}
+.self-note{font-size:16px;padding:10px 12px;border-left:4px solid var(--amber);background:#fffbeb;color:#7A4A00;margin-bottom:12px}
+.self-note.ok{border-left-color:var(--green);background:#EAF6EE;color:#0E5C2F}
+.self-prog{font-size:17px;color:var(--muted);margin-top:14px;padding-top:12px;border-top:1px solid var(--border)}
+.self-status{font-size:18px;margin-top:12px;padding:10px 12px;border-left:5px solid var(--amber);background:#fffbeb;color:#5F3A00}
+.self-status.ok{border-left-color:var(--green);background:#EAF6EE;color:#0E5C2F}
+.self-done{text-align:center;padding:14px 0 6px}
+.self-done .ic{width:56px;height:56px;stroke:var(--green);stroke-width:2.4}
+.self-done .who{font-size:26px;font-weight:800;font-style:italic;margin-top:4px}
+.self-done .msg{font-size:18px;color:var(--muted);margin-top:4px}
+.todo-banner{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;background:var(--red);border:none;padding:14px 16px;cursor:pointer;font-size:17px;color:#fff;text-align:left}
+.todo-banner .todo-txt{min-width:0}
+.todo-banner .todo-txt b{display:block;font-size:20px;font-weight:800;font-style:italic}
+.todo-banner .todo-go{font-weight:800;white-space:nowrap;flex-shrink:0;background:#fff;color:#000;border-radius:6px;padding:9px 12px;font-size:17px}
+
+#loading{position:fixed;inset:0;background:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:999;color:#fff;gap:18px}
+#loading .logo-mark{width:92px;height:96px}
+#loading .spin{width:34px;height:34px;border:3px solid rgba(255,255,255,.15);border-top-color:#fff;border-radius:50%;animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
-#loading p{font-size:12px;color:rgba(255,255,255,0.5)}
+#loading p{font-size:15px;color:var(--silver)}
+@media(prefers-reduced-motion:reduce){*{transition:none !important}#loading .spin{animation-duration:2.4s}}
 
-@media(max-width:640px){
-  .stat-grid{grid-template-columns:repeat(2,1fr)}
-  .dash-grid{grid-template-columns:1fr}
-  .nav-tabs{padding:0}
-  .nav-tab{padding:10px 10px;font-size:11px}
-  .main{padding:1rem 0.5rem 4rem}
-  .season-bar{padding:0 0.75rem}
-  .hide-mobile{display:none !important}
-  .show-mobile{display:table-cell}
-  table{table-layout:fixed !important;width:100% !important}
-  td,th{padding:7px 4px;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .col-name{width:28%}.col-role{width:17%}.col-type{width:14%}.col-num{width:11%}.col-pos{width:15%}.col-action{width:15%}
-  /* 모바일: 링크 위, 선수 목록 아래 */
-  .team-layout{grid-template-columns:1fr;grid-template-rows:auto auto}
-  .team-layout-rink{order:1;display:flex;justify-content:center;width:100%}
-  .team-layout-list{order:2}
-  .rink-wrap{width:290px;margin:0 auto}
-  .stats-table td,.stats-table th{padding:6px 4px;font-size:11px}
-  .game-team{max-width:70px}
-  .form-row{grid-template-columns:1fr 1fr}
+.stats-table th,.stats-table td{padding-left:3px;padding-right:3px}
+.stats-table th:first-child,.stats-table td:first-child{padding-left:16px}
+.stats-table th:last-child,.stats-table td:last-child{padding-right:16px}
+@media(max-width:419px){.season-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+@media(max-width:379px){.stp-btn{width:46px;height:46px}.sb-score{font-size:68px}.p-num{min-width:54px;font-size:34px}}
+@media(max-width:349px){
+  .game-btns{grid-template-columns:repeat(2,1fr)}.logo-sub{display:none}.stp-btn{width:40px;height:40px}
+  .p-main{grid-template-columns:auto minmax(0,1fr) auto}.p-tags{grid-column:2/4;grid-row:2}.p-chev{grid-column:3;grid-row:1}
 }
+
+/* ── 넓은 화면 (태블릿·PC) ── */
+@media(min-width:800px){
+  .site-header,.season-bar{padding-left:max(16px,calc(50% - 364px));padding-right:max(16px,calc(50% - 364px))}
+  .nav-tabs{position:sticky;top:0;bottom:auto;border-top:none;padding:0 max(16px,calc(50% - 364px))}
+  .nav-tab{flex-direction:row;gap:8px;height:58px;font-size:18px}
+  .nav-tab.active::before{top:auto;bottom:0}
+  .main{padding:16px 16px 48px}
+  .card,.dash-card,.team-card,.p-list{border:1px solid var(--border);margin-bottom:14px}
+  .game-card{border:1px solid var(--border);border-top:none;margin-bottom:14px}
+  .card,.dash-card,.team-card{padding:22px}
+  .stat-grid{margin-bottom:14px}
+  .top-bar,.list-title{padding-left:4px;padding-right:4px}
+  .search-input{width:100%;margin-left:0;margin-right:0}
+  .sub-tabs{padding-left:0}
+  .back-btn{margin-left:0}
+  .dash-grid{grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}.dash-grid .dash-card{margin-bottom:0}
+  .team-layout{grid-template-columns:340px 1fr}
+  .form-row.date-venue{grid-template-columns:1fr 1fr}
+  .modal-bg{align-items:center;padding:16px}.modal{border-radius:10px;padding:24px}
+  .todo-banner{margin-bottom:14px}
+  th:first-child,td:first-child{padding-left:22px}th:last-child,td:last-child{padding-right:22px}
+}
+.rank-val small{font-family:'Pretendard Variable',Pretendard,sans-serif;font-style:normal;font-size:17px;font-weight:700;margin-left:2px}
 </style>
 </head>
 <body>
-<div id="loading"><div class="spin"></div><p>Firebase 연결 중...</p></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="helmet" viewBox="0 0 242.64 255.6"><path d="M123.26 142.88C116.45 136.69 112.18 127.76 112.18 117.83C112.18 99.12 127.35 83.96 146.05 83.96C158.42 83.96 169.24 90.59 175.15 100.49L197.96 81.86C186.52 66.13 167.98 55.9 147.05 55.9C112.3 55.9 84.13 84.08 84.13 118.83C84.13 135.22 90.4 150.14 100.67 161.33ZM123.26 142.88"/><path d="M196.16 156.94C195.55 155 193.55 150.24 187.67 145.13C184.17 142.08 179.78 139.25 175.02 137.47C168.23 134.92 160.4 134.23 151.42 135.33C151.27 135.35 150.64 135.04 150.64 135.04L143.04 126.72L169.75 104.9C165.07 97.28 156.65 92.19 147.05 92.19C132.34 92.19 120.42 104.12 120.42 118.83C120.42 126.51 123.75 133.26 128.86 138.61L132.41 142.75C132.41 142.75 132.61 143.21 132.38 143.36C130.05 144.9 116.85 154.15 110.26 169.6C103.02 186.58 105.02 188.08 97.78 199.81C90.54 211.55 84.29 217.05 66.07 216.54C48.34 216.04 46.84 216.29 39.85 221.78C33.63 226.67 6.08 249.33 0.06 254.29C-0.69 254.9 0.4 255.24 0.4 255.24L113.01 255.24C113.01 255.24 116.01 255.24 117.01 252C117.69 249.76 124.03 233.21 129.38 220.38C131.78 214.64 134.26 209.45 135.47 206.96C139.76 198.12 148.22 193.57 152.46 191.82C156.71 190.07 159.21 188.83 160.45 185.83C161.7 182.83 164.45 171.35 165.7 167.35C166.94 163.35 172.19 158.11 179.68 157.86C185.76 157.66 192.98 157.79 195.49 157.84C196.08 157.85 196.35 157.53 196.16 156.94"/><path d="M92.4 168.08C80.64 155.04 73.48 137.77 73.48 118.83C73.48 78.19 106.42 45.25 147.05 45.25C171.31 45.25 192.82 57 206.23 75.11L241.72 46.11L241.98 45.9C241.89 45.8 241.8 45.68 241.71 45.57C219.81 17.99 186 0.31 148.05 0.31C82.04 0.31 28.53 53.81 28.53 119.83C28.53 149.3 39.2 176.26 56.88 197.1ZM92.4 168.08"/><path d="M198.28 167.77L180.1 167.77C178.51 167.77 175.02 167.94 173.69 172.85C172.35 177.76 171.36 180.58 170.69 182.5C170.03 184.41 168.61 187.33 167.86 189.41C167.11 191.49 165.12 195.73 163.45 197.15C161.78 198.56 158.12 200.06 154.3 201.14C150.46 202.22 146.55 205.97 143.89 211.46C141.23 216.96 138.06 223.53 135.48 230.53C132.9 237.52 131.4 241.43 130.57 244.42C129.74 247.42 128.74 250.33 128.16 251.92C127.73 253.07 127.62 254.18 127.58 254.69C127.57 254.88 127.69 254.99 127.93 254.99C131.93 255.01 167.51 255.08 170.03 255.08C172.69 255.08 174.02 254.49 174.19 251.92C174.35 249.33 174.19 240.18 174.19 238.51C174.19 236.85 174.94 232.85 180.93 232.85L193.91 232.85C196.16 232.85 197.49 233.02 196.91 229.94C196.33 226.86 194.58 216.62 194.24 213.96C193.91 211.3 192.5 205.56 195.41 204.31C198.32 203.06 202.65 203.22 203.07 199.81C203.49 196.4 201.65 191.07 201.15 188.41C200.65 185.74 200.57 184.41 201.07 181.67C201.57 178.92 201.32 176.84 200.4 174.84C199.49 172.85 198.58 171.93 198.74 170.01C198.83 168.93 198.85 168.35 198.84 168.05C198.84 167.83 198.63 167.77 198.28 167.77"/></symbol></svg>
+<div id="loading"><svg class="logo-mark" aria-hidden="true"><use href="#helmet"/></svg><div class="spin"></div><p>불러오는 중…</p></div>
 
 <header class="site-header">
   <div class="logo">
-    <div class="logo-icon">
-      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-        <ellipse cx="12" cy="19" rx="9" ry="2"/>
-        <path d="M5.5 5.5C3 8 3 12 5.5 14L12 7.5 18.5 14c2.5-2 2.5-6 0-8.5"/>
-        <circle cx="12" cy="4" r="2.2" fill="#fff" stroke="none"/>
-      </svg>
-    </div>
-    <div><div class="logo-text" style="font-size:15px;letter-spacing:0.5px">GLADIUS ICE HOCKEY CLUB</div><div class="logo-sub">Since 2005</div></div>
+    <svg class="logo-mark" role="img" aria-label="글라디우스 로고"><use href="#helmet"/></svg>
+    <div style="min-width:0"><div class="logo-text">GLADIUS</div><div class="logo-sub">Ice Hockey Club · Since 2005</div></div>
   </div>
-  <div class="conn-wrap"><span class="status-dot" id="dot"></span><span id="conn-label">연결 중...</span></div>
+  <div class="conn-wrap"><span class="status-dot" id="dot"></span><span id="conn-label">연결 중</span></div>
 </header>
 
 <div class="season-bar">
-  <span class="season-label">시즌</span>
+  <label class="season-label" for="season-select">시즌</label>
   <select id="season-select" class="season-select" onchange="onSeasonChange()"><option value="">— 시즌 선택 —</option></select>
   <button class="btn-new-season" onclick="openSeasonModal()">+ 새 시즌</button>
-  <button class="btn-new-season" id="btn-del-season" style="display:none;color:var(--red);border-color:#fecaca" onclick="deleteSeason()">삭제</button>
+  <button class="btn-new-season danger" id="btn-del-season" style="display:none" onclick="deleteSeason()">삭제</button>
 </div>
 
-<nav class="nav-tabs">
-  <button class="nav-tab active" onclick="switchTab('home')">🏠 홈</button>
-  <button class="nav-tab" onclick="switchTab('players')">선수 <span class="cnt" id="cnt-p">0</span></button>
-  <button class="nav-tab" onclick="switchTab('teams')">팀 관리 <span class="cnt" id="cnt-t">0</span></button>
-  <button class="nav-tab" onclick="switchTab('games')">경기 <span class="cnt" id="cnt-g">0</span></button>
-  <button class="nav-tab" onclick="switchTab('stats')">통계</button>
-  <button class="nav-tab" onclick="switchTab('register')">+ 선수등록</button>
-  <button class="nav-tab" onclick="switchTab('teamreg')">+ 팀등록</button>
+<nav class="nav-tabs" aria-label="메뉴">
+  <button class="nav-tab active" data-tab="home" onclick="switchTab('home')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h13V10"/></svg>홈</button>
+  <button class="nav-tab" data-tab="players" onclick="switchTab('players')"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg>선수</button>
+  <button class="nav-tab" data-tab="teams" onclick="switchTab('teams')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6z"/></svg>팀</button>
+  <button class="nav-tab" data-tab="games" onclick="switchTab('games')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3l6 13h7"/><ellipse cx="6.5" cy="19" rx="3.2" ry="1.7"/></svg>경기</button>
+  <button class="nav-tab" data-tab="stats" onclick="switchTab('stats')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-6"/></svg>통계</button>
 </nav>
 
 <main class="main">
 
-<!-- ══ 홈 대시보드 ══ -->
+<!-- ══ 홈 ══ -->
 <section id="tab-home" class="section active">
   <div id="home-no-season" class="empty" style="display:none">시즌을 먼저 선택해주세요</div>
   <div id="home-content" style="display:none">
+    <div id="home-todo"></div>
     <div class="stat-grid">
       <div class="stat-box"><div class="num" id="h-games">0</div><div class="lbl">총 경기</div></div>
       <div class="stat-box"><div class="num" id="h-goals">0</div><div class="lbl">총 득점</div></div>
-      <div class="stat-box"><div class="num" id="h-record" style="font-size:16px">-</div><div class="lbl">팀 간 전적</div></div>
-      <div class="stat-box"><div class="num" id="h-hot" style="font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">-</div><div class="lbl">🔥 이번 주 핫</div></div>
+      <div class="stat-box"><div class="num" id="h-record">-</div><div class="lbl">팀 간 전적</div></div>
+      <div class="stat-box"><div class="num txt" id="h-hot">-</div><div class="lbl">이번 주 핫</div></div>
     </div>
-
     <div class="dash-grid">
-      <!-- TOP5 득점 -->
-      <div class="dash-card">
-        <h3>🥅 득점 TOP 5</h3>
-        <div id="dash-scorers"></div>
-      </div>
-      <!-- TOP5 어시스트 -->
-      <div class="dash-card">
-        <h3>🎯 어시스트 TOP 5</h3>
-        <div id="dash-assists"></div>
-      </div>
-      <!-- 🔥 이번 주 핫 플레이어 -->
-      <div class="dash-card">
-        <h3>🔥 이번 주 핫 플레이어</h3>
-        <div id="dash-hot"></div>
-      </div>
-      <!-- 최근 경기 -->
-      <div class="dash-card">
-        <h3>📋 최근 경기</h3>
-        <div id="dash-recent"></div>
-      </div>
+      <div class="dash-card"><h3>득점 TOP 5</h3><div id="dash-scorers"></div></div>
+      <div class="dash-card"><h3>어시스트 TOP 5</h3><div id="dash-assists"></div></div>
+      <div class="dash-card"><h3>이번 주 핫 플레이어</h3><div id="dash-hot"></div></div>
+      <div class="dash-card"><h3>최근 경기</h3><div id="dash-recent"></div></div>
     </div>
-
-    <!-- MVP 랭킹 -->
-    <div class="card">
-      <div class="card-title">🏆 시즌 MVP 누적 순위</div>
-      <div id="dash-mvp-rank"></div>
-    </div>
+    <div class="card"><div class="card-title">시즌 MVP 순위</div><div id="dash-mvp-rank"></div></div>
   </div>
 </section>
 
 <!-- ══ 선수 명단 ══ -->
 <section id="tab-players" class="section">
-  <div class="top-bar">
-    <h2>전체 선수 명단</h2>
-    <input id="search-p" oninput="renderPlayers()" placeholder="이름 검색…" style="padding:6px 10px;font-size:13px;border:1px solid var(--border);border-radius:7px;width:140px;font-family:inherit;outline:none;min-width:0"/>
-  </div>
-  <div class="card" style="padding:0">
-    <div class="tbl-wrap">
-      <table id="player-table">
-        <colgroup>
-          <col class="col-name"><col class="col-role"><col class="col-type"><col class="col-num"><col class="col-pos">
-          <col class="col-team hide-mobile"><col class="col-gp hide-mobile"><col class="col-g hide-mobile">
-          <col class="col-pk hide-mobile"><col class="col-a hide-mobile"><col class="col-p hide-mobile">
-          <col class="col-pim hide-mobile"><col class="col-action">
-        </colgroup>
-        <thead><tr>
-          <th>선수</th><th>역할</th><th>구분</th><th>번호</th><th>포지션</th>
-          <th class="hide-mobile">소속팀</th><th class="hide-mobile">GP</th><th class="hide-mobile">G</th>
-          <th class="hide-mobile">PK</th><th class="hide-mobile">A</th><th class="hide-mobile">P</th>
-          <th class="hide-mobile">반칙</th><th></th>
-        </tr></thead>
-        <tbody id="player-tbody"></tbody>
-      </table>
-    </div>
-  </div>
+  <div class="top-bar"><h2>선수 명단<span class="cnt" id="cnt-p">0</span></h2><button class="btn btn-sm" onclick="switchTab('register')">+ 선수 등록</button></div>
+  <input id="search-p" class="search-input" oninput="renderPlayers()" placeholder="이름으로 찾기" aria-label="선수 이름 검색"/>
+  <div class="p-list" id="player-list"></div>
 </section>
 
 <!-- ══ 팀 관리 ══ -->
 <section id="tab-teams" class="section">
-  <div id="teams-no-season" class="empty" style="display:none">시즌을 먼저 선택하거나 생성해주세요</div>
+  <div id="teams-no-season" class="empty" style="display:none">시즌을 먼저 선택하거나 만들어 주세요</div>
   <div id="teams-content" style="display:none">
+    <div class="top-bar"><h2>팀<span class="cnt" id="cnt-t">0</span></h2><button class="btn btn-sm" onclick="switchTab('teamreg')">+ 팀 등록</button></div>
     <div id="team-list"></div>
   </div>
 </section>
 
-<!-- ══ 경기 관리 ══ -->
+<!-- ══ 경기 ══ -->
 <section id="tab-games" class="section">
-  <div id="games-no-season" class="empty" style="display:none">시즌을 먼저 선택하거나 생성해주세요</div>
+  <div id="games-no-season" class="empty" style="display:none">시즌을 먼저 선택하거나 만들어 주세요</div>
   <div id="games-content" style="display:none">
-    <div class="card">
-      <div class="card-title">새 경기 등록</div>
-      <div class="form-row">
-        <div class="fg"><label>날짜 *</label><input id="g-date" type="date"/></div>
-        <div class="fg"><label>장소</label><input id="g-venue" value="고려대학교 아이스링크" placeholder="고려대학교 아이스링크"/></div>
+    <div class="list-title">경기<span class="cnt" id="cnt-g">0</span></div>
+    <details class="card" id="game-form">
+      <summary>새 경기 등록</summary>
+      <div class="form-row date-venue">
+        <div class="fg"><label for="g-date">날짜</label><input id="g-date" type="date"/></div>
+        <div class="fg"><label for="g-venue">장소</label><input id="g-venue" value="고려대학교 아이스링크" placeholder="고려대학교 아이스링크"/></div>
       </div>
-      <div style="display:flex;align-items:flex-end;gap:12px;margin-bottom:12px;flex-wrap:wrap">
-        <div class="fg" style="flex:1;min-width:110px">
-          <label>팀 A *</label>
-          <select id="g-teamA" style="padding:8px 10px;font-size:13px;font-family:inherit;border:1px solid var(--border);border-radius:7px;background:var(--white);color:var(--text);outline:none"><option value="">팀 선택</option></select>
-        </div>
-        <div style="display:flex;flex-direction:column;align-items:center;gap:4px;padding-bottom:2px">
-          <div style="display:flex;gap:6px;align-items:center">
-            <input id="g-scoreA" type="number" min="0" value="0" style="width:56px;height:42px;text-align:center;font-size:18px;font-weight:700;border:1px solid var(--border);border-radius:7px;font-family:inherit;outline:none"/>
-            <span style="font-size:16px;color:var(--muted)">:</span>
-            <input id="g-scoreB" type="number" min="0" value="0" style="width:56px;height:42px;text-align:center;font-size:18px;font-weight:700;border:1px solid var(--border);border-radius:7px;font-family:inherit;outline:none"/>
-          </div>
-        </div>
-        <div class="fg" style="flex:1;min-width:110px">
-          <label>팀 B *</label>
-          <select id="g-teamB" style="padding:8px 10px;font-size:13px;font-family:inherit;border:1px solid var(--border);border-radius:7px;background:var(--white);color:var(--text);outline:none"><option value="">팀 선택</option></select>
-        </div>
+      <div class="match-form">
+        <div class="fg"><label for="g-teamA">팀 A</label><select id="g-teamA"><option value="">팀 선택</option></select><input id="g-scoreA" class="score-input" type="number" min="0" value="0" inputmode="numeric" aria-label="팀 A 점수"/></div>
+        <div class="match-colon" aria-hidden="true">:</div>
+        <div class="fg"><label for="g-teamB">팀 B</label><select id="g-teamB"><option value="">팀 선택</option></select><input id="g-scoreB" class="score-input" type="number" min="0" value="0" inputmode="numeric" aria-label="팀 B 점수"/></div>
       </div>
-      <button class="btn btn-primary" onclick="addGame()">+ 경기 등록</button>
-    </div>
-    <h2 style="font-size:15px;font-weight:700;margin-bottom:1rem">경기 목록</h2>
+      <button class="btn btn-primary btn-block" onclick="addGame()">경기 등록</button>
+    </details>
     <div id="game-list"></div>
   </div>
 </section>
 
 <!-- ══ 통계 ══ -->
 <section id="tab-stats" class="section">
-  <div id="stats-no-season" class="empty" style="display:none">시즌을 먼저 선택하거나 생성해주세요</div>
+  <div id="stats-no-season" class="empty" style="display:none">시즌을 먼저 선택하거나 만들어 주세요</div>
   <div id="stats-content" style="display:none">
-    <div class="stat-grid">
-      <div class="stat-box"><div class="num" id="st-p">0</div><div class="lbl">총 선수</div></div>
-      <div class="stat-box"><div class="num" id="st-g">0</div><div class="lbl">총 경기</div></div>
-      <div class="stat-box"><div class="num" id="st-t">0</div><div class="lbl">팀 수</div></div>
+    <div class="stat-grid four">
+      <div class="stat-box"><div class="num" id="st-p">0</div><div class="lbl">선수</div></div>
+      <div class="stat-box"><div class="num" id="st-g">0</div><div class="lbl">경기</div></div>
+      <div class="stat-box"><div class="num" id="st-t">0</div><div class="lbl">팀</div></div>
       <div class="stat-box"><div class="num" id="st-goals">0</div><div class="lbl">총 득점</div></div>
     </div>
     <div class="sub-tabs">
@@ -362,19 +496,20 @@ tr:hover td{background:#fafbfc}
 
 <!-- ══ 선수 등록 ══ -->
 <section id="tab-register" class="section">
+  <button class="btn btn-sm back-btn" onclick="switchTab('players')">‹ 선수 명단</button>
   <div class="card">
     <div class="card-title">새 선수 등록</div>
     <div class="form-row">
-      <div class="fg"><label>이름 *</label><input id="p-name" placeholder="홍길동"/></div>
-      <div class="fg"><label>등번호</label><input id="p-number" type="number" placeholder="10"/></div>
-      <div class="fg"><label>포지션</label>
+      <div class="fg"><label for="p-name">이름</label><input id="p-name" placeholder="홍길동"/></div>
+      <div class="fg"><label for="p-number">등번호</label><input id="p-number" type="number" inputmode="numeric" placeholder="10"/></div>
+      <div class="fg"><label for="p-pos">포지션</label>
         <select id="p-pos">
           <option value="F">포워드 (F)</option>
           <option value="D">디펜더 (D)</option>
           <option value="G">골키퍼 (G)</option>
         </select>
       </div>
-      <div class="fg"><label>역할</label>
+      <div class="fg"><label for="p-role">역할</label>
         <select id="p-role">
           <option value="Player">Player</option>
           <option value="Manager">Manager</option>
@@ -383,49 +518,40 @@ tr:hover td{background:#fafbfc}
           <option value="Vice Captain">Vice Captain</option>
         </select>
       </div>
-      <div class="fg"><label>구분</label>
+      <div class="fg"><label for="p-type">구분</label>
         <select id="p-type">
           <option value="선출">선출</option>
           <option value="비선출">비선출</option>
         </select>
       </div>
     </div>
-    <button class="btn btn-primary" onclick="addPlayer()">+ 선수 등록</button>
+    <button class="btn btn-primary btn-block" onclick="addPlayer()">선수 등록</button>
   </div>
-  <div class="card">
-    <div class="card-title">전체 선수 목록</div>
-    <div class="tbl-wrap">
-      <table style="table-layout:fixed;width:100%">
-        <colgroup><col style="width:32%"><col style="width:12%"><col style="width:13%"><col style="width:17%"><col style="width:16%"><col style="width:10%"></colgroup>
-        <thead><tr><th>이름</th><th>번호</th><th>포지션</th><th>역할</th><th>구분</th><th></th></tr></thead>
-        <tbody id="reg-tbody"></tbody>
-      </table>
-    </div>
-  </div>
+  <div class="list-title">등록된 선수</div>
+  <div class="p-list" id="reg-list"></div>
 </section>
 
 <!-- ══ 팀 등록 ══ -->
 <section id="tab-teamreg" class="section">
+  <button class="btn btn-sm back-btn" onclick="switchTab('teams')">‹ 팀 목록</button>
   <div class="card">
     <div class="card-title">새 팀 등록</div>
-    <div class="hint-box" style="margin-bottom:12px">시즌이 선택된 상태에서 등록됩니다</div>
-    <div class="form-row">
-      <div class="fg"><label>팀 이름 *</label><input id="t-name" placeholder="레드 드래곤"/></div>
-    </div>
-    <div class="fg" style="margin-bottom:12px">
+    <div class="hint-box" style="margin:0 0 14px">지금 선택된 시즌에 등록됩니다</div>
+    <div class="fg" style="margin-bottom:14px"><label for="t-name">팀 이름</label><input id="t-name" placeholder="레드 드래곤"/></div>
+    <div class="fg" style="margin-bottom:16px">
       <label>팀 색상</label>
       <div class="color-picker-row" id="color-picker">
-        <div class="color-opt selected" data-color="#e74c3c" style="background:#e74c3c" onclick="selectColor(this)"></div>
-        <div class="color-opt" data-color="#3498db" style="background:#3498db" onclick="selectColor(this)"></div>
-        <div class="color-opt" data-color="#2ecc71" style="background:#2ecc71" onclick="selectColor(this)"></div>
-        <div class="color-opt" data-color="#f39c12" style="background:#f39c12" onclick="selectColor(this)"></div>
-        <div class="color-opt" data-color="#9b59b6" style="background:#9b59b6" onclick="selectColor(this)"></div>
-        <div class="color-opt" data-color="#1abc9c" style="background:#1abc9c" onclick="selectColor(this)"></div>
-        <div class="color-opt" data-color="#e67e22" style="background:#e67e22" onclick="selectColor(this)"></div>
-        <div class="color-opt" data-color="#34495e" style="background:#34495e" onclick="selectColor(this)"></div>
+        <button type="button" class="color-opt selected" data-color="#e74c3c" style="background:#e74c3c" onclick="selectColor(this)" aria-label="팀 색상 1"></button>
+        <button type="button" class="color-opt" data-color="#3498db" style="background:#3498db" onclick="selectColor(this)" aria-label="팀 색상 2"></button>
+        <button type="button" class="color-opt" data-color="#2ecc71" style="background:#2ecc71" onclick="selectColor(this)" aria-label="팀 색상 3"></button>
+        <button type="button" class="color-opt" data-color="#f39c12" style="background:#f39c12" onclick="selectColor(this)" aria-label="팀 색상 4"></button>
+        <button type="button" class="color-opt" data-color="#9b59b6" style="background:#9b59b6" onclick="selectColor(this)" aria-label="팀 색상 5"></button>
+        <button type="button" class="color-opt" data-color="#1abc9c" style="background:#1abc9c" onclick="selectColor(this)" aria-label="팀 색상 6"></button>
+        <button type="button" class="color-opt" data-color="#e67e22" style="background:#e67e22" onclick="selectColor(this)" aria-label="팀 색상 7"></button>
+        <button type="button" class="color-opt" data-color="#34495e" style="background:#34495e" onclick="selectColor(this)" aria-label="팀 색상 8"></button>
       </div>
     </div>
-    <button class="btn btn-primary" onclick="addTeam()">+ 팀 등록</button>
+    <button class="btn btn-primary btn-block" onclick="addTeam()">팀 등록</button>
   </div>
   <div class="card">
     <div class="card-title">현재 시즌 팀 목록</div>
@@ -471,10 +597,10 @@ tr:hover td{background:#fafbfc}
 <div class="modal-bg" id="assign-modal">
   <div class="modal">
     <div class="modal-head"><h3 id="assign-title">선수 배정</h3><button class="btn btn-sm btn-ghost" onclick="closeAssignModal()">✕</button></div>
-    <div style="font-size:12px;color:var(--muted);margin-bottom:10px">선수를 선택한 뒤 포지션을 지정하세요</div>
+    <div style="font-size:16px;color:var(--muted);margin-bottom:10px">선수를 선택한 뒤 포지션을 지정하세요</div>
     <div id="assign-pills" class="pill-wrap"></div>
     <div id="assign-pos-section" style="display:none;margin-top:4px;padding:12px;background:var(--bg);border-radius:8px;margin-bottom:8px">
-      <div style="font-size:12px;font-weight:500;margin-bottom:8px" id="assign-pos-name"></div>
+      <div style="font-size:16px;font-weight:500;margin-bottom:8px" id="assign-pos-name"></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <button class="pill" onclick="setAssignPos('LW')">LW</button>
         <button class="pill" onclick="setAssignPos('C')">C</button>
@@ -492,8 +618,8 @@ tr:hover td{background:#fafbfc}
 <div class="modal-bg" id="lineup-modal">
   <div class="modal">
     <div class="modal-head"><h3 id="lineup-title">출전 선수 체크</h3><button class="btn btn-sm btn-ghost" onclick="closeLineupModal()">✕</button></div>
-    <div id="lineup-meta" style="font-size:12px;color:var(--muted);margin-bottom:12px"></div>
-    <div style="font-size:12px;color:var(--muted);margin-bottom:10px">경기에 출전한 선수를 선택하세요</div>
+    <div id="lineup-meta" style="font-size:16px;color:var(--muted);margin-bottom:12px"></div>
+    <div style="font-size:16px;color:var(--muted);margin-bottom:10px">경기에 출전한 선수를 선택하세요</div>
     <div id="lineup-pills" class="pill-wrap"></div>
     <div class="modal-foot"><button class="btn btn-primary" onclick="closeLineupModal()">완료</button></div>
   </div>
@@ -503,33 +629,42 @@ tr:hover td{background:#fafbfc}
 <div class="modal-bg" id="record-modal">
   <div class="modal">
     <div class="modal-head"><h3 id="rec-title">기록 입력</h3><button class="btn btn-sm btn-ghost" onclick="closeRecModal()">✕</button></div>
-    <div id="rec-meta" style="font-size:11px;color:var(--muted);margin-bottom:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></div>
+    <div id="rec-meta" style="font-size:15px;color:var(--muted);margin-bottom:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></div>
     <div id="rec-pills" class="pill-wrap" style="max-width:100%;overflow:hidden"></div>
-    <div id="rec-sel" style="font-size:12px;font-weight:500;min-height:16px;margin-bottom:10px;color:var(--accent);overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></div>
+    <div id="rec-sel" style="font-size:16px;font-weight:500;min-height:16px;margin-bottom:10px;color:var(--accent);overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></div>
     <!-- 기록 입력 2x2 그리드 - 화면 너비에 맞게 고정 -->
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;width:100%">
       <div class="fg">
         <label>일반 골</label>
-        <input id="rec-g" type="number" min="0" value="0" inputmode="numeric" style="text-align:center;font-size:22px;font-weight:700;height:52px;width:100%"/>
+        <input id="rec-g" type="number" min="0" value="0" inputmode="numeric" style="text-align:center;font-size:28px;font-weight:700;height:52px;width:100%"/>
       </div>
       <div class="fg">
         <label>PK 골</label>
-        <input id="rec-pkg" type="number" min="0" value="0" inputmode="numeric" style="text-align:center;font-size:22px;font-weight:700;height:52px;width:100%"/>
+        <input id="rec-pkg" type="number" min="0" value="0" inputmode="numeric" style="text-align:center;font-size:28px;font-weight:700;height:52px;width:100%"/>
       </div>
       <div class="fg">
         <label>어시스트</label>
-        <input id="rec-a" type="number" min="0" value="0" inputmode="numeric" style="text-align:center;font-size:22px;font-weight:700;height:52px;width:100%"/>
+        <input id="rec-a" type="number" min="0" value="0" inputmode="numeric" style="text-align:center;font-size:28px;font-weight:700;height:52px;width:100%"/>
       </div>
       <div class="fg">
         <label>반칙</label>
-        <input id="rec-pim" type="number" min="0" value="0" inputmode="numeric" style="text-align:center;font-size:22px;font-weight:700;height:52px;width:100%"/>
+        <input id="rec-pim" type="number" min="0" value="0" inputmode="numeric" style="text-align:center;font-size:28px;font-weight:700;height:52px;width:100%"/>
       </div>
     </div>
     <div class="modal-foot"><button class="btn" onclick="closeRecModal()">닫기</button><button class="btn btn-primary" onclick="saveRecord()">기록 저장</button></div>
     <div style="margin-top:1rem;padding-top:1rem;border-top:1px solid var(--border)">
-      <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.4px;color:var(--muted);margin-bottom:8px">이 경기 기록 현황</div>
+      <div style="font-size:15px;font-weight:700;text-transform:uppercase;letter-spacing:0.4px;color:var(--muted);margin-bottom:8px">이 경기 기록 현황</div>
       <div id="rec-list"></div>
     </div>
+  </div>
+</div>
+
+<!-- 내 기록 입력 (선수 본인 입력) 모달 -->
+<div class="modal-bg" id="self-modal">
+  <div class="modal">
+    <div class="modal-head"><h3 id="self-title">내 기록 입력</h3><button class="btn btn-sm btn-ghost" onclick="closeSelfModal()">✕</button></div>
+    <div id="self-meta" style="font-size:16px;color:var(--muted);margin-bottom:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></div>
+    <div id="self-body"></div>
   </div>
 </div>
 
@@ -537,8 +672,8 @@ tr:hover td{background:#fafbfc}
 <div class="modal-bg" id="mvp-modal">
   <div class="modal">
     <div class="modal-head"><h3 id="mvp-title">MVP 투표</h3><button class="btn btn-sm btn-ghost" onclick="closeMvpModal()">✕</button></div>
-    <div id="mvp-meta" style="font-size:12px;color:var(--muted);margin-bottom:12px"></div>
-    <div id="mvp-voted-msg" style="display:none;background:#fef3c7;border:1px solid #f59e0b;border-radius:8px;padding:10px 12px;font-size:13px;margin-bottom:12px">✅ 이미 투표했습니다</div>
+    <div id="mvp-meta" style="font-size:16px;color:var(--muted);margin-bottom:12px"></div>
+    <div id="mvp-voted-msg" class="self-note ok" style="display:none">이미 투표했습니다</div>
     <div id="mvp-candidates" class="mvp-players"></div>
     <div id="mvp-winner-wrap" style="margin-top:12px"></div>
     <div class="modal-foot"><button class="btn" onclick="closeMvpModal()">닫기</button></div>
@@ -560,8 +695,26 @@ const ROLE_BADGE={
   Player:''
 };
 const POS_LABEL={LW:'LW',C:'C',RW:'RW',LD:'LD',RD:'RD',G:'GK'};
+// 주장 C, 부주장 A 는 유니폼 패치 표기를 따름
+const ROLE_PATCH={Manager:'매니저',Coach:'코치',Captain:'C','Vice Captain':'A'};
+function rolePatch(role){return ROLE_PATCH[role]?`<span class="role-patch" title="${role}">${ROLE_PATCH[role]}</span>`:'';}
+// 긴 이름은 글자를 조금 줄여 한 줄에 들어가게 함 (한글 1, 영문·숫자 0.55로 계산)
+function nameCls(n){let v=0;for(const ch of String(n))v+=/[\u3131-\uD79D]/.test(ch)?1:0.55;return v>5?' xlong':v>3.2?' long':'';}
+const IC={
+  check:'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8.5 12.5l2.5 2.5 4.5-5.5"/></svg>',
+  edit:'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>',
+  trophy:'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 01-8 0V4z"/><path d="M8 6H5a3 3 0 003 4M16 6h3a3 3 0 01-3 4M12 13v4M8.5 20h7"/></svg>',
+  horn:'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h3l8 4V6l-8 4H4z"/><path d="M18.5 9.5a4 4 0 010 5"/></svg>',
+  done:'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.8 2.8L16 9.5"/></svg>'
+};
 let expandedPlayerId=null;
 let editPlayerId=null;
+// 본인 기록 입력 상태
+let selfGameId=null,selfView='form',selfVals={g:0,pkg:0,a:0,pim:0},selfBusy=false,selfDoneMsg='';
+let _meMem=null;
+// 공유 링크(?s=시즌&g=경기)로 들어온 경우
+const _qs=new URLSearchParams(location.search);
+let pendingLink=_qs.get('g')?{s:_qs.get('s'),g:_qs.get('g'),applied:false}:null;
 
 // ── Firebase init ──
 document.addEventListener('db-ready',()=>{
@@ -570,6 +723,7 @@ document.addEventListener('db-ready',()=>{
     players=snap.docs.map(d=>({id:d.id,...d.data()}));
     document.getElementById('cnt-p').textContent=players.length;
     renderPlayers();renderRegList();renderStats();renderDash();
+    afterData();
   });
   window._onSnapshot(window._query(window._col(db,'seasons'),window._orderBy('createdAt','asc')),snap=>{
     seasons=snap.docs.map(d=>({id:d.id,...d.data()}));
@@ -577,7 +731,7 @@ document.addEventListener('db-ready',()=>{
   });
   document.getElementById('loading').style.display='none';
   document.getElementById('dot').classList.add('on');
-  document.getElementById('conn-label').textContent='실시간 연결됨';
+  document.getElementById('conn-label').textContent='연결됨';
 });
 
 // ── Season ──
@@ -586,7 +740,12 @@ function renderSeasonSelect(){
   const prev=sel.value;
   sel.innerHTML='<option value="">— 시즌 선택 —</option>';
   seasons.forEach(s=>{const o=document.createElement('option');o.value=s.id;o.textContent=s.name;sel.appendChild(o);});
-  if(prev&&seasons.find(s=>s.id===prev))sel.value=prev;
+  if(pendingLink&&!pendingLink.applied&&seasons.length){
+    if(seasons.find(s=>s.id===pendingLink.s)){sel.value=pendingLink.s;pendingLink.applied=true;}
+    else{pendingLink=null;alert('링크의 시즌을 찾을 수 없어요. 삭제되었을 수 있습니다.');}
+  }
+  if(pendingLink&&pendingLink.applied&&sel.value===pendingLink.s){/* 링크의 시즌 유지 */}
+  else if(prev&&seasons.find(s=>s.id===prev))sel.value=prev;
   else if(seasons.length)sel.value=seasons[seasons.length-1].id;
   onSeasonChange();
 }
@@ -595,18 +754,20 @@ function onSeasonChange(){
   curSeasonId=val||null;
   document.getElementById('btn-del-season').style.display=curSeasonId?'':'none';
   unsubs.forEach(u=>u());unsubs=[];
-  if(!curSeasonId){teams=[];games=[];updateGates();renderTeams();renderGameList();renderStats();renderDash();return;}
+  if(!curSeasonId){teams=[];games=[];updateGates();renderTeams();renderGameList();renderStats();renderDash();afterData();return;}
   const db=window._db;
   unsubs.push(window._onSnapshot(window._query(window._col(db,`seasons/${curSeasonId}/teams`),window._orderBy('createdAt','asc')),snap=>{
     teams=snap.docs.map(d=>({id:d.id,...d.data()}));
     document.getElementById('cnt-t').textContent=teams.length;
     renderTeams();renderStats();populateTeamSelects();renderPlayers();renderDash();
+    afterData();
   }));
   unsubs.push(window._onSnapshot(window._query(window._col(db,`seasons/${curSeasonId}/games`),window._orderBy('date','desc')),snap=>{
     games=snap.docs.map(d=>({id:d.id,...d.data()}));
     document.getElementById('cnt-g').textContent=games.length;
     renderGameList();renderStats();renderPlayers();renderDash();
     if(curGameId){renderRecList();renderLineupPills();}
+    afterData();tryOpenPending();
   }));
   updateGates();
 }
@@ -717,93 +878,59 @@ function togglePlayerExpand(pid){expandedPlayerId=expandedPlayerId===pid?null:pi
 function renderPlayers(){
   const q=document.getElementById('search-p')?.value.toLowerCase()||'';
   const list=players.filter(p=>p.name.toLowerCase().includes(q));
-  const tb=document.getElementById('player-tbody');
-  if(!list.length){tb.innerHTML='<tr><td colspan="12" class="empty">등록된 선수가 없습니다</td></tr>';return;}
+  const el=document.getElementById('player-list');if(!el)return;
+  if(!list.length){el.innerHTML='<div class="empty">등록된 선수가 없습니다</div>';return;}
   const sorted=[...list].sort((a,b)=>{
     const ra=ROLE_ORDER[a.role||'Player']??4,rb=ROLE_ORDER[b.role||'Player']??4;
     if(ra!==rb)return ra-rb;
     return(parseInt(a.number)||999)-(parseInt(b.number)||999);
   });
-  tb.innerHTML=sorted.map(p=>{
-    const s=getPlayerStats(p.id);
+  el.innerHTML=sorted.map(p=>{
     const t=getPlayerTeam(p.id);
     const role=p.role||'Player';
     const isExp=expandedPlayerId===p.id;
-    const log=isExp?getPlayerGameLog(p.id):[];
-    const statsBlock=`<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px">
-      <div style="background:var(--white);border:1px solid var(--border);border-radius:8px;padding:8px;text-align:center"><div style="font-size:16px;font-weight:700;color:var(--muted)">${s.gp}</div><div style="font-size:10px;color:var(--muted)">출전</div></div>
-      <div style="background:var(--white);border:1px solid var(--border);border-radius:8px;padding:8px;text-align:center"><div style="font-size:16px;font-weight:700;color:var(--blue)">${s.g}</div><div style="font-size:10px;color:var(--muted)">일반골</div></div>
-      <div style="background:var(--white);border:1px solid var(--border);border-radius:8px;padding:8px;text-align:center"><div style="font-size:16px;font-weight:700;color:var(--accent)">${s.pkg||0}</div><div style="font-size:10px;color:var(--muted)">PK골</div></div>
-      <div style="background:var(--white);border:1px solid var(--border);border-radius:8px;padding:8px;text-align:center"><div style="font-size:16px;font-weight:700;color:var(--blue)">${s.a}</div><div style="font-size:10px;color:var(--muted)">어시스트</div></div>
-      <div style="background:var(--white);border:1px solid var(--border);border-radius:8px;padding:8px;text-align:center"><div style="font-size:16px;font-weight:700;color:var(--accent)">${s.total+s.a}</div><div style="font-size:10px;color:var(--muted)">포인트</div></div>
-      <div style="background:var(--white);border:1px solid var(--border);border-radius:8px;padding:8px;text-align:center"><div style="font-size:13px;font-weight:600">${t?t.name:'미배정'}</div><div style="font-size:10px;color:var(--muted)">소속팀</div></div>
+    const non=p.ptype==='비선출';
+    let detail='';
+    if(isExp){
+      const s=getPlayerStats(p.id);
+      const log=getPlayerGameLog(p.id);
+      const stat=(v,k)=>`<div class="p-stat"><div class="v">${v}</div><div class="k">${k}</div></div>`;
+      const statsBlock=`<div class="p-stats">${stat(s.gp,'출전')}${stat(s.g,'일반 골')}${stat(s.pkg||0,'PK 골')}${stat(s.a,'어시스트')}${stat(s.total+s.a,'포인트')}${stat(s.pim,'반칙')}</div>`;
+      const gameLogHtml=log.length===0?'<div class="empty" style="padding:1rem">경기 기록이 없습니다</div>':`<div class="log-title">경기별 기록</div>${log.map(l=>`<div class="log-row">
+          <div class="log-l"><div class="log-date">${fmtDate(l.date)}</div>
+            <div class="log-match">${l.myTeam?`<span class="team-dot" style="background:${l.myTeam.color}"></span>${l.myTeam.name}`:''}<span style="color:var(--muted)">vs</span>${l.oppTeam?`<span class="team-dot" style="background:${l.oppTeam.color}"></span>${l.oppTeam.name}`:''}<b>${l.scoreA}:${l.scoreB}</b></div></div>
+          <div class="log-r"><b>${l.gStr}</b>${l.assists==='-'?'':` ${l.assists}A`}<small>${l.pim==='-'||!l.pim?'':`반칙 ${l.pim}`}</small></div>
+        </div>`).join('')}`;
+      detail=`<div class="p-detail">
+        <div class="p-meta"><span>${t?`<span class="team-dot" style="background:${t.color}"></span>${t.name}`:'팀 미배정'}</span><span>${POS[p.pos]||p.pos}</span><span>${non?'비선출':'선출'}</span>${role!=='Player'?`<span>${role}</span>`:''}</div>
+        ${statsBlock}${gameLogHtml}<div class="p-actions"><button class="btn" onclick="openEditPlayerModal('${p.id}')">정보 수정</button><button class="btn btn-danger" onclick="removePlayer('${p.id}')">선수 삭제</button></div></div>`;
+    }
+    return`<div class="p-row ${isExp?'open':''}">
+      <button class="p-main" onclick="togglePlayerExpand('${p.id}')" aria-expanded="${isExp}">
+        <span class="p-num"${t?` style="background:${t.color}"`:''}>${p.number}</span>
+        <span class="p-name${nameCls(p.name)}"><span class="nm">${p.name}</span>${rolePatch(role)}</span>
+        <span class="p-tags"><span class="badge b-${p.pos}">${POS[p.pos]||p.pos}</span><span class="badge ${non?'b-non':'b-sel'}">${non?'비선출':'선출'}</span></span>
+        <span class="p-chev" aria-hidden="true">›</span>
+      </button>${detail}
     </div>`;
-    const gameLogHtml=log.length===0?'<div style="font-size:12px;color:var(--muted)">기록 없음</div>':`
-      <div style="font-size:11px;font-weight:700;color:var(--muted);margin-bottom:6px">경기별 기록</div>
-      <table style="width:100%;font-size:11px;table-layout:fixed"><colgroup><col style="width:22%"><col style="width:40%"><col style="width:13%"><col style="width:13%"><col style="width:12%"></colgroup>
-      <thead><tr><th style="background:var(--bg);padding:5px 4px">날짜</th><th style="background:var(--bg);padding:5px 4px">경기</th><th style="background:var(--bg);padding:5px 4px;text-align:right">골</th><th style="background:var(--bg);padding:5px 4px;text-align:right">A</th><th style="background:var(--bg);padding:5px 4px;text-align:right">반칙</th></tr></thead>
-      <tbody>${log.map(l=>`<tr>
-        <td style="padding:5px 4px;color:var(--muted);white-space:nowrap">${l.date}</td>
-        <td style="padding:5px 4px;overflow:hidden"><div style="display:flex;align-items:center;gap:3px;white-space:nowrap;overflow:hidden">
-          ${l.myTeam?`<span class="team-dot" style="background:${l.myTeam.color};flex-shrink:0"></span><span style="font-size:10px;overflow:hidden;text-overflow:ellipsis">${l.myTeam.name}</span>`:''}
-          <span style="color:var(--muted);font-size:10px;flex-shrink:0">vs</span>
-          ${l.oppTeam?`<span class="team-dot" style="background:${l.oppTeam.color};flex-shrink:0"></span><span style="font-size:10px;overflow:hidden;text-overflow:ellipsis">${l.oppTeam.name}</span>`:''}
-          <span style="font-weight:700;font-size:10px;flex-shrink:0"> ${l.scoreA}:${l.scoreB}</span>
-        </div></td>
-        <td style="padding:5px 4px;text-align:right;font-weight:600;white-space:nowrap">${l.gStr}</td>
-        <td style="padding:5px 4px;text-align:right;white-space:nowrap">${l.assists}</td>
-        <td style="padding:5px 4px;text-align:right;white-space:nowrap">${l.pim}</td>
-      </tr>`).join('')}</tbody></table>`;
-    const ptypeBadge=p.ptype==='비선출'
-      ?'<span class="badge" style="background:#f1f5f9;color:#475569;font-size:10px">비선출</span>'
-      :'<span class="badge" style="background:#dbeafe;color:#1e40af;font-size:10px">선출</span>';
-    const mainRow=`<tr>
-      <td style="cursor:pointer" onclick="togglePlayerExpand('${p.id}')"><div style="display:flex;align-items:center;gap:4px;min-width:0">
-        <span style="font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">#${p.number} ${p.name}</span>
-        <span style="font-size:10px;color:var(--muted);flex-shrink:0;display:inline-block;transform:rotate(${isExp?'90':'0'}deg);transition:transform 0.2s">▶</span>
-      </div></td>
-      <td style="cursor:pointer" onclick="togglePlayerExpand('${p.id}')">${ROLE_BADGE[role]||'<span style="font-size:11px;color:var(--muted)">-</span>'}</td>
-      <td style="cursor:pointer" onclick="togglePlayerExpand('${p.id}')">${ptypeBadge}</td>
-      <td style="cursor:pointer" onclick="togglePlayerExpand('${p.id}')">#${p.number}</td>
-      <td style="cursor:pointer" onclick="togglePlayerExpand('${p.id}')"><span class="badge b-${p.pos}">${p.pos}</span></td>
-      <td class="hide-mobile">${t?`<span style="display:inline-flex;align-items:center;gap:4px"><span class="team-dot" style="background:${t.color}"></span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:80px">${t.name}</span></span>`:'<span style="color:var(--muted)">미배정</span>'}</td>
-      <td class="hide-mobile" style="font-weight:600">${s.gp}</td>
-      <td class="hide-mobile" style="font-weight:600">${s.g}</td>
-      <td class="hide-mobile" style="font-weight:600;color:var(--accent)">${s.pkg||0}</td>
-      <td class="hide-mobile" style="font-weight:600">${s.a}</td>
-      <td class="hide-mobile" style="font-weight:600;color:var(--accent)">${s.total+s.a}</td>
-      <td class="hide-mobile">${s.pim}</td>
-      <td><div style="display:flex;flex-direction:column;gap:3px;align-items:flex-end">
-        <button class="btn btn-sm" style="font-size:11px;padding:3px 7px;white-space:nowrap" onclick="openEditPlayerModal('${p.id}')">수정</button>
-        <button class="btn btn-sm btn-danger" style="font-size:11px;padding:3px 7px;white-space:nowrap" onclick="removePlayer('${p.id}')">삭제</button>
-      </div></td>
-    </tr>`;
-    const detailRow=isExp?`<tr><td colspan="13" style="padding:0;background:var(--bg)">
-      <div style="padding:12px 14px">${statsBlock}${gameLogHtml}</div>
-    </td></tr>`:'';
-    return mainRow+detailRow;
   }).join('');
 }
 
 function renderRegList(){
-  const tb=document.getElementById('reg-tbody');if(!tb)return;
-  if(!players.length){tb.innerHTML='<tr><td colspan="6" class="empty">없음</td></tr>';return;}
+  const el=document.getElementById('reg-list');if(!el)return;
+  if(!players.length){el.innerHTML='<div class="empty">등록된 선수가 없습니다</div>';return;}
   const sorted=[...players].sort((a,b)=>{
     const ra=ROLE_ORDER[a.role||'Player']??4,rb=ROLE_ORDER[b.role||'Player']??4;
     if(ra!==rb)return ra-rb;
     return(parseInt(a.number)||999)-(parseInt(b.number)||999);
   });
-  tb.innerHTML=sorted.map(p=>`<tr>
-    <td><span style="font-weight:500;overflow:hidden;text-overflow:ellipsis">#${p.number} ${p.name}</span></td>
-    <td>#${p.number}</td>
-    <td><span class="badge b-${p.pos}">${p.pos}</span></td>
-    <td>${ROLE_BADGE[p.role||'Player']||'-'}</td>
-    <td>${p.ptype==='비선출'?'<span class="badge" style="background:#f1f5f9;color:#475569;font-size:10px">비선출</span>':'<span class="badge" style="background:#dbeafe;color:#1e40af;font-size:10px">선출</span>'}</td>
-    <td><div style="display:flex;flex-direction:column;gap:3px;align-items:flex-end">
-      <button class="btn btn-sm" style="font-size:11px;padding:3px 7px" onclick="openEditPlayerModal('${p.id}')">수정</button>
-      <button class="btn btn-sm btn-danger" style="font-size:11px;padding:3px 7px" onclick="removePlayer('${p.id}')">삭제</button>
-    </div></td>
-  </tr>`).join('');
+  el.innerHTML=sorted.map(p=>{
+    const non=p.ptype==='비선출';
+    return`<div class="p-row flat">
+      <div class="p-main"><span class="p-num">${p.number}</span><span class="p-info"><span class="p-name"><span class="nm">${p.name}</span>${rolePatch(p.role||'Player')}</span><span class="p-tags"><span class="badge b-${p.pos}">${POS[p.pos]||p.pos}</span><span class="badge ${non?'b-non':'b-sel'}">${non?'비선출':'선출'}</span></span></span></div>
+      <div class="p-acts"><button class="btn btn-sm" onclick="openEditPlayerModal('${p.id}')">수정</button><button class="btn btn-sm btn-danger" onclick="removePlayer('${p.id}')">삭제</button></div>
+    </div>`;
+  }).join('');
 }
 
 // ── Teams ──
@@ -830,23 +957,16 @@ function renderTeams(){
       return p?{...p,fpos}:null;
     }).filter(Boolean).sort((a,b)=>(parseInt(a.number)||999)-(parseInt(b.number)||999));
     return`<div class="team-card">
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
-        <div style="display:flex;align-items:center;gap:8px">
-          <span class="team-dot" style="background:${t.color};width:14px;height:14px;border-radius:50%"></span>
-          <span style="font-weight:700;font-size:15px">${t.name}</span>
-          <span style="font-size:12px;color:var(--muted)">${pms.length}명</span>
-        </div>
-        <div style="display:flex;gap:6px">
-          <button class="btn btn-sm" onclick="openAssignModal('${t.id}')">선수 배정</button>
-          <button class="btn btn-sm btn-danger" onclick="removeTeam('${t.id}')">삭제</button>
-        </div>
+      <div class="tm-head">
+        <div class="tm-title"><span class="team-dot" style="background:${t.color};width:18px;height:18px"></span><span>${t.name}</span><span class="tm-count">${pms.length}명</span></div>
+        <div class="tm-btns"><button class="btn btn-sm" onclick="openAssignModal('${t.id}')">선수 배정</button><button class="btn btn-sm btn-danger" onclick="removeTeam('${t.id}')">삭제</button></div>
       </div>
       <div class="team-layout">
         <div class="team-layout-rink">${renderFormation(t,pms)}</div>
         <div class="team-layout-list">
-          <div style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.4px;margin-bottom:8px">선수 명단</div>
+          <div class="log-title">선수 명단</div>
           ${(()=>{
-            if(!pms.length)return'<div style="font-size:12px;color:var(--muted)">배정된 선수 없음</div>';
+            if(!pms.length)return'<div style="font-size:16px;color:var(--muted)">배정된 선수 없음</div>';
             const FPOS_ORDER={LW:0,C:1,RW:2,LD:3,RD:4,G:5};
             const FPOS_LABEL={LW:'포워드 LW',C:'포워드 C',RW:'포워드 RW',LD:'디펜더 LD',RD:'디펜더 RD',G:'골키퍼'};
             const sorted=[...pms].sort((a,b)=>{
@@ -857,15 +977,10 @@ function renderTeams(){
             let html='';let lastPos=null;
             sorted.forEach(p=>{
               if(p.fpos!==lastPos){
-                if(lastPos!==null)html+='<div style="height:6px"></div>';
-                html+=`<div style="font-size:10px;font-weight:700;color:var(--accent);letter-spacing:0.4px;padding:4px 0 2px;border-top:1px solid var(--border)">${FPOS_LABEL[p.fpos]||'미배정'}</div>`;
+                html+=`<div class="tm-pos">${FPOS_LABEL[p.fpos]||'포지션 미지정'}</div>`;
                 lastPos=p.fpos;
               }
-              html+=`<div style="display:flex;align-items:center;gap:6px;padding:4px 0;border-bottom:1px solid var(--border);white-space:nowrap">
-                <span class="avatar" style="width:20px;height:20px;font-size:9px;flex-shrink:0">${p.name.slice(0,2)}</span>
-                <span style="font-size:12px;font-weight:500;overflow:hidden;text-overflow:ellipsis">#${p.number} ${p.name}</span>
-                <span class="remove" onclick="removeFromTeam('${t.id}','${p.id}')" style="cursor:pointer;color:var(--muted);font-size:13px;flex-shrink:0;margin-left:auto">×</span>
-              </div>`;
+              html+=`<div class="tm-row"><span class="tm-num">${p.number}</span><span class="tm-name">${p.name}</span><button class="tm-x" onclick="removeFromTeam('${t.id}','${p.id}')" aria-label="${p.name} 팀에서 빼기">×</button></div>`;
             });
             return html;
           })()}
@@ -886,7 +1001,7 @@ function renderFormation(team,pms){
     if(!pp.length)return`<div class="pos-slot"><div class="pos-label">${pos==='G'?'GK':pos}</div><div class="pos-empty"><span>-</span></div></div>`;
     return`<div class="pos-slot">
       <div class="pos-label">${pos==='G'?'GK':pos}</div>
-      ${pp.map(p=>`<div class="pos-player"><div class="pnum">#${p.number}</div><div class="pname">${p.name}</div></div>`).join('')}
+      ${pp.map(p=>`<div class="pos-player"><span class="pnum">${p.number}</span><span class="pname">${p.name}</span></div>`).join('')}
     </div>`;
   };
   return`<div class="rink-wrap">
@@ -989,7 +1104,7 @@ function closeAssignModal(){document.getElementById('assign-modal').classList.re
 function renderAssignPills(){
   const t=teams.find(x=>x.id===assignTeamId);
   const assignedPids=(t?.players||[]).map(pm=>pm.pid||pm);
-  document.getElementById('assign-pills').innerHTML=players.map(p=>`<button class="pill ${assignedPids.includes(p.id)?'on':''}" onclick="clickAssignPill('${p.id}')">#${p.number} ${p.name}</button>`).join('')||'<span style="font-size:13px;color:var(--muted)">선수 없음</span>';
+  document.getElementById('assign-pills').innerHTML=players.map(p=>`<button class="pill ${assignedPids.includes(p.id)?'on':''}" onclick="clickAssignPill('${p.id}')">#${p.number} ${p.name}</button>`).join('')||'<span style="font-size:16px;color:var(--muted)">선수 없음</span>';
 }
 function clickAssignPill(pid){
   const t=teams.find(x=>x.id===assignTeamId);if(!t)return;
@@ -1080,33 +1195,38 @@ function renderGameList(){
     const tA=teams.find(t=>t.id===g.teamAId),tB=teams.find(t=>t.id===g.teamBId);
     const pidsA=(tA?.players||[]).map(pm=>pm.pid||pm);
     const pidsB=(tB?.players||[]).map(pm=>pm.pid||pm);
-    const recsA=(g.records||[]).filter(r=>pidsA.includes(r.playerId));
-    const recsB=(g.records||[]).filter(r=>pidsB.includes(r.playerId));
-    const teamBlock=(color,name,recs)=>recs.length?`<div style="margin-bottom:6px"><div style="display:inline-flex;align-items:center;gap:5px;margin-bottom:3px"><span class="team-dot" style="background:${color}"></span><span style="font-size:11px;font-weight:700;color:var(--muted)">${name}</span></div><div style="display:flex;flex-wrap:wrap;gap:4px">${recs.map(r=>{const p=players.find(x=>x.id===r.playerId);const gs=r.pkgoals?`${r.goals}G+${r.pkgoals}PK`:`${r.goals}G`;return p?`<span style="background:var(--bg);border:1px solid var(--border);border-radius:20px;padding:2px 7px;font-size:11px;white-space:nowrap">#${p.number} ${p.name} ${gs} ${r.assists}A${r.pim?' '+r.pim+'반칙':''}</span>`:''}).filter(Boolean).join('')}</div></div>`:'';
+    const hasStat=r=>r.goals||r.pkgoals||r.assists||r.pim; // 0골 0어시(출전만)는 카드에 표시하지 않음
+    const recsA=(g.records||[]).filter(r=>pidsA.includes(r.playerId)&&hasStat(r));
+    const recsB=(g.records||[]).filter(r=>pidsB.includes(r.playerId)&&hasStat(r));
+    const teamBlock=(color,name,recs)=>recs.length?`<div class="rec-team"><div class="rec-team-name"><span class="team-dot" style="background:${color}"></span>${name}</div><div class="rec-chips">${recs.map(r=>{const p=players.find(x=>x.id===r.playerId);const gs=r.pkgoals?`${r.goals}G+${r.pkgoals}PK`:`${r.goals}G`;return p?`<span class="rec-chip"><b>#${p.number} ${p.name}</b> ${gs} ${r.assists}A${r.pim?` 반칙${r.pim}`:''}</span>`:''}).filter(Boolean).join('')}</div></div>`:'';
     const votes=g.mvpVotes||{};
     const totalVotes=Object.values(votes).length;
     const mvpPid=totalVotes>0?Object.entries(votes).reduce((a,b)=>a[1]>=b[1]?a:b)[0]:null;
     const mvpP=mvpPid?players.find(x=>x.id===mvpPid):null;
     return`<div class="game-card">
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;flex-wrap:wrap;gap:6px">
-        <div class="game-vs">
-          <span class="team-dot" style="background:${g.teamAColor}"></span>
-          <span class="game-team" style="${w==='A'?'color:var(--green)':w==='TIE'?'':'color:var(--muted)'}">${g.teamAName}</span>
-          <span class="game-score-big">${g.scoreA}</span>
-          <span style="font-size:15px;color:var(--muted);flex-shrink:0">:</span>
-          <span class="game-score-big">${g.scoreB}</span>
-          <span class="game-team" style="${w==='B'?'color:var(--green)':w==='TIE'?'':'color:var(--muted)'}">${g.teamBName}</span>
-          <span class="team-dot" style="background:${g.teamBColor}"></span>
+      <div class="sb">
+        <span class="sb-strip l" style="background:${g.teamAColor}"></span><span class="sb-strip r" style="background:${g.teamBColor}"></span>
+        <div class="sb-top"><b>${fmtDate(g.date)}</b><span class="sb-final">FINAL</span></div>
+        <div class="sb-venue">${g.venue}</div>
+        <div class="scoreboard">
+          <div class="sb-team ${w==='B'?'lose':''}">${g.teamAName}</div>
+          <div class="sb-score" aria-label="${g.scoreA} 대 ${g.scoreB}"><span class="${w==='B'?'lose':''}">${g.scoreA}</span><span class="colon">:</span><span class="${w==='A'?'lose':''}">${g.scoreB}</span></div>
+          <div class="sb-team right ${w==='A'?'lose':''}">${g.teamBName}</div>
         </div>
-        <div style="display:flex;gap:5px;flex-shrink:0;flex-wrap:nowrap">
-          <button class="btn btn-sm" style="background:#e8f4fd;border-color:#2e7dd1;color:#1a3a6b;font-weight:700" onclick="openLineupModal('${g.id}')">⛸ 출전</button>
-          <button class="btn btn-sm btn-primary" style="font-weight:700;padding:4px 12px" onclick="openRecModal('${g.id}')">📝 기록</button>
-          <button class="btn btn-sm" style="background:#fef3c7;border-color:#f59e0b;color:#92400e" onclick="openMvpModal('${g.id}')">🏆</button>
-          <button class="btn btn-sm btn-danger" onclick="removeGame('${g.id}')">삭제</button>
-        </div>
+        ${mvpP?`<div class="sb-mvp"><span class="tag-mvp">MVP</span>#${mvpP.number} ${mvpP.name}</div>`:''}
       </div>
-      <div class="game-meta">${fmtDate(g.date)} · ${g.venue}${mvpP?` · <span style="color:#92400e;font-weight:600">MVP: ${mvpP.name}</span>`:''}</div>
-      <div class="game-records">${teamBlock(g.teamAColor,g.teamAName,recsA)||''}${teamBlock(g.teamBColor,g.teamBName,recsB)||''||'<span style="color:var(--muted)">개인 기록 없음</span>'}</div>
+      <div class="game-body">
+        <button class="btn btn-me btn-block" onclick="openSelfModal('${g.id}')">내 기록 입력</button>
+        <div class="game-btns">
+          <button class="btn" onclick="openLineupModal('${g.id}')">${IC.check}출전 체크</button>
+          <button class="btn" onclick="openRecModal('${g.id}')">${IC.edit}기록 관리</button>
+          <button class="btn" onclick="openMvpModal('${g.id}')">${IC.trophy}MVP 투표</button>
+          <button class="btn" onclick="requestRecords('${g.id}')">${IC.horn}기록 요청</button>
+        </div>
+        ${selfStatusHtml(g)}
+        <div class="game-records">${(teamBlock(g.teamAColor,g.teamAName,recsA)+teamBlock(g.teamBColor,g.teamBName,recsB))||'개인 기록 없음'}</div>
+        <button class="link-del" onclick="removeGame('${g.id}')">경기 삭제</button>
+      </div>
     </div>`;
   }).join('');
 }
@@ -1142,9 +1262,9 @@ function renderLineupPills(){
   const pB=(tB?.players||[]).map(pm=>pm.pid||pm);
   const lineup=g.lineup||[];
   let html='';
-  if(pA.length){html+=`<div style="width:100%;font-size:11px;font-weight:700;color:var(--muted);margin:4px 0;display:flex;align-items:center;gap:5px"><span class="team-dot" style="background:${tA?.color}"></span>${tA?.name}</div>`;html+=pA.map(pid=>{const p=players.find(x=>x.id===pid);return p?`<button class="pill ${lineup.includes(pid)?'on':''}" onclick="toggleLineup('${pid}')">#${p.number} ${p.name}</button>`:''}).join('');}
-  if(pB.length){html+=`<div style="width:100%;font-size:11px;font-weight:700;color:var(--muted);margin:8px 0 4px;display:flex;align-items:center;gap:5px"><span class="team-dot" style="background:${tB?.color}"></span>${tB?.name}</div>`;html+=pB.map(pid=>{const p=players.find(x=>x.id===pid);return p?`<button class="pill ${lineup.includes(pid)?'on':''}" onclick="toggleLineup('${pid}')">#${p.number} ${p.name}</button>`:''}).join('');}
-  document.getElementById('lineup-pills').innerHTML=html||'<span style="font-size:13px;color:var(--muted)">팀에 배정된 선수가 없습니다</span>';
+  if(pA.length){html+=`<div style="width:100%;font-size:15px;font-weight:700;color:var(--muted);margin:4px 0;display:flex;align-items:center;gap:5px"><span class="team-dot" style="background:${tA?.color}"></span>${tA?.name}</div>`;html+=pA.map(pid=>{const p=players.find(x=>x.id===pid);return p?`<button class="pill ${lineup.includes(pid)?'on':''}" onclick="toggleLineup('${pid}')">#${p.number} ${p.name}</button>`:''}).join('');}
+  if(pB.length){html+=`<div style="width:100%;font-size:15px;font-weight:700;color:var(--muted);margin:8px 0 4px;display:flex;align-items:center;gap:5px"><span class="team-dot" style="background:${tB?.color}"></span>${tB?.name}</div>`;html+=pB.map(pid=>{const p=players.find(x=>x.id===pid);return p?`<button class="pill ${lineup.includes(pid)?'on':''}" onclick="toggleLineup('${pid}')">#${p.number} ${p.name}</button>`:''}).join('');}
+  document.getElementById('lineup-pills').innerHTML=html||'<span style="font-size:16px;color:var(--muted)">팀에 배정된 선수가 없습니다</span>';
 }
 async function toggleLineup(pid){
   const g=games.find(x=>x.id===curGameId);if(!g)return;
@@ -1159,9 +1279,9 @@ function renderRecPills(){
   const pA=(tA?.players||[]).map(pm=>pm.pid||pm);
   const pB=(tB?.players||[]).map(pm=>pm.pid||pm);
   let html='';
-  if(pA.length){html+=`<div style="width:100%;font-size:11px;font-weight:700;color:var(--muted);margin:4px 0;display:flex;align-items:center;gap:5px"><span class="team-dot" style="background:${tA?.color}"></span>${tA?.name}</div>`;html+=pA.map(pid=>{const p=players.find(x=>x.id===pid);return p?`<button class="pill ${selPlayerId===p.id?'on':''}" onclick="selRecPlayer('${p.id}')">#${p.number} ${p.name}</button>`:''}).join('');}
-  if(pB.length){html+=`<div style="width:100%;font-size:11px;font-weight:700;color:var(--muted);margin:8px 0 4px;display:flex;align-items:center;gap:5px"><span class="team-dot" style="background:${tB?.color}"></span>${tB?.name}</div>`;html+=pB.map(pid=>{const p=players.find(x=>x.id===pid);return p?`<button class="pill ${selPlayerId===p.id?'on':''}" onclick="selRecPlayer('${p.id}')">#${p.number} ${p.name}</button>`:''}).join('');}
-  document.getElementById('rec-pills').innerHTML=html||'<span style="font-size:13px;color:var(--muted)">배정된 선수 없음</span>';
+  if(pA.length){html+=`<div style="width:100%;font-size:15px;font-weight:700;color:var(--muted);margin:4px 0;display:flex;align-items:center;gap:5px"><span class="team-dot" style="background:${tA?.color}"></span>${tA?.name}</div>`;html+=pA.map(pid=>{const p=players.find(x=>x.id===pid);return p?`<button class="pill ${selPlayerId===p.id?'on':''}" onclick="selRecPlayer('${p.id}')">#${p.number} ${p.name}</button>`:''}).join('');}
+  if(pB.length){html+=`<div style="width:100%;font-size:15px;font-weight:700;color:var(--muted);margin:8px 0 4px;display:flex;align-items:center;gap:5px"><span class="team-dot" style="background:${tB?.color}"></span>${tB?.name}</div>`;html+=pB.map(pid=>{const p=players.find(x=>x.id===pid);return p?`<button class="pill ${selPlayerId===p.id?'on':''}" onclick="selRecPlayer('${p.id}')">#${p.number} ${p.name}</button>`:''}).join('');}
+  document.getElementById('rec-pills').innerHTML=html||'<span style="font-size:16px;color:var(--muted)">배정된 선수 없음</span>';
 }
 function selRecPlayer(pid){
   selPlayerId=pid;
@@ -1197,12 +1317,241 @@ async function deleteRecord(pid){
 function renderRecList(){
   const g=games.find(x=>x.id===curGameId);
   const el=document.getElementById('rec-list');if(!el)return;
-  if(!g||(g.records||[]).length===0){el.innerHTML='<div style="font-size:12px;color:var(--muted)">아직 기록 없음</div>';return;}
+  if(!g||(g.records||[]).length===0){el.innerHTML='<div style="font-size:16px;color:var(--muted)">아직 기록 없음</div>';return;}
   el.innerHTML=g.records.map(r=>{
     const p=players.find(x=>x.id===r.playerId);if(!p)return'';
     const gs=r.pkgoals?`일반 ${r.goals}G / PK ${r.pkgoals}G`:`G ${r.goals}`;
-    return`<div class="rec-item"><span style="flex:1;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">#${p.number} ${p.name}</span><span style="font-size:11px;color:var(--muted);white-space:nowrap">${gs}</span><span style="font-size:11px;color:var(--muted);white-space:nowrap">A ${r.assists}</span><span style="font-size:11px;color:var(--muted);white-space:nowrap">반칙 ${r.pim}</span><button class="btn btn-sm btn-danger" onclick="deleteRecord('${r.playerId}')">삭제</button></div>`;
+    return`<div class="rec-item"><span style="flex:1;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">#${p.number} ${p.name}</span><span style="font-size:15px;color:var(--muted);white-space:nowrap">${gs}</span><span style="font-size:15px;color:var(--muted);white-space:nowrap">A ${r.assists}</span><span style="font-size:15px;color:var(--muted);white-space:nowrap">반칙 ${r.pim}</span><button class="btn btn-sm btn-danger" onclick="deleteRecord('${r.playerId}')">삭제</button></div>`;
   }).join('');
+}
+
+// ══ 선수 본인 기록 입력 ══
+function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function getMe(){
+  let v=_meMem;
+  try{v=localStorage.getItem('gladius_me')||_meMem;}catch(e){}
+  return v&&players.some(p=>p.id===v)?v:null;
+}
+function setMe(pid){
+  _meMem=pid;
+  try{if(pid)localStorage.setItem('gladius_me',pid);else localStorage.removeItem('gladius_me');}catch(e){}
+}
+function pLabel(pid){const p=players.find(x=>x.id===pid);return p?`#${p.number} ${p.name}`:'?';}
+// 이 경기 양 팀에 배정된 선수 id
+function gameRoster(g){
+  const tA=teams.find(t=>t.id===g.teamAId),tB=teams.find(t=>t.id===g.teamBId);
+  const ids=[...(tA?.players||[]),...(tB?.players||[])].map(pm=>pm.pid||pm);
+  return[...new Set(ids)].filter(pid=>players.some(p=>p.id===pid));
+}
+// 입력 대상/완료/미입력 계산
+// - 운영자가 출전 체크를 해둔 경기: 출전 선수 기준
+// - 출전 체크가 없는 경기: 양 팀 전체 선수 기준
+// - 본인이 "불참"으로 표시한 선수는 대상에서 제외
+// (selfIn = 본인 입력으로 출전에 추가된 선수. 운영자가 체크한 출전과 구분하기 위함)
+function gamePending(g){
+  const absent=g.absent||[],lineup=g.lineup||[],selfIn=g.selfIn||[];
+  const recPids=(g.records||[]).map(r=>r.playerId);
+  const checkedByManager=lineup.some(pid=>!selfIn.includes(pid));
+  const pool=checkedByManager?[...new Set([...lineup,...recPids])]:gameRoster(g);
+  const base=pool.filter(pid=>!absent.includes(pid)&&players.some(p=>p.id===pid));
+  const pending=base.filter(pid=>!recPids.includes(pid));
+  return{total:base.length,done:base.length-pending.length,pending};
+}
+function selfStatusHtml(g){
+  if(!g.reqAt)return'';
+  const st=gamePending(g);
+  if(!st.total)return'';
+  if(!st.pending.length)return`<div class="self-status ok">기록 입력 ${st.done}/${st.total}명 · 전원 입력 완료</div>`;
+  return`<div class="self-status">기록 입력 ${st.done}/${st.total}명 · 미입력: ${st.pending.map(pid=>esc(pLabel(pid))).join(', ')}</div>`;
+}
+function gameRef(gid){return window._doc(window._db,`seasons/${curSeasonId}/games`,gid);}
+// 여러 명이 동시에 저장해도 서로 덮어쓰지 않도록 트랜잭션으로 저장
+function txGame(gid,fn){
+  const ref=gameRef(gid);
+  return window._runTx(window._db,async tx=>{
+    const snap=await tx.get(ref);
+    if(!snap.exists())throw new Error('game-not-found');
+    tx.update(ref,fn(snap.data()));
+  });
+}
+
+// ── 기록 요청 보내기 (단톡방 공유) ──
+function selfLink(gid){return`${location.origin}${location.pathname}?s=${encodeURIComponent(curSeasonId)}&g=${encodeURIComponent(gid)}`;}
+function requestRecords(gid){
+  const g=games.find(x=>x.id===gid);if(!g)return;
+  const st=gamePending(g);
+  const url=selfLink(gid);
+  let text=`🏒 GLADIUS 경기 기록 입력 요청\n${fmtDate(g.date)} ${g.teamAName} ${g.scoreA} : ${g.scoreB} ${g.teamBName}\n아래 링크에서 본인 기록을 직접 입력해주세요!`;
+  if(g.reqAt&&st.done>0&&st.pending.length)text+=`\n아직 미입력: ${st.pending.map(pid=>players.find(p=>p.id===pid)?.name||'?').join(', ')}`;
+  // 요청 보낸 경기로 표시 → 경기 카드에 입력 현황, 홈에 미입력 알림이 뜸
+  window._updateDoc(gameRef(gid),{reqAt:Date.now()}).catch(()=>{});
+  const fallback=()=>{
+    const full=`${text}\n${url}`;
+    const manual=()=>prompt('아래 내용을 복사해서 단톡방에 붙여넣어 주세요',full);
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(full).then(()=>alert('요청 문구와 링크가 복사됐어요.\n단톡방에 붙여넣어 주세요!')).catch(manual);
+    }else manual();
+  };
+  if(navigator.share){
+    navigator.share({title:'GLADIUS 기록 입력',text,url}).catch(e=>{if(e&&e.name!=='AbortError')fallback();});
+  }else fallback();
+}
+
+// ── 링크로 들어왔을 때 해당 경기 입력 화면 열기 ──
+function tryOpenPending(){
+  if(!pendingLink||!pendingLink.applied||curSeasonId!==pendingLink.s)return;
+  const gid=pendingLink.g;pendingLink=null;
+  if(!games.some(x=>x.id===gid)){alert('해당 경기를 찾을 수 없어요. 삭제되었을 수 있습니다.');return;}
+  switchTab('games');openSelfModal(gid);
+}
+function afterData(){renderTodo();if(selfGameId)renderSelf();}
+
+// ── 내 기록 입력 모달 ──
+function loadSelfVals(g,me){
+  const r=(g?.records||[]).find(x=>x.playerId===me);
+  selfVals={g:r?(r.goals||0):0,pkg:r?(r.pkgoals||0):0,a:r?(r.assists||0):0,pim:r?(r.pim||0):0};
+}
+function openSelfModal(gid){
+  const g=games.find(x=>x.id===gid);if(!g)return;
+  selfGameId=gid;selfBusy=false;selfDoneMsg='';
+  const me=getMe();
+  selfView=me&&gameRoster(g).includes(me)?'form':'pick';
+  loadSelfVals(g,me);
+  renderSelf();
+  document.getElementById('self-modal').classList.add('open');
+}
+function closeSelfModal(){document.getElementById('self-modal').classList.remove('open');selfGameId=null;}
+function selfPick(pid){
+  const g=games.find(x=>x.id===selfGameId);if(!g)return;
+  setMe(pid);loadSelfVals(g,pid);selfView='form';renderSelf();renderTodo();
+}
+function selfChangeMe(){selfView='pick';renderSelf();}
+function selfStep(k,d){
+  selfVals[k]=Math.max(0,Math.min(99,(selfVals[k]||0)+d));
+  const el=document.getElementById('sv-'+k);if(el)el.textContent=selfVals[k];
+}
+function selfProgressHtml(g){
+  const st=gamePending(g);
+  if(!st.total)return'';
+  return`<div class="self-prog">입력 현황 ${st.done}/${st.total}명${st.pending.length?` · 아직 미입력: ${st.pending.map(pid=>esc(players.find(p=>p.id===pid)?.name||'?')).join(', ')}`:' · 전원 입력 완료'}</div>`;
+}
+function renderSelf(){
+  const body=document.getElementById('self-body');if(!body||!selfGameId)return;
+  const g=games.find(x=>x.id===selfGameId);
+  if(!g){body.innerHTML='<div class="empty">경기 정보를 불러오는 중…</div>';return;}
+  document.getElementById('self-title').textContent=`내 기록 입력 — ${g.teamAName} vs ${g.teamBName}`;
+  document.getElementById('self-meta').textContent=`${fmtDate(g.date)} · ${g.scoreA}:${g.scoreB} · ${g.venue||''}`;
+  if(!players.length||!teams.length){body.innerHTML='<div class="empty">선수 명단을 불러오는 중…</div>';return;}
+  const roster=gameRoster(g);
+  const me=getMe();
+  if(selfView!=='pick'&&(!me||!roster.includes(me)))selfView='pick';
+
+  // 1) 이름 선택
+  if(selfView==='pick'){
+    const tA=teams.find(t=>t.id===g.teamAId),tB=teams.find(t=>t.id===g.teamBId);
+    const block=t=>{
+      const pids=(t?.players||[]).map(pm=>pm.pid||pm);
+      const ps=pids.map(pid=>players.find(x=>x.id===pid)).filter(Boolean).sort((a,b)=>(parseInt(a.number)||999)-(parseInt(b.number)||999));
+      if(!ps.length)return'';
+      return`<div style="width:100%;font-size:15px;font-weight:700;color:var(--muted);margin:8px 0 2px;display:flex;align-items:center;gap:5px"><span class="team-dot" style="background:${esc(t.color)}"></span>${esc(t.name)}</div>`+ps.map(p=>`<button class="pill ${me===p.id?'on':''}" onclick="selfPick('${p.id}')">#${esc(p.number)} ${esc(p.name)}</button>`).join('');
+    };
+    const pills=block(tA)+block(tB);
+    const meP=me?players.find(p=>p.id===me):null;
+    body.innerHTML=`
+      ${meP&&!roster.includes(me)?`<div class="self-note">저장된 이름(${esc(meP.name)})이 이 경기의 팀 명단에 없어요. 아래에서 다시 선택해주세요.</div>`:''}
+      <div style="font-size:17px;font-weight:700;margin-bottom:2px">본인 이름을 선택해주세요</div>
+      <div style="font-size:16px;color:var(--muted)">한 번 선택하면 이 휴대폰에 저장돼서 다음부터는 묻지 않아요</div>
+      <div class="pill-wrap self-pick">${pills||'<span style="font-size:16px;color:var(--muted)">이 경기의 팀에 배정된 선수가 없습니다</span>'}</div>
+      <div class="modal-foot"><button class="btn" onclick="closeSelfModal()">닫기</button></div>`;
+    return;
+  }
+
+  // 2) 저장 완료
+  if(selfView==='done'){
+    body.innerHTML=`
+      <div class="self-done">${IC.done}<div class="who">${esc(pLabel(me))}</div><div class="msg">${esc(selfDoneMsg)}</div></div>
+      ${selfProgressHtml(g)}
+      <div class="modal-foot" style="flex-wrap:wrap">
+        <button class="btn" onclick="selfEdit()">수정</button>
+        <button class="btn btn-mvp" onclick="selfGoMvp()">MVP 투표</button>
+        <button class="btn btn-primary" onclick="closeSelfModal()">닫기</button>
+      </div>`;
+    return;
+  }
+
+  // 3) 기록 입력
+  const hasRec=(g.records||[]).some(r=>r.playerId===me);
+  const isAbsent=(g.absent||[]).includes(me);
+  const stp=(k,label)=>`<div class="stp"><div class="stp-lbl">${label}</div><div class="stp-row"><button class="stp-btn" onclick="selfStep('${k}',-1)" aria-label="${label} 빼기">−</button><span class="stp-val" id="sv-${k}">${selfVals[k]}</span><button class="stp-btn" onclick="selfStep('${k}',1)" aria-label="${label} 더하기">+</button></div></div>`;
+  body.innerHTML=`
+    <div class="self-me"><b>${esc(pLabel(me))}</b><button class="self-link" onclick="selfChangeMe()">내가 아니에요</button></div>
+    ${isAbsent?'<div class="self-note">불참으로 표시되어 있어요. 기록을 저장하면 출전으로 바뀝니다.</div>':hasRec?'<div class="self-note ok">이미 입력된 기록이 있어요. 숫자를 고치고 다시 저장하면 수정됩니다.</div>':''}
+    <div class="stp-grid">${stp('g','일반 골')}${stp('pkg','PK 골')}${stp('a','어시스트')}${stp('pim','반칙')}</div>
+    <div style="font-size:15px;color:var(--muted);margin-bottom:4px">골·어시스트가 없어도 0으로 저장하면 출전으로 기록돼요</div>
+    <div class="modal-foot" style="justify-content:space-between">
+      <button class="btn btn-danger" ${selfBusy?'disabled':''} onclick="selfAbsent()">이 경기 불참</button>
+      <button class="btn btn-primary" style="flex:2" ${selfBusy?'disabled':''} onclick="selfSave()">${selfBusy?'저장 중…':'기록 저장'}</button>
+    </div>
+    ${selfProgressHtml(g)}`;
+}
+function selfEdit(){
+  const g=games.find(x=>x.id===selfGameId);
+  loadSelfVals(g,getMe());selfView='form';renderSelf();
+}
+function selfGoMvp(){const gid=selfGameId;closeSelfModal();openMvpModal(gid);}
+async function selfSave(){
+  const me=getMe(),gid=selfGameId;
+  if(!me||!gid||selfBusy)return;
+  const v={...selfVals};
+  selfBusy=true;renderSelf();
+  try{
+    await txGame(gid,d=>{
+      const recs=[...(d.records||[])];
+      const rec={playerId:me,goals:v.g,pkgoals:v.pkg,assists:v.a,pim:v.pim};
+      const i=recs.findIndex(r=>r.playerId===me);
+      if(i>=0)recs[i]=rec;else recs.push(rec);
+      const lineup=[...(d.lineup||[])],selfIn=[...(d.selfIn||[])];
+      if(!lineup.includes(me)){lineup.push(me);if(!selfIn.includes(me))selfIn.push(me);}
+      return{records:recs,lineup,selfIn,absent:(d.absent||[]).filter(x=>x!==me)};
+    });
+    selfDoneMsg=`${v.pkg?`${v.g}골 + PK ${v.pkg}골`:`${v.g}골`} · ${v.a}어시스트${v.pim?` · 반칙 ${v.pim}`:''} 저장됐어요`;
+    selfView='done';
+  }catch(e){
+    alert('저장에 실패했어요. 인터넷 연결을 확인하고 다시 시도해주세요.');
+  }
+  selfBusy=false;
+  if(selfGameId===gid)renderSelf();
+}
+async function selfAbsent(){
+  const me=getMe(),gid=selfGameId;
+  if(!me||!gid||selfBusy)return;
+  const g=games.find(x=>x.id===gid);
+  const r=(g?.records||[]).find(x=>x.playerId===me);
+  const hasStats=r&&(r.goals||r.pkgoals||r.assists||r.pim);
+  if(!confirm(hasStats?'이 경기에 입력된 내 기록이 지워지고 불참으로 표시됩니다. 계속할까요?':'이 경기에 불참한 것으로 표시할까요?'))return;
+  selfBusy=true;renderSelf();
+  try{
+    await txGame(gid,d=>({
+      absent:[...new Set([...(d.absent||[]),me])],
+      lineup:(d.lineup||[]).filter(x=>x!==me),
+      selfIn:(d.selfIn||[]).filter(x=>x!==me),
+      records:(d.records||[]).filter(x=>x.playerId!==me)
+    }));
+    selfDoneMsg='불참으로 저장됐어요';
+    selfView='done';
+  }catch(e){
+    alert('저장에 실패했어요. 인터넷 연결을 확인하고 다시 시도해주세요.');
+  }
+  selfBusy=false;
+  if(selfGameId===gid)renderSelf();
+}
+// ── 홈: 내가 아직 입력 안 한 경기 알림 ──
+function renderTodo(){
+  const el=document.getElementById('home-todo');if(!el)return;
+  const me=getMe();
+  if(!me||!curSeasonId){el.innerHTML='';return;}
+  const todo=games.filter(g=>g.reqAt&&gamePending(g).pending.includes(me)).slice(0,3);
+  el.innerHTML=todo.map(g=>`<button class="todo-banner" onclick="openSelfModal('${g.id}')"><span class="todo-txt"><b>내 기록을 입력해주세요</b>${esc(fmtDate(g.date))} ${esc(g.teamAName)} vs ${esc(g.teamBName)}</span><span class="todo-go">입력하기</span></button>`).join('');
 }
 
 // ── MVP 투표 ──
@@ -1225,7 +1574,7 @@ function renderMvpCandidates(){
   // 출전 선수만 후보로
   const candidates=lineup.map(pid=>players.find(p=>p.id===pid)).filter(Boolean);
   document.getElementById('mvp-voted-msg').style.display=voted?'':'none';
-  if(!candidates.length){document.getElementById('mvp-candidates').innerHTML='<div style="font-size:13px;color:var(--muted);padding:8px 0">출전 선수가 없습니다. 먼저 기록 입력에서 출전 선수를 체크해주세요.</div>';return;}
+  if(!candidates.length){document.getElementById('mvp-candidates').innerHTML='<div style="font-size:16px;color:var(--muted);padding:8px 0">출전 선수가 없습니다. 먼저 기록 입력에서 출전 선수를 체크해주세요.</div>';return;}
   const voteEntries=Object.entries(votes);
   const maxVotes=voteEntries.length?Math.max(...voteEntries.map(e=>e[1])):0;
   const winners=voteEntries.filter(e=>e[1]===maxVotes&&maxVotes>0).map(e=>e[0]);
@@ -1235,12 +1584,12 @@ function renderMvpCandidates(){
     const isVotedFor=voted===p.id;
     return`<div class="mvp-candidate ${isVotedFor?'voted':''}" onclick="${voted?'':'voteMvp(\''+p.id+'\')'}" style="${isWinner&&maxVotes>0?'border-color:#f59e0b;background:#fffbeb':''}">
       <span class="mvp-name">#${p.number} ${p.name}</span>
-      <span class="mvp-votes">${vCount}표${isWinner&&maxVotes>0?' 🏆':''}</span>
+      <span class="mvp-votes">${vCount}표</span>
     </div>`;
   }).join('');
   if(winners.length&&maxVotes>0){
     const wp=players.find(x=>x.id===winners[0]);
-    document.getElementById('mvp-winner-wrap').innerHTML=`<div class="mvp-winner"><span style="font-size:24px">🏆</span><div><div style="font-size:13px;font-weight:700;color:#92400e">${wp?.name||''}</div><div style="font-size:11px;color:#b45309">${maxVotes}표 · MVP</div></div></div>`;
+    document.getElementById('mvp-winner-wrap').innerHTML=`<div class="mvp-winner"><span class="tag-mvp">MVP</span><span class="who">#${wp?.number??''} ${wp?.name||''}</span><span class="cnt2">${maxVotes}표</span></div>`;
   } else {
     document.getElementById('mvp-winner-wrap').innerHTML='';
   }
@@ -1277,7 +1626,7 @@ function renderDash(){
     const sorted=Object.values(ts).sort((a,b)=>b.w-a.w);
     if(sorted.length>=2){
       document.getElementById('h-record').innerHTML=
-        `<span style="color:var(--blue)">${sorted[0].w}</span><span style="font-size:13px;color:var(--muted)"> : </span><span style="color:var(--red)">${sorted[1].w}</span>`;
+        `${sorted[0].w}<span style="color:var(--red)"> : </span>${sorted[1].w}`;
       document.getElementById('h-record').nextElementSibling.textContent=
         `${sorted[0].name} vs ${sorted[1].name}`;
     } else {
@@ -1320,25 +1669,17 @@ function renderDash(){
     const coTop=hotList.filter(x=>x.pts===top.pts);
     document.getElementById('h-hot').textContent=coTop.length>1?`${coTop.map(x=>{const xp=players.find(p=>p.id===x.pid);return`#${xp?.number} ${xp?.name||'?'}`;}).join('/')}`:(`#${tp?.number} ${tp?.name||'?'}`);
     document.getElementById('dash-hot').innerHTML=`
-      <div style="text-align:center;padding:8px 0">
-        <div style="font-size:32px;margin-bottom:4px">🔥</div>
+      <div class="hot">
         ${coTop.map(x=>{
           const xp=players.find(p=>p.id===x.pid);
-          return`<div style="font-size:18px;font-weight:700;color:var(--blue);line-height:1.3">#${xp?.number} ${xp?.name||'?'}</div>`;
+          return`<div class="hot-name">#${xp?.number} ${xp?.name||'?'}</div>`;
         }).join('')}
-        <div style="font-size:13px;color:var(--muted);margin-top:6px">
-          <span style="font-weight:700;color:var(--text)">${top.g+top.pkg}골</span>
-          &nbsp;+&nbsp;
-          <span style="font-weight:700;color:var(--text)">${top.a}A</span>
-          &nbsp;=&nbsp;
-          <span style="font-size:16px;font-weight:700;color:#e03030">${top.pts}P</span>
-        </div>
-        <div style="font-size:11px;color:var(--muted);margin-top:4px">${weekStartStr} ~ 이번 주</div>
-        ${weekGames.length===0?'<div style="font-size:11px;color:var(--muted);margin-top:6px">이번 주 경기 없음</div>':''}
+        <div class="hot-line"><b>${top.g+top.pkg}골</b> + <b>${top.a}A</b> = <span class="pts">${top.pts}P</span></div>
+        <div class="hot-week">${weekStartStr} ~ 이번 주</div>
       </div>`;
   } else {
     document.getElementById('h-hot').textContent='-';
-    document.getElementById('dash-hot').innerHTML='<div style="font-size:12px;color:var(--muted);padding:12px 0;text-align:center">이번 주 경기 기록 없음</div>';
+    document.getElementById('dash-hot').innerHTML='<div style="font-size:16px;color:var(--muted);padding:12px 0;text-align:center">이번 주 경기 기록 없음</div>';
   }
 
   const allStats=players.map(p=>{const s=getPlayerStats(p.id);const t=getPlayerTeam(p.id);return{...p,...s,pts:s.total+s.a,teamName:t?.name||'',teamColor:t?.color||'#ccc'};});
@@ -1349,10 +1690,9 @@ function renderDash(){
     const sel=arr.filter(p=>p.ptype!=='비선출');
     const nonSel=arr.filter(p=>p.ptype==='비선출');
     const rowHtml=(list)=>top5(list,key).length?top5(list,key).map((p,i)=>{
-      const medals=['🥇','🥈','🥉'];
-      return`<div class="rank-row"><span class="rank-num">${medals[i]||i+1}</span><span class="rank-name">#${p.number} ${p.name}</span><span class="rank-val">${p[key]}${unit}</span></div>`;
-    }).join(''):'<div style="font-size:11px;color:var(--muted);padding:4px 0">기록 없음</div>';
-    return`<div style="font-size:10px;font-weight:700;color:#1e40af;background:#dbeafe;padding:2px 7px;border-radius:10px;display:inline-block;margin-bottom:4px">선출</div>${rowHtml(sel)}<div style="font-size:10px;font-weight:700;color:#475569;background:#f1f5f9;padding:2px 7px;border-radius:10px;display:inline-block;margin:8px 0 4px">비선출</div>${rowHtml(nonSel)}`;
+      return`<div class="rank-row"><span class="rank-num ${i===0?'top':''}">${i+1}</span><span class="rank-name">#${p.number} ${p.name}</span><span class="rank-val">${p[key]}<small>${unit}</small></span></div>`;
+    }).join(''):'<div style="font-size:15px;color:var(--muted);padding:4px 0">기록 없음</div>';
+    return`<div class="split-lbl b-sel">선출</div>${rowHtml(sel)}<div class="split-lbl b-non">비선출</div>${rowHtml(nonSel)}`;
   };
 
   document.getElementById('dash-scorers').innerHTML=splitRankHtml(allStats,'total','골');
@@ -1362,18 +1702,11 @@ function renderDash(){
   const recent=[...games].slice(0,5);
   document.getElementById('dash-recent').innerHTML=recent.length?recent.map(g=>{
     const w=g.scoreA>g.scoreB?'A':g.scoreA<g.scoreB?'B':'TIE';
-    const winnerLabel=w==='TIE'?'<span style="font-size:10px;background:#f1f5f9;color:var(--muted);padding:1px 6px;border-radius:10px;flex-shrink:0">무</span>'
-      :`<span style="font-size:10px;background:#dcfce7;color:#166534;padding:1px 6px;border-radius:10px;flex-shrink:0;white-space:nowrap">승 ${w==='A'?g.teamAName:g.teamBName}</span>`;
-    return`<div class="recent-game" style="flex-wrap:nowrap;gap:4px">
-      <span style="color:var(--muted);font-size:10px;flex-shrink:0;white-space:nowrap">${fmtDate(g.date)}</span>
-      <span class="team-dot" style="background:${g.teamAColor};flex-shrink:0"></span>
-      <span style="overflow:hidden;text-overflow:ellipsis;font-weight:${w==='A'?'700':'400'};font-size:12px;max-width:55px;white-space:nowrap">${g.teamAName}</span>
-      <span style="font-weight:700;flex-shrink:0;font-size:12px">${g.scoreA}:${g.scoreB}</span>
-      <span style="overflow:hidden;text-overflow:ellipsis;font-weight:${w==='B'?'700':'400'};font-size:12px;max-width:55px;white-space:nowrap">${g.teamBName}</span>
-      <span class="team-dot" style="background:${g.teamBColor};flex-shrink:0"></span>
-      ${winnerLabel}
+    return`<div class="recent-game">
+      <span class="rg-date">${fmtDate(g.date).slice(5)}</span>
+      <span class="rg-match"><span class="team-dot" style="background:${g.teamAColor}"></span><span class="nm" style="font-weight:${w==='A'?700:400}">${g.teamAName}</span><span class="sc">${g.scoreA}:${g.scoreB}</span><span class="nm" style="font-weight:${w==='B'?700:400}">${g.teamBName}</span><span class="team-dot" style="background:${g.teamBColor}"></span></span>
     </div>`;
-  }).join(''):'<div style="font-size:12px;color:var(--muted);padding:8px 0">경기 없음</div>';
+  }).join(''):'<div class="empty" style="padding:1rem">경기 없음</div>';
 
   // MVP rank
   const mvpCount={};
@@ -1385,9 +1718,8 @@ function renderDash(){
   });
   const mvpRank=Object.entries(mvpCount).sort((a,b)=>b[1]-a[1]).slice(0,5).map(e=>{const p=players.find(x=>x.id===e[0]);return{name:p?.name||'?',number:p?.number||'-',count:e[1]};});
   document.getElementById('dash-mvp-rank').innerHTML=mvpRank.length?mvpRank.map((m,i)=>{
-    const medals=['🥇','🥈','🥉'];
-    return`<div class="rank-row"><span class="rank-num">${medals[i]||i+1}</span><span class="rank-name">#${m.number} ${m.name}</span><span class="rank-val">${m.count}회</span></div>`;
-  }).join(''):'<div style="font-size:12px;color:var(--muted);padding:8px 0">MVP 투표 기록 없음</div>';
+    return`<div class="rank-row"><span class="rank-num ${i===0?'top':''}">${i+1}</span><span class="rank-name">#${m.number} ${m.name}</span><span class="rank-val">${m.count}<small>회</small></span></div>`;
+  }).join(''):'<div style="font-size:16px;color:var(--muted);padding:8px 0">MVP 투표 기록 없음</div>';
 }
 
 // ── Stats ──
@@ -1409,24 +1741,20 @@ function renderStats(){
     else{ts[g.teamAId].d++;ts[g.teamBId].d++;}
   });
   const standing=Object.values(ts).sort((a,b)=>{const pa=a.w*3+a.d,pb=b.w*3+b.d;if(pa!==pb)return pb-pa;return(b.gf-b.ga)-(a.gf-a.ga);});
-  const medals=['🥇','🥈','🥉'];
-  document.getElementById('sub-standings').innerHTML=!standing.length?'<div class="empty">팀 없음</div>':`
-    <table class="stats-table" style="table-layout:fixed;width:100%">
-    <colgroup><col style="width:28%"><col style="width:10%"><col style="width:9%"><col style="width:9%"><col style="width:9%"><col style="width:9%"><col style="width:9%"><col style="width:9%"><col style="width:8%"></colgroup>
-    <thead><tr><th>팀</th><th>경기</th><th>승</th><th>무</th><th>패</th><th>득점</th><th>실점</th><th>득실</th><th style="text-align:right">승점</th></tr></thead>
-    <tbody>${standing.map((t,i)=>`<tr>
-      <td><div style="display:flex;align-items:center;gap:4px;overflow:hidden">${medals[i]||''}<span class="team-dot" style="background:${t.color};flex-shrink:0"></span><span style="font-weight:600;overflow:hidden;text-overflow:ellipsis">${t.name}</span></div></td>
-      <td>${t.w+t.l+t.d}</td><td style="color:var(--green);font-weight:600">${t.w}</td>
-      <td>${t.d}</td><td style="color:var(--muted)">${t.l}</td>
-      <td>${t.gf}</td><td>${t.ga}</td><td>${t.gf-t.ga>0?'+':''||''}${t.gf-t.ga}</td>
-      <td style="text-align:right;font-weight:700">${t.w*3+t.d}</td>
-    </tr>`).join('')}</tbody></table>`;
+  document.getElementById('sub-standings').innerHTML=!standing.length?'<div class="empty">팀 없음</div>':standing.map((t,i)=>`<div class="st-row">
+      <span class="st-rank">${i+1}</span>
+      <div class="st-main">
+        <div class="st-name"><span class="team-dot" style="background:${t.color}"></span>${t.name}</div>
+        <div class="st-sub"><span style="white-space:nowrap">${t.w+t.l+t.d}경기 ${t.w}승 ${t.d}무 ${t.l}패</span> <span style="white-space:nowrap">득점 ${t.gf} 실점 ${t.ga} (${t.gf-t.ga>0?'+':''}${t.gf-t.ga})</span></div>
+      </div>
+      <div class="st-pts"><b>${t.w*3+t.d}</b><span>승점</span></div>
+    </div>`).join('');
 
   const allStats=players.map(p=>{const s=getPlayerStats(p.id);const t=getPlayerTeam(p.id);return{...p,...s,pts:s.total+s.a,teamName:t?.name||'',teamColor:t?.color||'#ccc'};});
   const rankTbl=(arr,key,label)=>{
     const sorted=[...arr].sort((a,b)=>b[key]-a[key]).filter(x=>x[key]>0);
     if(!sorted.length)return'<div class="empty">기록 없음</div>';
-    return`<table class="stats-table" style="table-layout:fixed;width:100%"><colgroup><col style="width:8%"><col style="width:42%"><col style="width:36%"><col style="width:14%"></colgroup>
+    return`<table class="stats-table" style="table-layout:fixed;width:100%"><colgroup><col style="width:13%"><col style="width:40%"><col style="width:27%"><col style="width:20%"></colgroup>
     <thead><tr><th>#</th><th>선수</th><th>팀</th><th style="text-align:right">${label}</th></tr></thead>
     <tbody>${sorted.slice(0,15).map((p,i)=>`<tr>
       <td style="font-weight:700;color:var(--muted)">${i+1}</td>
@@ -1438,7 +1766,7 @@ function renderStats(){
   const pkgTbl=(arr)=>{
     const sorted=[...arr].sort((a,b)=>b.total-a.total).filter(x=>x.total>0);
     if(!sorted.length)return'<div class="empty">기록 없음</div>';
-    return`<table class="stats-table" style="table-layout:fixed;width:100%"><colgroup><col style="width:8%"><col style="width:34%"><col style="width:28%"><col style="width:10%"><col style="width:10%"><col style="width:10%"></colgroup>
+    return`<table class="stats-table" style="table-layout:fixed;width:100%"><colgroup><col style="width:13%"><col style="width:31%"><col style="width:19%"><col style="width:11%"><col style="width:10%"><col style="width:16%"></colgroup>
     <thead><tr><th>#</th><th>선수</th><th>팀</th><th style="text-align:right">일반</th><th style="text-align:right">PK</th><th style="text-align:right">총골</th></tr></thead>
     <tbody>${sorted.slice(0,15).map((p,i)=>`<tr>
       <td style="font-weight:700;color:var(--muted)">${i+1}</td>
@@ -1451,24 +1779,24 @@ function renderStats(){
   document.getElementById('sub-scorers').innerHTML=pkgTbl(allStats);
   document.getElementById('sub-assists').innerHTML=rankTbl(allStats,'a','어시스트');
   document.getElementById('sub-pim').innerHTML=rankTbl(allStats,'pim','반칙');
-  document.getElementById('sub-log').innerHTML=!games.length?'<div class="empty">경기 없음</div>':`
-    <table class="stats-table" style="table-layout:fixed;width:100%"><colgroup><col style="width:22%"><col style="width:26%"><col style="width:10%"><col style="width:26%"><col style="width:16%"></colgroup>
-    <thead><tr><th>날짜</th><th>팀A</th><th style="text-align:center">스코어</th><th>팀B</th><th>장소</th></tr></thead>
-    <tbody>${games.map(g=>`<tr>
-      <td style="color:var(--muted)">${fmtDate(g.date)}</td>
-      <td><div style="display:flex;align-items:center;gap:4px;overflow:hidden"><span class="team-dot" style="background:${g.teamAColor};flex-shrink:0"></span><span style="font-weight:${g.scoreA>g.scoreB?'700':'400'};overflow:hidden;text-overflow:ellipsis">${g.teamAName}</span></div></td>
-      <td style="text-align:center;font-weight:700">${g.scoreA}:${g.scoreB}</td>
-      <td><div style="display:flex;align-items:center;gap:4px;overflow:hidden"><span class="team-dot" style="background:${g.teamBColor};flex-shrink:0"></span><span style="font-weight:${g.scoreB>g.scoreA?'700':'400'};overflow:hidden;text-overflow:ellipsis">${g.teamBName}</span></div></td>
-      <td style="color:var(--muted);overflow:hidden;text-overflow:ellipsis">${g.venue}</td>
-    </tr>`).join('')}</tbody></table>`;
+  document.getElementById('sub-log').innerHTML=!games.length?'<div class="empty">경기 없음</div>':games.map(g=>`<div class="gl-row">
+      <div class="gl-meta">${fmtDate(g.date)} ${g.venue}</div>
+      <div class="gl-match"><span class="team-dot" style="background:${g.teamAColor}"></span><span style="font-weight:${g.scoreA>g.scoreB?700:400}">${g.teamAName}</span><span class="sc">${g.scoreA}:${g.scoreB}</span><span style="font-weight:${g.scoreB>g.scoreA?700:400}">${g.teamBName}</span><span class="team-dot" style="background:${g.teamBColor}"></span></div>
+    </div>`).join('');
 }
 
 // ── Tab switching ──
-const TAB_LIST=['home','players','teams','games','stats','register','teamreg'];
+const TAB_PARENT={register:'players',teamreg:'teams'};
 function switchTab(name){
-  document.querySelectorAll('.nav-tab').forEach((t,i)=>{t.classList.toggle('active',TAB_LIST[i]===name);});
+  const nav=TAB_PARENT[name]||name;
+  document.querySelectorAll('.nav-tab').forEach(t=>{
+    const on=t.dataset.tab===nav;
+    t.classList.toggle('active',on);
+    if(on)t.setAttribute('aria-current','page');else t.removeAttribute('aria-current');
+  });
   document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
   document.getElementById('tab-'+name).classList.add('active');
+  window.scrollTo(0,0);
   if(name==='teamreg')renderTeamRegList();
   if(name==='stats'){
     renderStats();
@@ -1489,14 +1817,14 @@ function switchSub(name){
 
 function renderTeamRegList(){
   const el=document.getElementById('teamreg-list');if(!el)return;
-  if(!curSeasonId){el.innerHTML='<div style="font-size:13px;color:var(--muted)">시즌을 먼저 선택해주세요</div>';return;}
-  if(!teams.length){el.innerHTML='<div style="font-size:13px;color:var(--muted)">등록된 팀이 없습니다</div>';return;}
+  if(!curSeasonId){el.innerHTML='<div style="font-size:16px;color:var(--muted)">시즌을 먼저 선택해주세요</div>';return;}
+  if(!teams.length){el.innerHTML='<div style="font-size:16px;color:var(--muted)">등록된 팀이 없습니다</div>';return;}
   el.innerHTML=teams.map(t=>`
     <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border)">
       <div style="display:flex;align-items:center;gap:8px">
         <span class="team-dot" style="background:${t.color};width:14px;height:14px;border-radius:50%"></span>
         <span style="font-weight:600">${t.name}</span>
-        <span style="font-size:12px;color:var(--muted)">${(t.players||[]).length}명</span>
+        <span style="font-size:16px;color:var(--muted)">${(t.players||[]).length}명</span>
       </div>
       <button class="btn btn-sm btn-danger" onclick="removeTeam('${t.id}')">삭제</button>
     </div>`).join('');
