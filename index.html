@@ -382,6 +382,10 @@ tr:last-child td{border-bottom:none}
 .self-status.ok{border-left-color:var(--green);background:#EAF6EE;color:#0E5C2F}
 .bd-svg{display:block;max-width:100%;height:auto}
 .pcard{margin:0 auto 10px;max-width:340px}
+.me-card{background:var(--white);border:1.5px solid var(--border);border-radius:8px;padding:14px;margin:0 0 14px}
+.me-head{display:flex;align-items:center;gap:8px;margin-bottom:12px;font-size:17px;min-width:0}.me-head b{flex-shrink:0}.me-name{font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.me-head .self-link{margin-left:auto;flex-shrink:0;font-size:14px}
+.me-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}.me-btns .btn{min-height:48px;font-size:16px;padding:8px 6px}
+.me-pick label{display:block;font-size:15px;color:var(--muted);margin-bottom:8px}
 .rc-img{margin:10px auto}.rc-img img{display:block;width:100%;max-width:460px;margin:0 auto;height:auto;border-radius:14px;box-shadow:0 6px 16px rgba(0,0,0,.28)}
 #self-modal.full{align-items:stretch}#self-modal.full .modal{max-height:none;height:100%;border-radius:0}
 .pcard img{display:block;width:100%;height:auto;border-radius:14px;box-shadow:0 6px 16px rgba(0,0,0,.28)}
@@ -620,6 +624,7 @@ tr:last-child td{border-bottom:none}
   <div class="top-bar"><h2>선수<span class="cnt" id="cnt-p">0</span></h2>
     <div class="view-sw" role="tablist"><button id="pv-list" class="on" onclick="setPView('list')">명단</button><button id="pv-rink" onclick="setPView('rink')">포지션</button></div></div>
   <div class="p-admin admin-only"><button class="btn btn-sm" onclick="switchTab('register')">+ 선수 등록</button><button class="btn btn-sm" onclick="switchTab('teamreg')">+ 팀 등록</button></div>
+  <div id="me-box"></div>
   <div class="seg" id="p-filter"></div>
   <div id="p-listwrap">
     <input id="search-p" class="search-input" oninput="renderPlayers()" placeholder="이름으로 찾기" aria-label="선수 이름 검색"/>
@@ -1641,12 +1646,13 @@ function rcImgFill(g,me){
 // 프로필에 카드 미리보기
 const pcardCache={};
 function pcardKey(pid){const p=players.find(x=>x.id===pid),s=statsOf(pid,games);return JSON.stringify([p?.name,p?.number,p?.pos,p?.role,p?.ptype,getPlayerTeam(pid)?.name,s,earnedKeys(pid,games),streakOf(pid,games).cur,curSeasonId]);}
-function pcardFill(pid){
-  const el=document.getElementById('pcard-'+pid);if(!el)return;
+function pcardFill(pid,elId){
+  elId=elId||'pcard-'+pid;
+  const el=document.getElementById(elId);if(!el)return;
   const key=pcardKey(pid),hit=pcardCache[pid];
   if(hit&&hit.key===key){el.innerHTML=`<img src="${hit.url}" alt="선수 카드"/>`;return;}
-  const put=url=>{pcardCache[pid]={key,url};const e2=document.getElementById('pcard-'+pid);if(e2)e2.innerHTML=`<img src="${url}" alt="선수 카드"/>`;};
-  const fail=why=>{const e2=document.getElementById('pcard-'+pid);if(e2)e2.innerHTML=`<div class="pcard-ph" style="flex-direction:column;gap:6px;padding:16px;text-align:center">카드를 만들지 못했어요<span style="font-size:13px;font-weight:500;opacity:.85">${esc(String(why).slice(0,80))}</span></div>`;};
+  const put=url=>{pcardCache[pid]={key,url};const e2=document.getElementById(elId);if(e2)e2.innerHTML=`<img src="${url}" alt="선수 카드"/>`;};
+  const fail=why=>{const e2=document.getElementById(elId);if(e2)e2.innerHTML=`<div class="pcard-ph" style="flex-direction:column;gap:6px;padding:16px;text-align:center">카드를 만들지 못했어요<span style="font-size:13px;font-weight:500;opacity:.85">${esc(String(why).slice(0,80))}</span></div>`;};
   const attempt=async noSvg=>{const c=await cvWait(drawPlayerCard(pid,noSvg),9000);if(!c)throw new Error('no canvas');return c.toDataURL('image/jpeg',.9);};
   attempt(false).then(put).catch(()=>attempt(true).then(put).catch(e=>fail(e&&e.message||e)));
 }
@@ -2000,7 +2006,24 @@ function renderPFilter(){
   const chip=(id,label,color,n)=>`<button class="seg-b ${f===id?'on':''}" onclick="setPFilter('${id}')">${color?`<span class="team-dot" style="background:${esc(color)}"></span>`:''}${esc(label)}<i>${n}</i></button>`;
   el.innerHTML=teams.map(t=>chip(t.id,t.name,t.color,(t.players||[]).length)).join('')+(free?chip('free','골리·미배정','',free):'')+chip('all','전체','',players.length);
 }
+// 선수 탭 맨 위: 내 프로필 (내 이름 + 내 선수 카드)
+let meOpen=true;
+function renderMeBox(){
+  const el=document.getElementById('me-box');if(!el)return;
+  const me=getMe(),p=me&&players.find(x=>x.id===me);
+  if(!p){
+    el.innerHTML=players.length?`<div class="me-card"><div class="me-head"><b>내 프로필</b></div><div class="me-pick"><label for="me-sel">내 이름을 고르면 내 선수 카드가 여기 떠요</label><select id="me-sel" class="search-input" onchange="if(this.value){setMe(this.value);renderPlayers();}"><option value="">— 내 이름 고르기 —</option>${[...players].sort((a,b)=>(parseInt(a.number)||999)-(parseInt(b.number)||999)).map(x=>`<option value="${x.id}">#${esc(x.number)} ${esc(x.name)}</option>`).join('')}</select></div></div>`:'';
+    return;
+  }
+  const t=getPlayerTeam(p.id),st=statsOf(p.id,games);
+  el.innerHTML=`<div class="me-card"><div class="me-head"><span class="team-dot" style="background:${t?t.color:'#c5cad1'}"></span><b>내 프로필</b><span class="me-name">#${esc(p.number)} ${esc(p.name)}</span><button type="button" class="self-link" onclick="setMe('');renderPlayers()">다른 사람이에요</button></div>
+    <div class="pcard" id="mecard"><div class="pcard-ph">카드 만드는 중…</div></div>
+    <div class="me-btns"><button class="btn btn-share" onclick="sharePlayerCard('${p.id}')">${IC.horn}카드 저장 · 공유</button><button class="btn" onclick="meJump('${p.id}')">내 기록 자세히</button></div></div>`;
+  pcardFill(p.id,'mecard');
+}
+function meJump(pid){pFilter='all';const q=document.getElementById('search-p');if(q)q.value='';expandedPlayerId=pid;renderPlayers();const r=document.getElementById('prow-'+pid);if(r&&r.scrollIntoView)r.scrollIntoView({block:'start',behavior:'smooth'});}
 function renderPlayers(){
+  renderMeBox();
   renderPFilter();
   const q=document.getElementById('search-p')?.value.toLowerCase()||'';
   const f=q?'all':(pFilter||pFilterDefault());
@@ -2034,7 +2057,7 @@ function renderPlayers(){
         <div class="pcard" id="pcard-${p.id}"><div class="pcard-ph">카드 만드는 중…</div></div><button class="btn btn-block btn-share" style="margin-bottom:14px" onclick="sharePlayerCard('${p.id}')">${IC.horn}카드 저장 · 공유</button>
         ${statsBlock}${(()=>{const st=streakOf(p.id,games),bl=badgeStates(p.id,games).filter(x=>x.earned);return(st.cur>=2||bl.length)?`<div class="p-badges">${st.cur>=2?`<div>${streakChip(st.cur)}</div>`:''}${bl.length?`<div class="log-title" style="margin:0">배지 ${bl.length}개</div>${badgeRow(p.id,bl,64)}`:''}</div>`:'';})()}${nextBadgesHtml(p.id)}${relationsHtml(p.id)}${gameLogHtml}<div class="p-actions"><button class="btn admin-only" onclick="openEditPlayerModal('${p.id}')">정보 수정</button><button class="btn btn-danger admin-only" onclick="removePlayer('${p.id}')">선수 삭제</button></div></div>`;
     }
-    return`<div class="p-row ${isExp?'open':''}">
+    return`<div class="p-row ${isExp?'open':''}" id="prow-${p.id}">
       <button class="p-main" onclick="togglePlayerExpand('${p.id}')" aria-expanded="${isExp}">
         <span class="p-num"${t?` style="background:${t.color}"`:''}>${p.number}</span>
         <span class="p-name${nameCls(p.name)}"><span class="nm">${p.name}</span>${rolePatch(role)}</span>
