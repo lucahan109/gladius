@@ -2126,7 +2126,7 @@ function renderGameList(){
   const onList=g=>!g.sched||gStarted(g)||g.date<=today;
   const upcoming=games.filter(g=>!onList(g)).reverse();
   const shown=games.filter(onList);
-  const upHtml=upcoming.length?`<details class="up-wrap"${shown.length?'':' open'}><summary>예정 경기 ${upcoming.length}경기 · 다음 ${esc(fmtWhen(upcoming[0]).slice(5))}</summary>${upcoming.map(g=>`<div class="up-row"><span class="up-when">${esc(fmtWhen(g).slice(5))}</span><span class="up-match">${esc(g.teamAName)} vs ${esc(g.teamBName)}</span><button class="up-del admin-only" onclick="removeGame('${g.id}')">삭제</button></div>`).join('')}</details>`:'';
+  const upHtml=upcoming.length?`<details class="up-wrap"${shown.length?'':' open'}><summary>예정 경기 ${upcoming.length}경기 보기</summary>${upcoming.map(g=>`<div class="up-row"><span class="up-when">${esc(fmtWhen(g).slice(5))}</span><span class="up-match">${esc(g.teamAName)} vs ${esc(g.teamBName)}</span><button class="up-del admin-only" onclick="removeGame('${g.id}')">삭제</button></div>`).join('')}</details>`:'';
   // 가장 최근 경기 카드가 맨 위, 예정 경기 줄은 그 바로 아래
   const cards=shown.map(g=>{
     const w=g.scoreA>g.scoreB?'A':g.scoreA<g.scoreB?'B':'TIE';
