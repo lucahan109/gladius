@@ -404,6 +404,24 @@ tr:last-child td{border-bottom:none}
 .rp-mvp b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rp-mvp i{font-style:normal;color:#C9CED3;font-size:16px}
 .rp-sec{padding:10px 0 4px;border-top:1px solid #2E343C}
 .rp-t{font-size:14px;font-weight:700;color:#F2C14E;margin-bottom:4px}
+.pw-rule{font-size:14px;color:var(--muted);padding:2px 16px 10px;line-height:1.45}
+.pw-mv{font-family:var(--num);font-style:italic;font-weight:700;font-size:19px;color:var(--muted)}.pw-mv.up{color:#0A8F4D}.pw-mv.down{color:var(--red)}.pw-mv.new{font-size:14px;color:#7A5A00;background:#FFE9A8;padding:1px 6px;border-radius:3px}
+.nb,.rel{margin-bottom:14px}
+.nb-row{padding:7px 0}.nb-top{display:flex;justify-content:space-between;gap:10px;font-size:17px}.nb-top span{color:var(--muted);white-space:nowrap}
+.nb-bar{height:9px;background:#E3E6EA;border-radius:5px;overflow:hidden;margin-top:5px}.nb-bar i{display:block;height:100%;background:#187F84;border-radius:5px}
+.nb-prog{font-size:13px;color:var(--muted);text-align:right;margin-top:2px}
+.rel-row{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--border);font-size:17px;min-width:0}
+.rel-row b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.rel-txt{margin-left:auto;color:var(--muted);font-size:15px;white-space:nowrap}
+.rel-tag{flex-shrink:0;font-size:14px;font-weight:800;padding:2px 8px;border-radius:4px;color:#fff;background:#14171A}.rel-tag.bd{background:#187F84}.rel-tag.nm{background:#F03C1F}
+.self-cmt{border:1.5px solid var(--border);border-radius:6px;padding:12px;margin:10px 0 4px}
+.cmt-head b{font-size:17px}.cmt-head span{display:block;font-size:14px;color:var(--muted);margin-top:2px}
+.cmt-chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 6px}
+.cmt-chip{min-height:44px;padding:8px 12px;font-size:16px;font-weight:600;text-align:left;border-radius:18px;border:1.5px solid var(--border);background:var(--white);color:var(--text);cursor:pointer;touch-action:manipulation;max-width:100%}
+.cmt-chip.on{background:#14171A;border-color:#14171A;color:#fff}
+.cmt-re{font-size:15px}
+.rp-cmt{display:flex;align-items:baseline;gap:8px;font-size:17px;padding:4px 0}.rp-cmt i{font-style:normal;color:#8A9199;font-size:14px;flex-shrink:0}.rp-cmt span{min-width:0}.rp-cmt b{margin-left:auto;flex-shrink:0;font-size:14px;color:#F2C14E}
+.mo-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:15px;color:var(--muted);margin-bottom:2px}
+.mo-btn{width:44px;height:40px;font-size:24px;line-height:1;border:1.5px solid var(--border);border-radius:6px;background:var(--white);color:var(--text);cursor:pointer}.mo-btn:disabled{opacity:.3}
 .rp-line{display:flex;justify-content:space-between;gap:10px;font-size:18px;padding:3px 0}
 .rp-line span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rp-line b{flex-shrink:0;font-weight:700}
 .rp-bd{margin:6px 0 8px}.rp-bd-n{font-size:17px;font-weight:700;margin-bottom:2px}
@@ -584,6 +602,7 @@ tr:last-child td{border-bottom:none}
     </div>
     <div class="dash-grid">
       <div class="dash-card wk-card"><h3 id="dash-hot-h">이번 주 타이틀</h3><div id="dash-hot"></div></div>
+      <div class="dash-card wk-card"><h3 id="dash-month-h">월간 시상</h3><div id="dash-month"></div></div>
       <div class="dash-card"><h3>득점 TOP 5</h3><div id="dash-scorers"></div></div>
       <div class="dash-card"><h3>어시스트 TOP 5</h3><div id="dash-assists"></div></div>
       <div class="dash-card"><h3>배지 TOP 5</h3><div id="dash-badges"></div></div>
@@ -648,6 +667,7 @@ tr:last-child td{border-bottom:none}
     </div>
     <div class="sub-tabs">
       <button class="sub-tab on" onclick="switchSub('log')">경기 기록</button>
+      <button class="sub-tab" onclick="switchSub('power')">파워 랭킹</button>
       <button class="sub-tab" onclick="switchSub('badge')">배지 순위</button>
       <button class="sub-tab" onclick="switchSub('attend')">출석 순위</button>
       <button class="sub-tab" onclick="switchSub('scorers')">득점 순위</button>
@@ -663,6 +683,7 @@ tr:last-child td{border-bottom:none}
       <div class="tbl-wrap" id="sub-attend" style="display:none"></div>
       <div class="tbl-wrap" id="sub-goalie" style="display:none"></div>
       <div class="tbl-wrap" id="sub-badge" style="display:none"></div>
+      <div class="tbl-wrap" id="sub-power" style="display:none"></div>
       <div class="tbl-wrap" id="sub-log"></div>
     </div>
   </div>
@@ -1533,9 +1554,9 @@ async function drawResultImage(g,me,noSvg){
 // 경기 리포트 1080×(가변)
 async function drawReportImage(g){
   await cvFonts();
-  const d=reportData(g),W=1080,pts=d.pts.slice(0,12),fresh=d.fresh.slice(0,8),stx=d.streaks.slice(0,6);
+  const d=reportData(g),W=1080,pts=d.pts.slice(0,12),fresh=d.fresh.slice(0,8),stx=d.streaks.slice(0,6),cms=d.cmts.slice(0,8);
   const sec=n=>n?80+n*62:0;
-  const H=560+(d.mvpId?110:0)+sec(pts.length)+sec(d.gk.length)+sec(fresh.length)+sec(stx.length)+120,[c,ctx]=cvNew(W,H);
+  const H=560+(d.mvpId?110:0)+sec(pts.length)+sec(d.gk.length)+sec(fresh.length)+sec(stx.length)+sec(cms.length)+120,[c,ctx]=cvNew(W,H);
   ctx.fillStyle=CV.ink;ctx.fillRect(0,0,W,H);ctx.fillStyle=CV.org;ctx.fillRect(0,0,20,H);
   cvLogo(ctx,600,60,560,'#fff',.05);
   cvBrand(ctx,W,120,'경기 리포트');
@@ -1555,6 +1576,7 @@ async function drawReportImage(g){
   block('골리',d.gk.map(x=>[d.pn(x.pid),`실점 ${x.ga}`]));
   block('새 배지',fresh.map(x=>[`${d.pn(x.pid)} — ${x.list.map(b=>b.b.name+(b.b.cat==='tier'?' '+BD_TIER_KO[b.tier]:'')).join(', ')}`,'']));
   block('연속 출석',stx.map(x=>[d.pn(x.pid),`${x.n}경기`]));
+  block('한 줄 평',cms.map(x=>[`ㅇㅇ  ${x.text}`,x.n>1?`개추 ${x.n}`:'']));
   rule();cvText(ctx,`출석 ${d.att.length}명 · 기록 입력 ${d.entered}명`,60,y+10,{font:`600 34px ${F_TXT}`,fill:'#C9CED3'});
   return c;
 }
@@ -1654,6 +1676,208 @@ function renderWeekTitles(){
   const row=(t,x,unit)=>`<div class="wk-row${x?'':' none'}"${x&&x.ids.length>1?` onclick="this.classList.toggle('open')" style="cursor:pointer"`:''}><span class="wk-t">${t}</span><span class="wk-n">${x?nm(x.ids):'아직 없음'}</span>${x?`<span class="wk-v">${x.val}<small>${unit}</small></span>`:''}${x&&x.ids.length>1?`<div class="wk-all">${all(x.ids)}</div>`:''}</div>`;
   el.innerHTML=`<div class="wk-range">${w.from.slice(5).replace('-','/')} ~ ${w.sun.slice(5).replace('-','/')}</div>${row('득점왕',w.goal,'골')}${row('도움왕',w.ast,'A')}${row('MVP',w.mvp,'회')}`;
 }
+// ══ 파워 랭킹 (최근 3경기) ══
+function finalGames(){return games.filter(g=>!g.sched).sort((a,b)=>gStart(b)-gStart(a));}
+function gameWinTeam(g){return g.sched?null:g.scoreA>g.scoreB?g.teamAId:g.scoreB>g.scoreA?g.teamBId:'';}
+const POWER_RULE='최근 3경기 · 골 3 · 어시 2 · MVP 3 · 출석 1 · 팀 승리 1 · 골리 5실점 이하 2';
+function powerScores(gs){
+  const sc={};
+  gs.forEach(g=>{
+    const wt=gameWinTeam(g),mv=mvpWinner(g);
+    players.forEach(p=>{
+      if(!attended(g,p.id))return;
+      const r=(g.records||[]).find(x=>x.playerId===p.id)||{};
+      let s=1+((r.goals||0)+(r.pkgoals||0))*3+(r.assists||0)*2;
+      if(mv===p.id)s+=3;
+      const t=getPlayerTeam(p.id);if(t&&wt&&t.id===wt)s+=1;
+      if(r.ga!=null&&r.ga<=5)s+=2;
+      sc[p.id]=(sc[p.id]||0)+s;
+    });
+  });
+  return sc;
+}
+function powerRanking(){
+  const fg=finalGames();if(!fg.length)return[];
+  const now=powerScores(fg.slice(0,3)),prev=fg.length>1?powerScores(fg.slice(1,4)):{};
+  const rank=sc=>{const m={};let rk=0,pv=null;Object.entries(sc).sort((a,b)=>b[1]-a[1]).forEach(([pid,v],i)=>{if(v!==pv){rk=i+1;pv=v;}m[pid]=rk;});return m;};
+  const rn=rank(now),rp=rank(prev),hasPrev=fg.length>1;
+  return Object.keys(now).map(pid=>({p:players.find(x=>x.id===pid),score:now[pid],rank:rn[pid],move:!hasPrev?0:rp[pid]?rp[pid]-rn[pid]:null})).filter(x=>x.p)
+    .sort((a,b)=>a.rank-b.rank||(parseInt(a.p.number)||999)-(parseInt(b.p.number)||999));
+}
+function renderPower(){
+  const el=document.getElementById('sub-power');if(!el)return;
+  const pr=powerRanking();
+  const mv=m=>m===null?'<span class="pw-mv new">NEW</span>':m>0?`<span class="pw-mv up">▲${m}</span>`:m<0?`<span class="pw-mv down">▼${-m}</span>`:'<span class="pw-mv">–</span>';
+  el.innerHTML=!pr.length?'<div class="empty">결과가 나온 경기가 아직 없어요</div>':`<div class="pw-rule">${POWER_RULE}</div><table class="stats-table" style="table-layout:fixed;width:100%"><colgroup><col style="width:13%"><col style="width:17%"><col style="width:52%"><col style="width:18%"></colgroup>
+    <thead><tr><th>#</th><th>변동</th><th>선수</th><th style="text-align:right">점수</th></tr></thead>
+    <tbody>${pr.map(r=>{const t=getPlayerTeam(r.p.id);return`<tr>
+      <td style="font-weight:700;color:var(--muted)">${r.rank}</td>
+      <td>${mv(r.move)}</td>
+      <td style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><span class="team-dot" style="background:${t?t.color:'#c5cad1'};margin-right:6px"></span>#${esc(r.p.number)} ${esc(r.p.name)}</td>
+      <td style="text-align:right;font-weight:700">${r.score}</td>
+    </tr>`;}).join('')}</tbody></table>`;
+}
+// ══ 다음 배지까지 ══
+function nextBadges(pid){
+  const out=[];
+  badgeStates(pid,games).forEach(st=>{const b=st.b;
+    if(b.cat==='tier'&&st.tier<3){
+      if((b.id==='keeper'||b.id==='wall')&&!isGoalie(pid))return;
+      const goal=b.th[st.tier],base=st.tier?b.th[st.tier-1]:0,left=goal-st.val,u=b.unit==='연속'?'경기 연속':b.unit;
+      out.push({st,left,val:st.val,pct:(st.val-base)/(goal-base),name:`${b.name} ${BD_TIER_KO[st.tier+1]}`,need:`${left}${u} 남음`,prog:`${st.val}/${goal}`});
+    }else if(b.id==='collect'&&!st.earned)out.push({st,left:10-st.val,val:st.val,pct:st.val/10,name:b.name,need:`${10-st.val}개 남음`,prog:`${st.val}/10`});
+  });
+  return out.filter(o=>o.val>0&&o.left>0).sort((a,b)=>b.pct-a.pct||a.left-b.left).slice(0,3);
+}
+function nextBadgesHtml(pid){
+  const nb=nextBadges(pid);if(!nb.length)return'';
+  return`<div class="nb"><div class="log-title" style="margin:0 0 6px">다음 배지까지</div>${nb.map(o=>`<div class="nb-row"><div class="nb-top"><b>${esc(o.name)}</b><span>${esc(o.need)}</span></div><div class="nb-bar"><i style="width:${Math.max(6,Math.round(o.pct*100))}%"></i></div><div class="nb-prog">${o.prog}</div></div>`).join('')}</div>`;
+}
+// ══ 라이벌·단짝 ══
+function relations(pid){
+  const out={},t=getPlayerTeam(pid);
+  if(t){
+    const mates={},foes={};
+    games.forEach(g=>{
+      if(g.sched||!attended(g,pid)||(g.teamAId!==t.id&&g.teamBId!==t.id))return;
+      const wt=gameWinTeam(g),win=wt===t.id,loss=!!wt&&wt!==t.id;
+      players.forEach(q=>{
+        if(q.id===pid||!attended(g,q.id))return;const qt=getPlayerTeam(q.id);if(!qt)return;
+        const r=(g.records||[]).find(x=>x.playerId===q.id)||{};
+        const e=(qt.id===t.id?mates:foes)[q.id]=(qt.id===t.id?mates:foes)[q.id]||{n:0,w:0,l:0,pts:0};
+        e.n++;if(win)e.w++;if(loss)e.l++;e.pts+=(r.goals||0)+(r.pkgoals||0)+(r.assists||0);
+      });
+    });
+    const pick=(m,k)=>Object.entries(m).filter(([,e])=>e.n>=2&&e[k]>0).sort((a,b)=>b[1][k]/b[1].n-a[1][k]/a[1].n||b[1].n-a[1].n||b[1].pts-a[1].pts)[0];
+    const b=pick(mates,'w');if(b)out.buddy={pid:b[0],...b[1]};
+    const f=pick(foes,'l');if(f)out.nemesis={pid:f[0],...f[1]};
+  }
+  const my=statsOf(pid,games).pts;
+  if(my>0){
+    const c=players.filter(q=>q.id!==pid).map(q=>({q,pts:statsOf(q.id,games).pts,other:t&&getPlayerTeam(q.id)&&getPlayerTeam(q.id).id!==t.id?1:0})).filter(x=>x.pts>0)
+      .sort((a,b)=>Math.abs(a.pts-my)-Math.abs(b.pts-my)||b.other-a.other||b.pts-a.pts)[0];
+    if(c)out.rival={pid:c.q.id,pts:c.pts,my};
+  }
+  return out;
+}
+function relationsHtml(pid){
+  const r=relations(pid),rows=[];
+  const row=(tag,cls,who,txt)=>`<div class="rel-row"><span class="rel-tag ${cls}">${tag}</span><b>${esc(pLabel(who))}</b><span class="rel-txt">${txt}</span></div>`;
+  if(r.rival)rows.push(row('라이벌','rv',r.rival.pid,`${r.rival.pts}P · 나 ${r.rival.my}P`));
+  if(r.buddy)rows.push(row('단짝','bd',r.buddy.pid,`같이 ${r.buddy.n}경기 ${r.buddy.w}승`));
+  if(r.nemesis)rows.push(row('천적','nm',r.nemesis.pid,`상대 ${r.nemesis.n}경기 ${r.nemesis.l}패`));
+  return rows.length?`<div class="rel"><div class="log-title" style="margin:0 0 4px">라이벌 · 단짝</div>${rows.join('')}</div>`:'';
+}
+// ══ 한 줄 평 ══ 골라 누르는 댓글. [id, 문구, 상황]
+const CMT=[
+['a01','개추 누르고 간다','any'],['a02','오늘은 치킨이다','any'],['a03','체력 방전.. 내일 출근 가능?','any'],['a04','빙질 탓임 내 탓 아님','any'],
+['a05','심판 눈 어디감','any'],['a06','다음 경기 때 복수한다','any'],['a07','퍽이 나만 피해감','any'],['a08','스케이트 날 갈아야 됨 ㄹㅇ','any'],
+['a09','숨차서 죽는 줄','any'],['a10','벤치가 제일 편했다','any'],['a11','오늘 경기 레전드 ㅋㅋㅋ','any'],['a12','집 가서 맥주 깐다','any'],
+['a13','다리 풀림 계단 못 내려감','any'],['a14','장비 탓 아님 실력 탓임 ㅇㅈ','any'],['a15','내일 근육통 예약','any'],['a16','이 맛에 하키 한다','any'],
+['a17','교체 타이밍 실화냐','any'],['a18','중계 있었으면 하이라이트감','any'],['a19','눈팅만 하다 감','any'],['a20','한 줄 요약: 재밌었음','any'],
+['a21','골리가 다 했다 ㄹㅇ','any'],
+['w01','이겼으니 다 용서됨','win'],['w02','우리 팀 폼 미쳤다','win'],['w03','승리 요정 접니다 ㅇㅇ','win'],['w04','이게 팀이지 ㅋㅋㅋ','win'],
+['w05','오늘 밥은 진 팀이 사라','win'],['w06','갓팀 인정합니다','win'],
+['l01','이게 팀이냐 ㅋㅋㅋㅋ','lose'],['l02','졌잘싸.. 는 아니고 그냥 짐','lose'],['l03','패배 요정 누구냐 나와라','lose'],['l04','다음엔 이긴다 진짜로','lose'],
+['l05','오늘 경기 없던 걸로 하자','lose'],['l06','멘탈 수리 중','lose'],
+['t01','비긴 게 제일 찝찝함','tie'],['t02','승부는 다음 경기로','tie'],['t03','사이좋게 나눠 가짐 ㅇㅇ','tie'],
+['g01','오늘 내가 캐리함 ㅇㅈ?','goal'],['g02','골 맛 봤다 잠 못 잠','goal'],['g03','들어갈 줄 나도 몰랐음','goal'],['g04','세리머니 연습해올걸','goal'],
+['g05','오늘의 주인공 나야 나','goal'],['g06','스나이퍼 등판','goal'],
+['n01','골대가 나를 싫어함','nogoal'],['n02','무득점이지만 존재감은 있었음','nogoal'],['n03','슛은 했음 들어가질 않았을 뿐','nogoal'],
+['n04','오늘은 수비에 집중함 (핑계)','nogoal'],['n05','다음 경기 첫 골 예약','nogoal'],['n06','공격 포인트 0 마음의 포인트 100','nogoal'],
+['s01','패스는 내가 했다 기억해라','ast'],['s02','어시도 골이다 ㅇㅈ?','ast'],['s03','떠먹여 줬다','ast'],
+['k01','수비 어디 갔냐 진짜','gk'],['k02','막을 건 다 막았음','gk'],['k03','오늘 퍽 수박만 하게 보임','gk'],['k04','골리 수당 주세요','gk'],
+['p01','반칙 아님 열정임','pim'],['p02','페널티 박스 뷰 맛집','pim'],['p03','심판이랑 눈 마주침','pim']
+];
+const CMT_TXT=Object.fromEntries(CMT.map(c=>[c[0],c[1]]));
+let selfCmt='',selfCmtSet=null,selfCmtTagKey='';
+function cmtTags(g,me){
+  const tags=[],v=selfVals||{};
+  if(isGoalie(me))tags.push('gk');else tags.push((v.g||0)+(v.pkg||0)>0?'goal':'nogoal');
+  if((v.g||0)+(v.pkg||0)>0&&isGoalie(me))tags.push('goal');
+  if(v.a>0)tags.push('ast');
+  if(v.pim>0)tags.push('pim');
+  const t=getPlayerTeam(me),wt=gameWinTeam(g);
+  if(wt!==null){if(wt==='')tags.push('tie');else if(t&&(g.teamAId===t.id||g.teamBId===t.id))tags.push(wt===t.id?'win':'lose');}
+  return tags;
+}
+function cmtDraw(g,me){
+  const sh=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+  const tags=cmtTags(g,me),prevSet=selfCmtSet||[];selfCmtTagKey=tags.join();
+  let sit=sh(CMT.filter(c=>tags.includes(c[2])).map(c=>c[0])),any=sh(CMT.filter(c=>c[2]==='any').map(c=>c[0]));
+  // 다시 뽑을 때는 방금 본 문구를 뒤로 보낸다
+  const fresh=l=>[...l.filter(id=>!prevSet.includes(id)),...l.filter(id=>prevSet.includes(id))];
+  sit=fresh(sit);any=fresh(any);
+  let set=[...sit.slice(0,4)];set=[...set,...any.slice(0,8-set.length)];
+  if(selfCmt&&CMT_TXT[selfCmt]&&!set.includes(selfCmt))set[set.length-1]=selfCmt;
+  selfCmtSet=sh(set);
+}
+function selfCmtHtml(g,me){
+  if(!selfCmtSet)cmtDraw(g,me);
+  return`<div class="self-cmt" id="self-cmt-box"><div class="cmt-head"><b>오늘 한 줄</b><span>골라서 누르면 경기 리포트에 익명으로 올라가요 (선택)</span></div>
+    <div class="cmt-chips">${selfCmtSet.map(id=>`<button type="button" class="cmt-chip ${selfCmt===id?'on':''}" data-cid="${id}" aria-pressed="${selfCmt===id}" onclick="selfPickCmt('${id}')">${esc(CMT_TXT[id])}</button>`).join('')}</div>
+    <button type="button" class="self-link cmt-re" onclick="selfCmtReroll()">다른 문구 보기</button></div>`;
+}
+function selfCmtRefresh(){const g=games.find(x=>x.id===selfGameId),box=document.getElementById('self-cmt-box');if(g&&box)box.outerHTML=selfCmtHtml(g,getMe());}
+function selfPickCmt(id){selfCmt=selfCmt===id?'':id;selfCmtRefresh();}
+function selfCmtReroll(){const g=games.find(x=>x.id===selfGameId);if(!g)return;cmtDraw(g,getMe());selfCmtRefresh();}
+function gameCmts(g){
+  const cnt={};Object.entries(g.cmt||{}).forEach(([pid,id])=>{if(CMT_TXT[id]&&players.some(p=>p.id===pid))cnt[id]=(cnt[id]||0)+1;});
+  return Object.entries(cnt).map(([id,n])=>({id,text:CMT_TXT[id],n})).sort((a,b)=>b.n-a.n||a.id.localeCompare(b.id));
+}
+// ══ 월간 시상 ══
+let monthOff=null;
+function monthAwards(off){
+  const n=new Date(nowMs()),d=new Date(n.getFullYear(),n.getMonth()+off,1),ym=ymdLocal(d).slice(0,7);
+  const gs=games.filter(g=>!g.sched&&g.date.slice(0,7)===ym);
+  const tally={};const add=(pid,k,v)=>{if(!players.some(p=>p.id===pid))return;(tally[pid]=tally[pid]||{g:0,a:0,mvp:0,gp:0,ga:0,gag:0})[k]+=v;};
+  gs.forEach(g=>{
+    players.forEach(p=>{if(attended(g,p.id))add(p.id,'gp',1);});
+    (g.records||[]).forEach(r=>{add(r.playerId,'g',(r.goals||0)+(r.pkgoals||0));add(r.playerId,'a',r.assists||0);if(r.ga!=null){add(r.playerId,'ga',r.ga);add(r.playerId,'gag',1);}});
+    const m=mvpWinner(g);if(m)add(m,'mvp',1);
+  });
+  const top=k=>{const m=Math.max(0,...Object.values(tally).map(t=>t[k]));return m>0?{val:m,ids:Object.keys(tally).filter(pid=>tally[pid][k]===m)}:null;};
+  const gkL=Object.entries(tally).filter(([,t])=>t.gag>0).map(([pid,t])=>({pid,avg:t.ga/t.gag}));
+  const gkMin=gkL.length?Math.min(...gkL.map(x=>x.avg)):null;
+  return{ym,label:`${d.getFullYear()}년 ${d.getMonth()+1}월`,short:`${d.getMonth()+1}월`,n:gs.length,goal:top('g'),ast:top('a'),mvp:top('mvp'),att:top('gp'),
+    gk:gkMin===null?null:{val:gkMin.toFixed(1),ids:gkL.filter(x=>x.avg===gkMin).map(x=>x.pid)}};
+}
+function monthRows(m){return[['득점왕',m.goal,'골'],['도움왕',m.ast,'A'],['MVP',m.mvp,'회'],['개근',m.att,'경기'],['골리',m.gk,'실점']].filter(r=>r[1]);}
+function aw1(pid){const p=players.find(x=>x.id===pid);return p?`#${p.number} ${p.name}`:'?';}
+function awSort(ids){return[...ids].sort((a,b)=>(parseInt(players.find(x=>x.id===a)?.number)||999)-(parseInt(players.find(x=>x.id===b)?.number)||999));}
+function renderMonth(){
+  const el=document.getElementById('dash-month');if(!el)return;
+  if(monthOff===null)monthOff=monthAwards(0).n?0:(monthAwards(-1).n?-1:0);
+  const m=monthAwards(monthOff),rows=monthRows(m);
+  const h=document.getElementById('dash-month-h');if(h)h.textContent=`${m.short} 시상`;
+  const row=(t,x,unit)=>{const l=awSort(x.ids),many=l.length>1;return`<div class="wk-row"${many?` onclick="this.classList.toggle('open')" style="cursor:pointer"`:''}><span class="wk-t">${t}</span><span class="wk-n">${esc(aw1(l[0]))}${many?`<i class="wk-more">외 ${l.length-1}명</i>`:''}</span><span class="wk-v">${x.val}<small>${unit}</small></span>${many?`<div class="wk-all">${l.map(id=>esc(aw1(id))).join(', ')}</div>`:''}</div>`;};
+  el.innerHTML=`<div class="mo-nav"><button type="button" class="mo-btn" onclick="monthMove(-1)" aria-label="이전 달">‹</button><span>${m.label} · ${m.n}경기</span><button type="button" class="mo-btn" onclick="monthMove(1)" aria-label="다음 달"${monthOff>=0?' disabled':''}>›</button></div>
+    ${rows.length?rows.map(r=>row(r[0],r[1],r[2])).join('')+`<button class="btn btn-block btn-share" style="margin-top:12px" onclick="shareMonthImage()">${IC.horn}이미지로 공유하기</button>`:'<div class="empty" style="padding:18px 0">이 달은 기록된 경기가 없어요</div>'}`;
+}
+function monthMove(d){monthOff=Math.min(0,(monthOff||0)+d);renderMonth();}
+async function drawMonthImage(off){
+  await cvFonts();
+  const m=monthAwards(off),rows=monthRows(m),W=1080,H=470+rows.length*190+110,[c,ctx]=cvNew(W,H);
+  ctx.fillStyle=CV.ink;ctx.fillRect(0,0,W,H);ctx.fillStyle=CV.org;ctx.fillRect(0,0,20,H);
+  cvLogo(ctx,560,40,600,'#fff',.05);
+  cvBrand(ctx,W,120,'월간 시상');
+  cvText(ctx,`${m.short} 시상`,60,300,{font:`italic 800 150px ${F_DISP}`,fill:'#fff'});
+  cvText(ctx,`${m.label} · ${m.n}경기`,60,370,{font:`600 36px ${F_TXT}`,fill:'#C9CED3'});
+  let y=470;
+  rows.forEach(r=>{
+    ctx.fillStyle='#2E343C';ctx.fillRect(60,y-40,W-120,3);
+    ctx.save();ctx.fillStyle='#F2C14E';ctx.transform(1,0,-.2,1,0,0);ctx.fillRect(60+y*.2+8,y-8,170,58);ctx.restore();
+    cvText(ctx,r[0],152,y+34,{font:`800 38px ${F_TXT}`,align:'center',fill:CV.ink});
+    cvText(ctx,`${r[1].val}${r[2]}`,W-60,y+38,{font:`800 50px ${F_TXT}`,align:'right',fill:'#fff'});
+    const l=awSort(r[1].ids),txt=aw1(l[0])+(l.length>1?` 외 ${l.length-1}명`:'');
+    const fs=cvFit(ctx,txt,W-120,62,`800 $px ${F_TXT}`);cvText(ctx,txt,60,y+122,{font:`800 ${fs}px ${F_TXT}`,fill:'#fff'});
+    y+=190;
+  });
+  ctx.fillStyle='#2E343C';ctx.fillRect(60,y-40,W-120,3);
+  cvText(ctx,'GLADIUS ICE HOCKEY CLUB',60,y+20,{font:`600 30px ${F_TXT}`,fill:'#8A9199'});
+  return c;
+}
+function shareMonthImage(){const m=monthAwards(monthOff||0);shareCanvas(n=>drawMonthImage(monthOff||0),`gladius-awards-${m.ym}`,'');}
 // ── 경기 리포트 ──
 let reportGameId=null;
 function reportData(g){
@@ -1666,7 +1890,7 @@ function reportData(g){
   const fresh=att.map(pid=>({pid,list:freshBadges(g,pid)})).filter(x=>x.list.length);
   const streaks=isLastGame(g)?att.map(pid=>({pid,n:streakOf(pid,games).cur})).filter(x=>x.n>=3).sort((a,b)=>b.n-a.n):[];
   const pimTop=recs.filter(r=>r.pim>0).sort((a,b)=>b.pim-a.pim)[0];
-  return{pn,pts,gk,att,mvpId,mvpVotes,fresh,streaks,pimTop,entered:recs.length};
+  return{pn,pts,gk,att,mvpId,mvpVotes,fresh,streaks,pimTop,entered:recs.length,cmts:gameCmts(g)};
 }
 function openReport(gid){
   const g=games.find(x=>x.id===gid);if(!g)return;
@@ -1682,6 +1906,7 @@ function openReport(gid){
     ${sec('골리',d.gk.map(x=>line(esc(d.pn(x.pid)),`실점 ${x.ga}`)).join(''))}
     ${sec('새 배지',d.fresh.map(x=>`<div class="rp-bd"><div class="rp-bd-n">${esc(d.pn(x.pid))}</div>${badgeRow(x.pid,x.list,58)}</div>`).join(''))}
     ${sec('연속 출석',d.streaks.map(x=>line(esc(d.pn(x.pid)),`${x.n}경기`)).join(''))}
+    ${sec('한 줄 평',d.cmts.map(x=>`<div class="rp-cmt"><i>ㅇㅇ</i><span>${esc(x.text)}</span>${x.n>1?`<b>개추 ${x.n}</b>`:''}</div>`).join(''))}
     <div class="rp-foot">출석 ${d.att.length}명 · 기록 입력 ${d.entered}명${d.pimTop?` · 최다 반칙 ${esc(d.pn(d.pimTop.playerId))} ${d.pimTop.pim}회`:''}</div>
   </div>
   ${!d.entered?'<div class="self-note" style="margin-top:10px">아직 입력된 개인 기록이 없어요. 기록이 들어오면 리포트가 채워져요.</div>':''}
@@ -1801,7 +2026,7 @@ function renderPlayers(){
       detail=`<div class="p-detail">
         <div class="p-meta"><span>${t?`<span class="team-dot" style="background:${t.color}"></span>${t.name}`:'팀 미배정'}</span><span>${POS[p.pos]||p.pos}</span><span>${non?'비선출':'선출'}</span>${role!=='Player'?`<span>${role}</span>`:''}</div>
         <div class="pcard" id="pcard-${p.id}"><div class="pcard-ph">카드 만드는 중…</div></div><button class="btn btn-block btn-share" style="margin-bottom:14px" onclick="sharePlayerCard('${p.id}')">${IC.horn}카드 저장 · 공유</button>
-        ${statsBlock}${(()=>{const st=streakOf(p.id,games),bl=badgeStates(p.id,games).filter(x=>x.earned);return(st.cur>=2||bl.length)?`<div class="p-badges">${st.cur>=2?`<div>${streakChip(st.cur)}</div>`:''}${bl.length?`<div class="log-title" style="margin:0">배지 ${bl.length}개</div>${badgeRow(p.id,bl,64)}`:''}</div>`:'';})()}${gameLogHtml}<div class="p-actions"><button class="btn admin-only" onclick="openEditPlayerModal('${p.id}')">정보 수정</button><button class="btn btn-danger admin-only" onclick="removePlayer('${p.id}')">선수 삭제</button></div></div>`;
+        ${statsBlock}${(()=>{const st=streakOf(p.id,games),bl=badgeStates(p.id,games).filter(x=>x.earned);return(st.cur>=2||bl.length)?`<div class="p-badges">${st.cur>=2?`<div>${streakChip(st.cur)}</div>`:''}${bl.length?`<div class="log-title" style="margin:0">배지 ${bl.length}개</div>${badgeRow(p.id,bl,64)}`:''}</div>`:'';})()}${nextBadgesHtml(p.id)}${relationsHtml(p.id)}${gameLogHtml}<div class="p-actions"><button class="btn admin-only" onclick="openEditPlayerModal('${p.id}')">정보 수정</button><button class="btn btn-danger admin-only" onclick="removePlayer('${p.id}')">선수 삭제</button></div></div>`;
     }
     return`<div class="p-row ${isExp?'open':''}">
       <button class="p-main" onclick="togglePlayerExpand('${p.id}')" aria-expanded="${isExp}">
@@ -2400,6 +2625,7 @@ function afterData(){renderTodo();if(selfGameId)renderSelf();autoPrompt();update
 function loadSelfVals(g,me){
   const r=(g?.records||[]).find(x=>x.playerId===me);
   selfVals={g:r?(r.goals||0):0,pkg:r?(r.pkgoals||0):0,a:r?(r.assists||0):0,pim:r?(r.pim||0):0,ga:r?(r.ga||0):0};
+  selfCmt=CMT_TXT[(g?.cmt||{})[me]]?(g.cmt||{})[me]:'';selfCmtSet=null;
 }
 function openSelfModal(gid){
   const g=games.find(x=>x.id===gid);if(!g)return;
@@ -2420,6 +2646,9 @@ function isGoalie(pid){return players.find(p=>p.id===pid)?.pos==='G';}
 function selfStep(k,d){
   selfVals[k]=Math.max(0,Math.min(99,(selfVals[k]||0)+d));
   const el=document.getElementById('sv-'+k);if(el)el.textContent=selfVals[k];
+  // 골·어시·반칙이 생기거나 없어지면 한 줄 평 후보도 상황에 맞게 다시 뽑는다
+  const g=games.find(x=>x.id===selfGameId),me=getMe();
+  if(g&&me&&selfCmtSet&&cmtTags(g,me).join()!==selfCmtTagKey){selfCmtSet=null;cmtDraw(g,me);selfCmtRefresh();}
 }
 function selfProgressHtml(g){
   const st=gamePending(g);
@@ -2486,6 +2715,7 @@ function renderSelf(){
     <div class="stp-grid">${isGoalie(me)?`<div class="stp-wide">${stp('ga','실점')}</div>`:''}${stp('g','일반 골')}${stp('pkg','PK 골')}${stp('a','어시스트')}${stp('pim','반칙')}</div>
     <div style="font-size:15px;color:var(--muted);margin-bottom:4px">골·어시스트가 없어도 0으로 저장하면 출전으로 기록돼요</div>
     ${selfMvpHtml(g,me)}
+    ${selfCmtHtml(g,me)}
     <div class="modal-foot" style="justify-content:space-between">
       <button class="btn btn-danger" ${selfBusy?'disabled':''} onclick="selfAbsent()">이 경기 불참</button>
       <button class="btn btn-primary" style="flex:2" ${selfBusy?'disabled':''} onclick="selfSave()">${selfBusy?'저장 중…':'기록 저장'}</button>
@@ -2530,6 +2760,7 @@ async function selfSave(){
   if(!me||!gid||selfBusy)return;
   const v={...selfVals};
   const prevMvp=mvpVotedPid(gid);
+  const cmt=selfCmt;
   const mvp=(selfMvp&&selfMvp!==me&&players.some(p=>p.id===selfMvp))?selfMvp:'';
   // MVP를 골라야 저장된다 (뽑을 사람이 없는 경기는 예외)
   const g0=games.find(x=>x.id===gid);
@@ -2551,6 +2782,7 @@ async function selfSave(){
       if(!lineup.includes(me)){lineup.push(me);if(!selfIn.includes(me))selfIn.push(me);}
       const out={records:recs,lineup,selfIn,absent:(d.absent||[]).filter(x=>x!==me)};
       if(!(d.selfAt||{})[me])out.selfAt={...(d.selfAt||{}),[me]:Date.now()};
+      if(((d.cmt||{})[me]||'')!==cmt){const cm={...(d.cmt||{})};if(cmt)cm[me]=cmt;else delete cm[me];out.cmt=cm;}
       if(mvp!==prevMvp){const votes={...(d.mvpVotes||{})};
         if(prevMvp){votes[prevMvp]=(votes[prevMvp]||0)-1;if(votes[prevMvp]<=0)delete votes[prevMvp];}
         if(mvp)votes[mvp]=(votes[mvp]||0)+1;
@@ -2719,7 +2951,7 @@ function renderDash(){
 
   // 이번 주 핫 플레이어 (월요일 기준 주 단위)
   const weekStartStr=weekRange(0)[0];
-  renderWeekTitles();
+  renderWeekTitles();renderMonth();
   const weekGames=games.filter(g=>g.date>=weekStartStr);
   const hotMap={};
   weekGames.forEach(g=>{
@@ -2844,6 +3076,7 @@ function renderStats(){
   document.getElementById('sub-assists').innerHTML=rankTbl(allStats,'a','어시스트');
   document.getElementById('sub-pim').innerHTML=rankTbl(allStats,'pim','반칙');
   const br=badgeRanking();
+  renderPower();
   document.getElementById('sub-badge').innerHTML=!br.length?'<div class="empty">아직 배지를 딴 선수가 없어요</div>':`<table class="stats-table" style="table-layout:fixed;width:100%"><colgroup><col style="width:13%"><col style="width:45%"><col style="width:22%"><col style="width:20%"></colgroup>
     <thead><tr><th>#</th><th>선수</th><th style="text-align:right">골드</th><th style="text-align:right">배지</th></tr></thead>
     <tbody>${br.map(r=>`<tr onclick="bdWho='${r.p.id}';switchTab('badges')" style="cursor:pointer">
@@ -2897,9 +3130,9 @@ function switchTab(name){if((name==='register'||name==='teamreg')&&!isAdmin())re
     renderStats();
     const activeSub=document.querySelector('.sub-tab.on');
     if(activeSub){
-      const map={'팀 순위':'standings','득점 순위':'scorers','어시스트':'assists','반칙':'pim','경기 기록':'log','출석 순위':'attend','골리':'goalie','배지 순위':'badge'};
+      const map={'팀 순위':'standings','득점 순위':'scorers','어시스트':'assists','반칙':'pim','경기 기록':'log','출석 순위':'attend','골리':'goalie','배지 순위':'badge','파워 랭킹':'power'};
       const key=map[activeSub.textContent.trim()]||'log';
-      ['standings','scorers','assists','pim','log','attend','goalie','badge'].forEach(n=>{document.getElementById('sub-'+n).style.display=n===key?'':'none';});
+      ['standings','scorers','assists','pim','log','attend','goalie','badge','power'].forEach(n=>{document.getElementById('sub-'+n).style.display=n===key?'':'none';});
     }
   }
   if(name==='home')renderDash();
@@ -2907,9 +3140,9 @@ function switchTab(name){if((name==='register'||name==='teamreg')&&!isAdmin())re
   if(name==='badges')renderBadges();
 }
 function switchSub(name){
-  const labels={standings:'팀 순위',scorers:'득점 순위',assists:'어시스트',pim:'반칙',log:'경기 기록',attend:'출석 순위',goalie:'골리',badge:'배지 순위'};
+  const labels={standings:'팀 순위',scorers:'득점 순위',assists:'어시스트',pim:'반칙',log:'경기 기록',attend:'출석 순위',goalie:'골리',badge:'배지 순위',power:'파워 랭킹'};
   document.querySelectorAll('.sub-tab').forEach(t=>{t.classList.toggle('on',t.textContent.trim()===labels[name]);});
-  ['standings','scorers','assists','pim','log','attend','goalie','badge'].forEach(n=>{document.getElementById('sub-'+n).style.display=n===name?'':'none';});
+  ['standings','scorers','assists','pim','log','attend','goalie','badge','power'].forEach(n=>{document.getElementById('sub-'+n).style.display=n===name?'':'none';});
 }
 
 function renderTeamRegList(){
