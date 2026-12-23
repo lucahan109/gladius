@@ -507,18 +507,17 @@ tr:last-child td{border-bottom:none}
       <div class="stat-box"><div class="num" id="st-goals">0</div><div class="lbl">총 득점</div></div>
     </div>
     <div class="sub-tabs">
-      <button class="sub-tab on" onclick="switchSub('standings')">팀 순위</button>
+      <button class="sub-tab on" onclick="switchSub('log')">경기 기록</button>
       <button class="sub-tab" onclick="switchSub('scorers')">득점 순위</button>
       <button class="sub-tab" onclick="switchSub('assists')">어시스트</button>
       <button class="sub-tab" onclick="switchSub('pim')">반칙</button>
-      <button class="sub-tab" onclick="switchSub('log')">경기 기록</button>
     </div>
     <div class="card" style="padding:0">
-      <div class="tbl-wrap" id="sub-standings"></div>
+      <div class="tbl-wrap" id="sub-standings" style="display:none"></div>
       <div class="tbl-wrap" id="sub-scorers" style="display:none"></div>
       <div class="tbl-wrap" id="sub-assists" style="display:none"></div>
       <div class="tbl-wrap" id="sub-pim" style="display:none"></div>
-      <div class="tbl-wrap" id="sub-log" style="display:none"></div>
+      <div class="tbl-wrap" id="sub-log"></div>
     </div>
   </div>
 </section>
@@ -1984,7 +1983,7 @@ function switchTab(name){
     const activeSub=document.querySelector('.sub-tab.on');
     if(activeSub){
       const map={'팀 순위':'standings','득점 순위':'scorers','어시스트':'assists','반칙':'pim','경기 기록':'log'};
-      const key=map[activeSub.textContent.trim()]||'standings';
+      const key=map[activeSub.textContent.trim()]||'log';
       ['standings','scorers','assists','pim','log'].forEach(n=>{document.getElementById('sub-'+n).style.display=n===key?'':'none';});
     }
   }
