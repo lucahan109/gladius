@@ -362,6 +362,7 @@ tr:last-child td{border-bottom:none}
 .mvp-row.on{border-color:var(--ink);background:var(--ink);color:#fff}
 .mvp-row.on .mvp-row-chk{border-color:#F2C14E;background:#F2C14E;box-shadow:inset 0 0 0 4px var(--ink)}
 .self-mvp-hint{font-size:14px;color:#7A5A00;margin-top:6px}
+.mvp-err{color:var(--red);font-size:16px}.mvp-pick.need{border-color:var(--red);box-shadow:0 0 0 3px rgba(227,6,19,.18)}
 .self-mvp-done{font-size:18px;font-weight:700}
 .bulk-box{margin-top:14px;padding-top:12px;border-top:1px solid var(--border)}
 .bulk-box label{display:block;font-size:16px;font-weight:700;margin-bottom:6px}
@@ -381,6 +382,8 @@ tr:last-child td{border-bottom:none}
 .self-status.ok{border-left-color:var(--green);background:#EAF6EE;color:#0E5C2F}
 .bd-svg{display:block;max-width:100%;height:auto}
 .pcard{margin:0 auto 10px;max-width:340px}
+.rc-img{margin:10px auto}.rc-img img{display:block;width:100%;max-width:460px;margin:0 auto;height:auto;border-radius:14px;box-shadow:0 6px 16px rgba(0,0,0,.28)}
+#self-modal.full{align-items:stretch}#self-modal.full .modal{max-height:none;height:100%;border-radius:0}
 .pcard img{display:block;width:100%;height:auto;border-radius:14px;box-shadow:0 6px 16px rgba(0,0,0,.28)}
 .pcard-ph{aspect-ratio:3/4;display:flex;align-items:center;justify-content:center;background:#187F84;color:#E6F4F5;border-radius:14px;font-size:17px;font-weight:700}
 .share-txt{display:block;margin:4px auto 6px;background:none;border:none;font-size:16px;color:var(--muted);text-decoration:underline;padding:8px 12px;cursor:pointer}
@@ -1600,6 +1603,16 @@ function shareResultImage(){
 }
 function shareReportImage(){const g=games.find(x=>x.id===reportGameId);if(g)shareCanvas(n=>drawReportImage(g),`gladius-report-${g.date}`,'');}
 function sharePlayerCard(pid){const p=players.find(x=>x.id===pid);if(p)shareCanvas(n=>drawPlayerCard(pid,n),`gladius-card-${p.number}`,'');}
+// 저장 직후: 결과 카드를 이미지로 크게 보여준다 (실패하면 글자 카드 그대로)
+let rcImgCache={key:'',url:''};
+function rcImgFill(g,me){
+  const el=document.getElementById('rc-img');if(!el)return;
+  let key='';try{const d=resultData(g,me);key=JSON.stringify([g.id,me,d.r,d.rank,d.st.cur,d.fresh.map(f=>f.b.id+(f.tier||''))]);}catch(e){return;}
+  const put=url=>{const e2=document.getElementById('rc-img');if(e2&&selfGameId===g.id)e2.innerHTML=`<img src="${url}" alt="오늘의 결과 카드"/>`;};
+  if(rcImgCache.key===key&&rcImgCache.url){put(rcImgCache.url);return;}
+  const attempt=async noSvg=>{const c=await cvWait(drawResultImage(g,me,noSvg),9000);if(!c)throw new Error('no canvas');return c.toDataURL('image/jpeg',.9);};
+  attempt(false).catch(()=>attempt(true)).then(url=>{rcImgCache={key,url};put(url);}).catch(()=>{});
+}
 // 프로필에 카드 미리보기
 const pcardCache={};
 function pcardKey(pid){const p=players.find(x=>x.id===pid),s=statsOf(pid,games);return JSON.stringify([p?.name,p?.number,p?.pos,p?.role,p?.ptype,getPlayerTeam(pid)?.name,s,earnedKeys(pid,games),streakOf(pid,games).cur,curSeasonId]);}
@@ -2390,14 +2403,14 @@ function loadSelfVals(g,me){
 }
 function openSelfModal(gid){
   const g=games.find(x=>x.id===gid);if(!g)return;
-  selfGameId=gid;selfBusy=false;selfDoneMsg='';selfMvp=mvpVotedPid(gid);selfMvpOpen=false;
+  selfGameId=gid;selfBusy=false;selfDoneMsg='';selfMvp=mvpVotedPid(gid);selfMvpOpen=false;selfMvpErr=false;
   const me=getMe();
   selfView=me&&selfCandidates(g).includes(me)?'form':'pick';
   loadSelfVals(g,me);
   renderSelf();
   document.getElementById('self-modal').classList.add('open');
 }
-function closeSelfModal(){document.getElementById('self-modal').classList.remove('open');selfGameId=null;}
+function closeSelfModal(){document.getElementById('self-modal').classList.remove('open','full');selfGameId=null;}
 function selfPick(pid){
   const g=games.find(x=>x.id===selfGameId);if(!g)return;
   setMe(pid);loadSelfVals(g,pid);selfView='form';renderSelf();renderTodo();
@@ -2415,6 +2428,7 @@ function selfProgressHtml(g){
 }
 function renderSelf(){
   const body=document.getElementById('self-body');if(!body||!selfGameId)return;
+  document.getElementById('self-modal').classList.remove('full');
   const g=games.find(x=>x.id===selfGameId);
   if(!g){body.innerHTML='<div class="empty">경기 정보를 불러오는 중…</div>';return;}
   document.getElementById('self-title').textContent=`내 기록 입력 — ${g.teamAName} vs ${g.teamBName}`;
@@ -2450,14 +2464,17 @@ function renderSelf(){
   // 2) 저장 완료
   if(selfView==='done'){
     body.innerHTML=`
-      ${(g.records||[]).some(r=>r.playerId===me)?`<div class="self-saved">${IC.done}<span class="msg">${esc(selfDoneMsg)}</span></div>${resultHtml(g,me)}<button class="btn btn-block btn-share" onclick="shareResultImage()">${IC.horn}이미지로 자랑하기</button>`:`<div class="self-done">${IC.done}<div class="who">${esc(pLabel(me))}</div><div class="msg">${esc(selfDoneMsg)}</div></div>`}
+      ${(g.records||[]).some(r=>r.playerId===me)?`<div class="self-saved">${IC.done}<span class="msg">${esc(selfDoneMsg)}</span></div><div class="rc-img" id="rc-img">${resultHtml(g,me)}</div><button class="btn btn-block btn-share" onclick="shareResultImage()">${IC.horn}이미지로 자랑하기</button>`:`<div class="self-done">${IC.done}<div class="who">${esc(pLabel(me))}</div><div class="msg">${esc(selfDoneMsg)}</div></div>`}
       ${selfProgressHtml(g)}
       <div class="modal-foot" style="flex-wrap:wrap">
         <button class="btn" onclick="selfEdit()">수정</button>
         <button class="btn btn-primary" onclick="closeSelfModal()">닫기</button>
       </div>`;
+    document.getElementById('self-modal').classList.add('full');
+    rcImgFill(g,me);
     return;
   }
+  document.getElementById('self-modal').classList.remove('full');
 
   // 3) 기록 입력
   const hasRec=(g.records||[]).some(r=>r.playerId===me);
@@ -2478,7 +2495,9 @@ function renderSelf(){
 // ── 내 기록 입력 화면에서 MVP도 같이 투표 ──
 let selfMvp='';
 function mvpVotedPid(gid){try{return localStorage.getItem(getMvpVoteKey(gid))||'';}catch(e){return'';}}
-let selfMvpOpen=false;
+let selfMvpOpen=false,selfMvpErr=false;
+// MVP로 뽑을 수 있는 사람(본인 제외)이 있는 경기인지
+function mvpCandidates(g,me){const ids=t=>(t?.players||[]).map(pm=>pm.pid||pm);const tA=teams.find(t=>t.id===g.teamAId),tB=teams.find(t=>t.id===g.teamBId);return[...new Set([...ids(tA),...ids(tB),...(g.lineup||[]),...(g.records||[]).map(r=>r.playerId)])].filter(pid=>pid!==me&&players.some(p=>p.id===pid));}
 function selfMvpHtml(g,me){
   const tA=teams.find(t=>t.id===g.teamAId),tB=teams.find(t=>t.id===g.teamBId);
   const ids=t=>(t?.players||[]).map(pm=>pm.pid||pm);
@@ -2489,9 +2508,9 @@ function selfMvpHtml(g,me){
   const rows=pids=>pids.filter(pid=>pid!==me).map(pid=>players.find(p=>p.id===pid)).filter(Boolean).sort((a,b)=>(parseInt(a.number)||999)-(parseInt(b.number)||999)).map(p=>`<button type="button" class="mvp-row ${cur===p.id?'on':''}" data-pid="${p.id}" onclick="selfPickMvp('${p.id}')" aria-pressed="${cur===p.id}"><span class="mvp-row-name">#${esc(p.number)} ${esc(p.name)}</span><span class="mvp-row-chk" aria-hidden="true"></span></button>`).join('');
   const grp=(label,color,pids)=>{const o=rows(pids);return o?`<div class="mvp-grp">${color?`<span class="team-dot" style="background:${esc(color)}"></span>`:''}${esc(label)}</div>${o}`:'';};
   const list=selfMvpOpen?`<div class="mvp-list" id="self-mvp">${grp(tA?.name||'팀 A',tA?.color,ids(tA))}${grp(tB?.name||'팀 B',tB?.color,ids(tB))}${grp('그 외 출전','',extra)}</div>`:'';
-  const hint=cur!==voted?(cur?'기록 저장을 누르면 투표돼요.':'기록 저장을 누르면 투표가 취소돼요.'):(cur?'투표 완료. 이름을 다시 누르면 취소할 수 있어요.':'안 골라도 기록은 저장돼요.');
+  const hint=selfMvpErr&&!cur?'<b class="mvp-err">MVP를 골라야 기록이 저장돼요. 한 명 골라주세요.</b>':(cur!==voted?(cur?'기록 저장을 누르면 투표돼요.':'MVP를 골라야 기록이 저장돼요.'):(cur?'투표 완료. 다른 이름을 누르면 바꿀 수 있어요.':'MVP를 골라야 기록이 저장돼요.'));
   return`<div class="self-mvp" id="self-mvp-box">
-    <button type="button" class="mvp-pick ${cur?'has':''}" id="mvp-pick" onclick="selfMvpToggle()" aria-expanded="${selfMvpOpen}"><span class="tag-mvp">MVP</span><span class="mvp-pick-name">${cur?esc(pLabel(cur)):'오늘의 MVP 선택'}</span><span class="mvp-pick-arrow" aria-hidden="true">${selfMvpOpen?'닫기':(cur?'변경':'선택')}</span></button>
+    <button type="button" class="mvp-pick ${cur?'has':''}${selfMvpErr&&!cur?' need':''}" id="mvp-pick" onclick="selfMvpToggle()" aria-expanded="${selfMvpOpen}"><span class="tag-mvp">MVP</span><span class="mvp-pick-name">${cur?esc(pLabel(cur)):'오늘의 MVP 선택'}</span><span class="mvp-pick-arrow" aria-hidden="true">${selfMvpOpen?'닫기':(cur?'변경':'선택')}</span></button>
     ${list}
     <div class="self-mvp-hint">${hint}</div></div>`;
 }
@@ -2501,7 +2520,7 @@ function selfMvpRefresh(){
 }
 function selfMvpToggle(){selfMvpOpen=!selfMvpOpen;selfMvpRefresh();}
 // 이름을 누르면 선택하고 목록을 접는다. 선택된 이름을 다시 누르면 취소.
-function selfPickMvp(pid){selfMvp=selfMvp===pid?'':pid;selfMvpOpen=false;selfMvpRefresh();}
+function selfPickMvp(pid){selfMvp=selfMvp===pid?'':pid;selfMvpOpen=false;if(selfMvp)selfMvpErr=false;selfMvpRefresh();}
 function selfEdit(){
   const g=games.find(x=>x.id===selfGameId);
   loadSelfVals(g,getMe());selfMvp=mvpVotedPid(selfGameId);selfMvpOpen=false;selfView='form';renderSelf();
@@ -2512,6 +2531,14 @@ async function selfSave(){
   const v={...selfVals};
   const prevMvp=mvpVotedPid(gid);
   const mvp=(selfMvp&&selfMvp!==me&&players.some(p=>p.id===selfMvp))?selfMvp:'';
+  // MVP를 골라야 저장된다 (뽑을 사람이 없는 경기는 예외)
+  const g0=games.find(x=>x.id===gid);
+  if(!mvp&&g0&&mvpCandidates(g0,me).length){
+    selfMvpErr=true;selfMvpOpen=true;selfMvpRefresh();
+    const box=document.getElementById('self-mvp-box');if(box&&box.scrollIntoView)box.scrollIntoView({block:'center',behavior:'smooth'});
+    return;
+  }
+  selfMvpErr=false;
   selfBusy=true;renderSelf();
   try{
     await txGame(gid,d=>{
