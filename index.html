@@ -343,6 +343,12 @@ tr:last-child td{border-bottom:none}
 .self-mvp select{width:100%;height:54px;font-size:19px;font-weight:700;border:1.5px solid var(--border);border-radius:6px;background:#fff;padding:0 10px}
 .self-mvp-hint{font-size:14px;color:#7A5A00;margin-top:6px}
 .self-mvp-done{font-size:18px;font-weight:700}
+.bulk-box{margin-top:14px;padding-top:12px;border-top:1px solid var(--border)}
+.bulk-box label{display:block;font-size:16px;font-weight:700;margin-bottom:6px}
+.bulk-row{display:flex;gap:8px}
+.bulk-row input{flex:1;min-width:0;height:50px;font-size:18px;border:1.5px solid var(--border);border-radius:6px;padding:0 12px}
+.bulk-row .btn{flex-shrink:0}
+.bulk-msg{font-size:15px;color:var(--muted);margin-top:6px;min-height:20px}
 .self-note{font-size:16px;padding:10px 12px;border-left:4px solid var(--amber);background:#fffbeb;color:#7A4A00;margin-bottom:12px}
 .self-note.ok{border-left-color:var(--green);background:#EAF6EE;color:#0E5C2F}
 .self-prog{font-size:17px;color:var(--muted);margin-top:14px;padding-top:12px;border-top:1px solid var(--border)}
@@ -644,6 +650,11 @@ tr:last-child td{border-bottom:none}
     <div id="lineup-meta" style="font-size:16px;color:var(--muted);margin-bottom:12px"></div>
     <div style="font-size:16px;color:var(--muted);margin-bottom:10px">경기에 출전한 선수를 선택하세요</div>
     <div id="lineup-pills" class="pill-wrap"></div>
+    <div class="bulk-box">
+      <label for="lineup-bulk">등번호로 한번에 체크</label>
+      <div class="bulk-row"><input id="lineup-bulk" inputmode="numeric" placeholder="예: 4 24 14 97" autocomplete="off"/><button class="btn" onclick="bulkLineup()">체크</button></div>
+      <div id="lineup-bulk-msg" class="bulk-msg"></div>
+    </div>
     <div class="modal-foot"><button class="btn btn-primary" onclick="closeLineupModal()">완료</button></div>
   </div>
 </div>
@@ -1322,6 +1333,7 @@ function openLineupModal(gid){
   const g=games.find(x=>x.id===gid);
   document.getElementById('lineup-title').textContent=`출전 선수 — ${g.teamAName} vs ${g.teamBName}`;
   document.getElementById('lineup-meta').textContent=`${fmtWhen(g)} · ${gScore(g)}`;
+  document.getElementById('lineup-bulk').value='';document.getElementById('lineup-bulk-msg').textContent=`현재 출전 ${(g.lineup||[]).length}명`;
   renderLineupPills();
   document.getElementById('lineup-modal').classList.add('open');
 }
@@ -1352,6 +1364,21 @@ function renderLineupPills(){
   const fa=freeAgents().sort((a,b)=>(parseInt(a.number)||999)-(parseInt(b.number)||999));
   if(fa.length){html+=`<div style="width:100%;font-size:15px;font-weight:700;color:var(--muted);margin:8px 0 4px">골리 · 팀 미배정</div>`;html+=fa.map(p=>`<button class="pill ${lineup.includes(p.id)?'on':''}" onclick="toggleLineup('${p.id}')">#${p.number} ${p.name}</button>`).join('');}
   document.getElementById('lineup-pills').innerHTML=html||'<span style="font-size:16px;color:var(--muted)">팀에 배정된 선수가 없습니다</span>';
+}
+// 등번호 여러 개를 한번에 출전 체크 (띄어쓰기·쉼표로 구분). 이미 체크된 선수는 그대로 둔다.
+async function bulkLineup(){
+  const g=games.find(x=>x.id===curGameId);if(!g)return;
+  const inp=document.getElementById('lineup-bulk'),msg=document.getElementById('lineup-bulk-msg');
+  const nums=[...new Set((inp.value.match(/\d+/g)||[]).map(n=>String(parseInt(n))))];
+  if(!nums.length){msg.textContent='등번호를 입력해주세요';return;}
+  const tA=teams.find(t=>t.id===g.teamAId),tB=teams.find(t=>t.id===g.teamBId);
+  const pool=[...new Set([...(tA?.players||[]),...(tB?.players||[])].map(pm=>pm.pid||pm).concat(freeAgents().map(p=>p.id)))].map(pid=>players.find(p=>p.id===pid)).filter(Boolean);
+  const add=[],miss=[];
+  nums.forEach(n=>{const m=pool.filter(p=>String(parseInt(p.number))===n);if(m.length===1)add.push(m[0].id);else miss.push(n+(m.length>1?'(중복)':''));});
+  const lineup=[...new Set([...(g.lineup||[]),...add])];
+  await window._updateDoc(window._doc(window._db,`seasons/${curSeasonId}/games`,curGameId),{lineup});
+  inp.value='';
+  msg.textContent=`${add.length}명 체크 · 현재 출전 ${lineup.length}명`+(miss.length?` · 못 찾은 번호: ${miss.join(', ')}`:'');
 }
 async function toggleLineup(pid){
   const g=games.find(x=>x.id===curGameId);if(!g)return;
