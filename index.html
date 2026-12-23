@@ -64,6 +64,14 @@ button,input,select{font-family:inherit;color:inherit}
 .logo-text{font-family:var(--num);font-weight:800;font-style:italic;font-size:38px;letter-spacing:1.5px;line-height:.95;color:#fff}
 .logo-sub{font-family:var(--num);font-weight:600;font-size:15px;letter-spacing:2.6px;text-transform:uppercase;color:var(--silver);margin-top:3px;white-space:nowrap}
 .conn-wrap{display:flex;align-items:center;gap:6px;flex-shrink:0}
+.admin-btn{display:inline-flex;align-items:center;gap:5px;margin-left:8px;height:38px;padding:0 10px;border-radius:6px;border:1.5px solid #5F6770;background:transparent;color:#C9CED3;font-size:14px;font-weight:700;cursor:pointer}
+.admin-btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+body.admin .admin-btn{background:var(--red);border-color:var(--red);color:#fff}
+body:not(.admin) .admin-only{display:none !important}
+body:not(.admin) .game-btns{grid-template-columns:1fr}
+body:not(.admin) .game-btns .btn{flex-direction:row;min-height:52px;gap:8px}
+@media(max-width:419px){#conn-label{display:none}#admin-lbl{display:none}.admin-btn{padding:0 9px;margin-left:6px}}
+.site-header .logo{min-width:0;overflow:hidden}.site-header .logo-sub{white-space:nowrap;overflow:hidden}
 .status-dot{width:10px;height:10px;border-radius:50%;background:#6b7280;transition:background .3s}
 .status-dot.on{background:#22c55e}
 #conn-label{font-size:14px;color:var(--silver)}
@@ -330,6 +338,7 @@ tr:last-child td{border-bottom:none}
 /* ── 본인 기록 입력 ── */
 .stp-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-bottom:12px}
 .stp{border:1.5px solid var(--border);border-radius:6px;padding:10px 6px 12px;text-align:center;min-width:0}
+.stp-wide{grid-column:1/-1}.stp-wide .stp{border-color:var(--ink);border-width:2px}.stp-wide .stp-row{justify-content:center;gap:28px}
 .stp-lbl{font-size:17px;font-weight:800;color:var(--text);margin-bottom:8px}
 .stp-row{display:flex;align-items:center;justify-content:space-between;gap:4px}
 .stp-btn{width:52px;height:52px;border-radius:6px;border:none;background:var(--ink);font-size:30px;font-weight:700;color:#fff;cursor:pointer;line-height:1;touch-action:manipulation;flex-shrink:0}
@@ -420,14 +429,16 @@ tr:last-child td{border-bottom:none}
     <svg class="logo-mark" role="img" aria-label="글라디우스 로고"><use href="#helmet"/></svg>
     <div style="min-width:0"><div class="logo-text">GLADIUS</div><div class="logo-sub">Ice Hockey Club · Since 2005</div></div>
   </div>
-  <div class="conn-wrap"><span class="status-dot" id="dot"></span><span id="conn-label">연결 중</span></div>
+  <div class="conn-wrap"><span class="status-dot" id="dot"></span><span id="conn-label">연결 중</span>
+    <button class="admin-btn" id="admin-btn" onclick="toggleAdmin()" aria-label="운영자 모드"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg><span id="admin-lbl">운영자</span></button>
+  </div>
 </header>
 
 <div class="season-bar">
   <label class="season-label" for="season-select">시즌</label>
   <select id="season-select" class="season-select" onchange="onSeasonChange()"><option value="">— 시즌 선택 —</option></select>
-  <button class="btn-new-season" onclick="openSeasonModal()">+ 새 시즌</button>
-  <button class="btn-new-season danger" id="btn-del-season" style="display:none" onclick="deleteSeason()">삭제</button>
+  <button class="btn-new-season admin-only" onclick="openSeasonModal()">+ 새 시즌</button>
+  <button class="btn-new-season danger admin-only" id="btn-del-season" style="display:none" onclick="deleteSeason()">삭제</button>
 </div>
 
 <nav class="nav-tabs" aria-label="메뉴">
@@ -463,7 +474,7 @@ tr:last-child td{border-bottom:none}
 
 <!-- ══ 선수 명단 ══ -->
 <section id="tab-players" class="section">
-  <div class="top-bar"><h2>선수 명단<span class="cnt" id="cnt-p">0</span></h2><button class="btn btn-sm" onclick="switchTab('register')">+ 선수 등록</button></div>
+  <div class="top-bar"><h2>선수 명단<span class="cnt" id="cnt-p">0</span></h2><button class="btn btn-sm admin-only" onclick="switchTab('register')">+ 선수 등록</button></div>
   <input id="search-p" class="search-input" oninput="renderPlayers()" placeholder="이름으로 찾기" aria-label="선수 이름 검색"/>
   <div class="p-list" id="player-list"></div>
 </section>
@@ -472,7 +483,7 @@ tr:last-child td{border-bottom:none}
 <section id="tab-teams" class="section">
   <div id="teams-no-season" class="empty" style="display:none">시즌을 먼저 선택하거나 만들어 주세요</div>
   <div id="teams-content" style="display:none">
-    <div class="top-bar"><h2>팀<span class="cnt" id="cnt-t">0</span></h2><button class="btn btn-sm" onclick="switchTab('teamreg')">+ 팀 등록</button></div>
+    <div class="top-bar"><h2>팀<span class="cnt" id="cnt-t">0</span></h2><button class="btn btn-sm admin-only" onclick="switchTab('teamreg')">+ 팀 등록</button></div>
     <div id="team-list"></div>
   </div>
 </section>
@@ -482,7 +493,7 @@ tr:last-child td{border-bottom:none}
   <div id="games-no-season" class="empty" style="display:none">시즌을 먼저 선택하거나 만들어 주세요</div>
   <div id="games-content" style="display:none">
     <div class="list-title">경기<span class="cnt" id="cnt-g">0</span></div>
-    <details class="card" id="game-form">
+    <details class="card admin-only" id="game-form">
       <summary>새 경기 등록</summary>
       <div class="form-row date-venue">
         <div class="fg"><label for="g-date">날짜</label><input id="g-date" type="date" onchange="onGameDateChange()"/></div>
@@ -517,6 +528,7 @@ tr:last-child td{border-bottom:none}
       <button class="sub-tab" onclick="switchSub('scorers')">득점 순위</button>
       <button class="sub-tab" onclick="switchSub('assists')">어시스트</button>
       <button class="sub-tab" onclick="switchSub('pim')">반칙</button>
+      <button class="sub-tab" onclick="switchSub('goalie')">골리</button>
     </div>
     <div class="card" style="padding:0">
       <div class="tbl-wrap" id="sub-standings" style="display:none"></div>
@@ -524,6 +536,7 @@ tr:last-child td{border-bottom:none}
       <div class="tbl-wrap" id="sub-assists" style="display:none"></div>
       <div class="tbl-wrap" id="sub-pim" style="display:none"></div>
       <div class="tbl-wrap" id="sub-attend" style="display:none"></div>
+      <div class="tbl-wrap" id="sub-goalie" style="display:none"></div>
       <div class="tbl-wrap" id="sub-log"></div>
     </div>
   </div>
@@ -690,6 +703,10 @@ tr:last-child td{border-bottom:none}
         <label>반칙</label>
         <input id="rec-pim" type="number" min="0" value="0" inputmode="numeric" style="text-align:center;font-size:28px;font-weight:700;height:52px;width:100%"/>
       </div>
+      <div class="fg" id="rec-ga-wrap" style="grid-column:1/-1;display:none">
+        <label>실점 (골리)</label>
+        <input id="rec-ga" type="number" min="0" value="0" inputmode="numeric" style="text-align:center;font-size:28px;font-weight:700;height:52px;width:100%"/>
+      </div>
     </div>
     <div class="modal-foot"><button class="btn" onclick="closeRecModal()">닫기</button><button class="btn btn-primary" onclick="saveRecord()">기록 저장</button></div>
     <div style="margin-top:1rem;padding-top:1rem;border-top:1px solid var(--border)">
@@ -833,9 +850,9 @@ function updateGates(){
     if(c)c.style.display=has?'':'none';
   });
 }
-function openSeasonModal(){document.getElementById('season-name-input').value='';document.getElementById('season-modal').classList.add('open');setTimeout(()=>document.getElementById('season-name-input').focus(),100);}
+function openSeasonModal(){if(!isAdmin())return;document.getElementById('season-name-input').value='';document.getElementById('season-modal').classList.add('open');setTimeout(()=>document.getElementById('season-name-input').focus(),100);}
 function closeSeasonModal(){document.getElementById('season-modal').classList.remove('open');}
-async function createSeason(){
+async function createSeason(){if(!isAdmin())return;
   const name=document.getElementById('season-name-input').value.trim();
   if(!name){alert('시즌 이름을 입력해주세요');return;}
   const ref=await window._addDoc(window._col(window._db,'seasons'),{name,createdAt:Date.now()});
@@ -845,13 +862,13 @@ async function createSeason(){
 async function deleteSeason(){
   if(!curSeasonId)return;
   const s=seasons.find(x=>x.id===curSeasonId);
-  if(!checkPwd()){alert('암호가 틀렸습니다');return;}
+  if(!confirmDelete())return;
   await window._deleteDoc(window._doc(window._db,'seasons',curSeasonId));
   curSeasonId=null;
 }
 
 // ── Players ──
-async function addPlayer(){
+async function addPlayer(){if(!isAdmin())return;
   const name=document.getElementById('p-name').value.trim();
   if(!name){alert('이름을 입력해주세요');return;}
   await window._addDoc(window._col(window._db,'players'),{
@@ -865,16 +882,34 @@ async function addPlayer(){
 }
 
 // ── 삭제 암호 확인 ──
-function checkPwd(){
-  const pw=prompt('삭제 암호 4자리를 입력하세요:');
-  return pw==='2005';
+// ── 운영자 모드 ──
+// 암호를 한 번 넣은 기기에서만 등록·수정·삭제 메뉴가 보인다. (화면에서 숨기는 수준의 보호)
+function isAdmin(){try{return localStorage.getItem('gladius_admin')==='1';}catch(e){return false;}}
+function applyAdmin(){
+  const on=isAdmin();
+  document.body.classList.toggle('admin',on);
+  const l=document.getElementById('admin-lbl');if(l)l.textContent=on?'운영자 ON':'운영자';
 }
+function toggleAdmin(){
+  if(isAdmin()){
+    if(!confirm('운영자 모드를 끌까요?'))return;
+    try{localStorage.removeItem('gladius_admin');}catch(e){}
+  }else{
+    const pw=prompt('운영자 암호 4자리를 입력하세요:');
+    if(pw===null)return;
+    if(pw!=='2005'){alert('암호가 틀렸습니다');return;}
+    try{localStorage.setItem('gladius_admin','1');}catch(e){alert('이 브라우저에서는 운영자 모드를 저장할 수 없어요');return;}
+  }
+  applyAdmin();
+  if(!isAdmin()&&['register','teamreg'].some(n=>document.getElementById('tab-'+n)?.classList.contains('active')))switchTab('home');
+}
+function confirmDelete(){return isAdmin()&&confirm('정말 삭제할까요? 되돌릴 수 없어요.');}
 
 async function removePlayer(id){
-  if(!checkPwd()){alert('암호가 틀렸습니다');return;}
+  if(!confirmDelete())return;
   await window._deleteDoc(window._doc(window._db,'players',id));
 }
-function openEditPlayerModal(id){
+function openEditPlayerModal(id){if(!isAdmin())return;
   editPlayerId=id;
   const p=players.find(x=>x.id===id);if(!p)return;
   document.getElementById('ep-name').value=p.name;
@@ -885,7 +920,7 @@ function openEditPlayerModal(id){
   document.getElementById('edit-player-modal').classList.add('open');
 }
 function closeEditPlayerModal(){document.getElementById('edit-player-modal').classList.remove('open');editPlayerId=null;}
-async function saveEditPlayer(){
+async function saveEditPlayer(){if(!isAdmin())return;
   const name=document.getElementById('ep-name').value.trim();
   if(!name){alert('이름을 입력해주세요');return;}
   await window._updateDoc(window._doc(window._db,'players',editPlayerId),{
@@ -897,14 +932,15 @@ async function saveEditPlayer(){
   closeEditPlayerModal();
 }
 function getPlayerStats(pid){
-  let gp=0,g=0,pkg=0,a=0,pim=0;
+  let gp=0,g=0,pkg=0,a=0,pim=0,ga=0,gaGames=0,so=0;
   games.forEach(gm=>{
     const lineup=gm.lineup||[];
     const rec=(gm.records||[]).find(r=>r.playerId===pid);
-    if(lineup.includes(pid)||(rec&&(rec.goals||rec.pkgoals||rec.assists||rec.pim)))gp++;
-    if(rec){g+=rec.goals;pkg+=(rec.pkgoals||0);a+=rec.assists;pim+=rec.pim;}
+    if(lineup.includes(pid)||(rec&&(rec.goals||rec.pkgoals||rec.assists||rec.pim||rec.ga!=null)))gp++;
+    if(rec){g+=rec.goals;pkg+=(rec.pkgoals||0);a+=rec.assists;pim+=rec.pim;
+      if(rec.ga!=null){ga+=rec.ga;gaGames++;if(rec.ga===0)so++;}}
   });
-  return{gp,g,pkg,a,pim,total:g+pkg};
+  return{gp,g,pkg,a,pim,total:g+pkg,ga,gaGames,so};
 }
 function getPlayerTeam(pid){return teams.find(t=>(t.players||[]).some(pm=>pm.pid===pid||pm===pid))||null;}
 function getPlayerFormPos(pid){
@@ -956,7 +992,7 @@ function renderPlayers(){
         </div>`).join('')}`;
       detail=`<div class="p-detail">
         <div class="p-meta"><span>${t?`<span class="team-dot" style="background:${t.color}"></span>${t.name}`:'팀 미배정'}</span><span>${POS[p.pos]||p.pos}</span><span>${non?'비선출':'선출'}</span>${role!=='Player'?`<span>${role}</span>`:''}</div>
-        ${statsBlock}${gameLogHtml}<div class="p-actions"><button class="btn" onclick="openEditPlayerModal('${p.id}')">정보 수정</button><button class="btn btn-danger" onclick="removePlayer('${p.id}')">선수 삭제</button></div></div>`;
+        ${statsBlock}${gameLogHtml}<div class="p-actions"><button class="btn admin-only" onclick="openEditPlayerModal('${p.id}')">정보 수정</button><button class="btn btn-danger admin-only" onclick="removePlayer('${p.id}')">선수 삭제</button></div></div>`;
     }
     return`<div class="p-row ${isExp?'open':''}">
       <button class="p-main" onclick="togglePlayerExpand('${p.id}')" aria-expanded="${isExp}">
@@ -981,14 +1017,14 @@ function renderRegList(){
     const non=p.ptype==='비선출';
     return`<div class="p-row flat">
       <div class="p-main"><span class="p-num">${p.number}</span><span class="p-info"><span class="p-name"><span class="nm">${p.name}</span>${rolePatch(p.role||'Player')}</span><span class="p-tags"><span class="badge b-${p.pos}">${POS[p.pos]||p.pos}</span><span class="badge ${non?'b-non':'b-sel'}">${non?'비선출':'선출'}</span></span></span></div>
-      <div class="p-acts"><button class="btn btn-sm" onclick="openEditPlayerModal('${p.id}')">수정</button><button class="btn btn-sm btn-danger" onclick="removePlayer('${p.id}')">삭제</button></div>
+      <div class="p-acts"><button class="btn btn-sm admin-only" onclick="openEditPlayerModal('${p.id}')">수정</button><button class="btn btn-sm btn-danger admin-only" onclick="removePlayer('${p.id}')">삭제</button></div>
     </div>`;
   }).join('');
 }
 
 // ── Teams ──
 function selectColor(el){document.querySelectorAll('.color-opt').forEach(e=>e.classList.remove('selected'));el.classList.add('selected');selColor=el.dataset.color;}
-async function addTeam(){
+async function addTeam(){if(!isAdmin())return;
   if(!curSeasonId){alert('시즌을 먼저 선택해주세요');return;}
   const name=document.getElementById('t-name').value.trim();
   if(!name){alert('팀 이름을 입력해주세요');return;}
@@ -996,7 +1032,7 @@ async function addTeam(){
   document.getElementById('t-name').value='';
 }
 async function removeTeam(id){
-  if(!checkPwd()){alert('암호가 틀렸습니다');return;}
+  if(!confirmDelete())return;
   await window._deleteDoc(window._doc(window._db,`seasons/${curSeasonId}/teams`,id));
 }
 function renderTeams(){
@@ -1012,7 +1048,7 @@ function renderTeams(){
     return`<div class="team-card">
       <div class="tm-head">
         <div class="tm-title"><span class="team-dot" style="background:${t.color};width:18px;height:18px"></span><span>${t.name}</span><span class="tm-count">${pms.length}명</span></div>
-        <div class="tm-btns"><button class="btn btn-sm" onclick="openAssignModal('${t.id}')">선수 배정</button><button class="btn btn-sm btn-danger" onclick="removeTeam('${t.id}')">삭제</button></div>
+        <div class="tm-btns"><button class="btn btn-sm admin-only" onclick="openAssignModal('${t.id}')">선수 배정</button><button class="btn btn-sm btn-danger admin-only" onclick="removeTeam('${t.id}')">삭제</button></div>
       </div>
       <div class="team-layout">
         <div class="team-layout-rink">${renderFormation(t,pms)}</div>
@@ -1033,7 +1069,7 @@ function renderTeams(){
                 html+=`<div class="tm-pos">${FPOS_LABEL[p.fpos]||'포지션 미지정'}</div>`;
                 lastPos=p.fpos;
               }
-              html+=`<div class="tm-row"><span class="tm-num">${p.number}</span><span class="tm-name">${p.name}</span><button class="tm-x" onclick="removeFromTeam('${t.id}','${p.id}')" aria-label="${p.name} 팀에서 빼기">×</button></div>`;
+              html+=`<div class="tm-row"><span class="tm-num">${p.number}</span><span class="tm-name">${p.name}</span><button class="tm-x admin-only" onclick="removeFromTeam('${t.id}','${p.id}')" aria-label="${p.name} 팀에서 빼기">×</button></div>`;
             });
             return html;
           })()}
@@ -1145,7 +1181,7 @@ function renderFormation(team,pms){
   </div>`;
 }
 
-function openAssignModal(teamId){
+function openAssignModal(teamId){if(!isAdmin())return;
   assignTeamId=teamId;assignSelPid=null;
   const t=teams.find(x=>x.id===teamId);
   document.getElementById('assign-title').textContent=`선수 배정 — ${t?.name}`;
@@ -1187,7 +1223,7 @@ function setAssignPos(fpos){
   document.querySelectorAll('#assign-pos-section .pill').forEach(btn=>{btn.classList.toggle('on',btn.textContent===fpos||btn.textContent==='GK'&&fpos==='G');});
   renderAssignPills();
 }
-async function saveAssign(){
+async function saveAssign(){if(!isAdmin())return;
   const t=teams.find(x=>x.id===assignTeamId);if(!t)return;
   await window._updateDoc(window._doc(window._db,`seasons/${curSeasonId}/teams`,assignTeamId),{players:t.players||[]});
   closeAssignModal();
@@ -1207,7 +1243,7 @@ function populateTeamSelects(){
 }
 
 // ── Games ──
-async function addGame(){
+async function addGame(){if(!isAdmin())return;
   if(!curSeasonId){alert('시즌을 먼저 선택해주세요');return;}
   const date=document.getElementById('g-date').value;
   const teamAId=document.getElementById('g-teamA').value;
@@ -1257,7 +1293,7 @@ function updateSchedNote(){
   document.getElementById('g-scoreA').disabled=!!future;document.getElementById('g-scoreB').disabled=!!future;
 }
 let scoreGameId=null;
-function openScoreModal(gid){
+function openScoreModal(gid){if(!isAdmin())return;
   const g=games.find(x=>x.id===gid);if(!g)return;
   scoreGameId=gid;
   document.getElementById('score-title').textContent=g.sched?'점수 입력':'점수 수정';
@@ -1267,14 +1303,14 @@ function openScoreModal(gid){
   document.getElementById('score-modal').classList.add('open');
 }
 function closeScoreModal(){document.getElementById('score-modal').classList.remove('open');scoreGameId=null;}
-async function saveScore(){
+async function saveScore(){if(!isAdmin())return;
   if(!scoreGameId)return;
   const a=Math.max(0,parseInt(document.getElementById('sc-a').value)||0),b=Math.max(0,parseInt(document.getElementById('sc-b').value)||0);
   const gid=scoreGameId;closeScoreModal();
   await window._updateDoc(gameRef(gid),{scoreA:a,scoreB:b,sched:false});
 }
 async function removeGame(id){
-  if(!checkPwd()){alert('암호가 틀렸습니다');return;}
+  if(!confirmDelete())return;
   await window._deleteDoc(window._doc(window._db,`seasons/${curSeasonId}/games`,id));
 }
 
@@ -1290,15 +1326,19 @@ function renderGameList(){
   if(!games.length){el.innerHTML='<div class="empty">등록된 경기가 없습니다</div>';return;}
   const upcoming=games.filter(g=>g.sched&&!gStarted(g)).reverse();
   const shown=games.filter(g=>!g.sched||gStarted(g));
-  const upHtml=upcoming.length?`<details class="up-wrap"${shown.length?'':' open'}><summary>예정 경기 ${upcoming.length}경기 · 다음 ${esc(fmtWhen(upcoming[0]).slice(5))}</summary>${upcoming.map(g=>`<div class="up-row"><span class="up-when">${esc(fmtWhen(g).slice(5))}</span><span class="up-match">${esc(g.teamAName)} vs ${esc(g.teamBName)}</span><button class="up-del" onclick="removeGame('${g.id}')">삭제</button></div>`).join('')}</details>`:'';
+  const upHtml=upcoming.length?`<details class="up-wrap"${shown.length?'':' open'}><summary>예정 경기 ${upcoming.length}경기 · 다음 ${esc(fmtWhen(upcoming[0]).slice(5))}</summary>${upcoming.map(g=>`<div class="up-row"><span class="up-when">${esc(fmtWhen(g).slice(5))}</span><span class="up-match">${esc(g.teamAName)} vs ${esc(g.teamBName)}</span><button class="up-del admin-only" onclick="removeGame('${g.id}')">삭제</button></div>`).join('')}</details>`:'';
   el.innerHTML=upHtml+shown.map(g=>{
     const w=g.scoreA>g.scoreB?'A':g.scoreA<g.scoreB?'B':'TIE';
     const tA=teams.find(t=>t.id===g.teamAId),tB=teams.find(t=>t.id===g.teamBId);
     const pidsA=(tA?.players||[]).map(pm=>pm.pid||pm);
     const pidsB=(tB?.players||[]).map(pm=>pm.pid||pm);
-    const hasStat=r=>r.goals||r.pkgoals||r.assists||r.pim; // 0골 0어시(출전만)는 카드에 표시하지 않음
+    const hasStat=r=>r.goals||r.pkgoals||r.assists||r.pim||r.ga!=null; // 0골 0어시(출전만)는 카드에 표시하지 않음
     const recsA=(g.records||[]).filter(r=>pidsA.includes(r.playerId)&&hasStat(r));
     const recsB=(g.records||[]).filter(r=>pidsB.includes(r.playerId)&&hasStat(r));
+    const chip=r=>{const p=players.find(x=>x.id===r.playerId);if(!p)return'';const gs=r.pkgoals?`${r.goals}G+${r.pkgoals}PK`:`${r.goals}G`;const pts=(r.goals||r.pkgoals||r.assists)?` ${gs} ${r.assists}A`:'';return`<span class="rec-chip"><b>#${p.number} ${p.name}</b>${r.ga!=null?` 실점 ${r.ga}`:''}${r.ga!=null?pts:` ${gs} ${r.assists}A`}${r.pim?` 반칙${r.pim}`:''}</span>`;};
+    const inAB=[...pidsA,...pidsB];
+    const recsG=(g.records||[]).filter(r=>!inAB.includes(r.playerId)&&hasStat(r));
+    const goalieBlock=recsG.length?`<div class="rec-team"><div class="rec-team-name">골리</div><div class="rec-chips">${recsG.map(chip).join('')}</div></div>`:'';
     const teamBlock=(color,name,recs)=>recs.length?`<div class="rec-team"><div class="rec-team-name"><span class="team-dot" style="background:${color}"></span>${name}</div><div class="rec-chips">${recs.map(r=>{const p=players.find(x=>x.id===r.playerId);const gs=r.pkgoals?`${r.goals}G+${r.pkgoals}PK`:`${r.goals}G`;return p?`<span class="rec-chip"><b>#${p.number} ${p.name}</b> ${gs} ${r.assists}A${r.pim?` 반칙${r.pim}`:''}</span>`:''}).filter(Boolean).join('')}</div></div>`:'';
     const votes=g.mvpVotes||{};
     const totalVotes=Object.values(votes).length;
@@ -1318,23 +1358,23 @@ function renderGameList(){
       </div>
       <div class="game-body">
         <button class="btn btn-me btn-block" onclick="openSelfModal('${g.id}')">내 기록 입력</button>
-        ${g.sched?`<button class="btn btn-primary btn-block" style="margin-top:8px" onclick="openScoreModal('${g.id}')">경기 점수 입력</button>`:''}
+        ${g.sched?`<button class="btn btn-primary btn-block admin-only" style="margin-top:8px" onclick="openScoreModal('${g.id}')">경기 점수 입력</button>`:''}
         <div class="game-btns">
-          <button class="btn" onclick="openLineupModal('${g.id}')">${IC.check}출전 체크</button>
-          <button class="btn" onclick="openRecModal('${g.id}')">${IC.edit}기록 관리</button>
+          <button class="btn admin-only" onclick="openLineupModal('${g.id}')">${IC.check}출전 체크</button>
+          <button class="btn admin-only" onclick="openRecModal('${g.id}')">${IC.edit}기록 관리</button>
           <button class="btn" onclick="openMvpModal('${g.id}')">${IC.trophy}MVP 투표</button>
-          <button class="btn" onclick="requestRecords('${g.id}')">${IC.horn}기록 요청</button>
+          <button class="btn admin-only" onclick="requestRecords('${g.id}')">${IC.horn}기록 요청</button>
         </div>
         ${selfStatusHtml(g)}
-        <div class="game-records">${(teamBlock(g.teamAColor,g.teamAName,recsA)+teamBlock(g.teamBColor,g.teamBName,recsB))||'개인 기록 없음'}</div>
-        <div class="game-links"><button class="link-del" onclick="openScoreModal('${g.id}')">${g.sched?'점수 입력':'점수 수정'}</button><button class="link-del" onclick="removeGame('${g.id}')">경기 삭제</button></div>
+        <div class="game-records">${(teamBlock(g.teamAColor,g.teamAName,recsA)+teamBlock(g.teamBColor,g.teamBName,recsB)+goalieBlock)||'개인 기록 없음'}</div>
+        <div class="game-links"><button class="link-del admin-only" onclick="openScoreModal('${g.id}')">${g.sched?'점수 입력':'점수 수정'}</button><button class="link-del admin-only" onclick="removeGame('${g.id}')">경기 삭제</button></div>
       </div>
     </div>`;
   }).join('');
 }
 
 // ── Lineup Modal ──
-function openLineupModal(gid){
+function openLineupModal(gid){if(!isAdmin())return;
   curGameId=gid;
   const g=games.find(x=>x.id===gid);
   document.getElementById('lineup-title').textContent=`출전 선수 — ${g.teamAName} vs ${g.teamBName}`;
@@ -1346,7 +1386,7 @@ function openLineupModal(gid){
 function closeLineupModal(){document.getElementById('lineup-modal').classList.remove('open');}
 
 // ── Record Modal ──
-function openRecModal(gid){
+function openRecModal(gid){if(!isAdmin())return;
   curGameId=gid;selPlayerId=null;
   const g=games.find(x=>x.id===gid);
   document.getElementById('rec-title').textContent=`기록 입력 — ${g.teamAName} vs ${g.teamBName}`;
@@ -1354,6 +1394,7 @@ function openRecModal(gid){
   document.getElementById('rec-sel').textContent='';
   document.getElementById('rec-g').value=0;document.getElementById('rec-pkg').value=0;
   document.getElementById('rec-a').value=0;document.getElementById('rec-pim').value=0;
+  document.getElementById('rec-ga-wrap').style.display='none';document.getElementById('rec-ga').value=0;
   renderRecPills();renderRecList();
   document.getElementById('record-modal').classList.add('open');
 }
@@ -1372,7 +1413,7 @@ function renderLineupPills(){
   document.getElementById('lineup-pills').innerHTML=html||'<span style="font-size:16px;color:var(--muted)">팀에 배정된 선수가 없습니다</span>';
 }
 // 등번호 여러 개를 한번에 출전 체크 (띄어쓰기·쉼표로 구분). 이미 체크된 선수는 그대로 둔다.
-async function bulkLineup(){
+async function bulkLineup(){if(!isAdmin())return;
   const g=games.find(x=>x.id===curGameId);if(!g)return;
   const inp=document.getElementById('lineup-bulk'),msg=document.getElementById('lineup-bulk-msg');
   const nums=[...new Set((inp.value.match(/\d+/g)||[]).map(n=>String(parseInt(n))))];
@@ -1386,7 +1427,7 @@ async function bulkLineup(){
   inp.value='';
   msg.textContent=`${add.length}명 체크 · 현재 출전 ${lineup.length}명`+(miss.length?` · 못 찾은 번호: ${miss.join(', ')}`:'');
 }
-async function toggleLineup(pid){
+async function toggleLineup(pid){if(!isAdmin())return;
   const g=games.find(x=>x.id===curGameId);if(!g)return;
   const lineup=[...(g.lineup||[])];
   const idx=lineup.indexOf(pid);
@@ -1401,6 +1442,8 @@ function renderRecPills(){
   let html='';
   if(pA.length){html+=`<div style="width:100%;font-size:15px;font-weight:700;color:var(--muted);margin:4px 0;display:flex;align-items:center;gap:5px"><span class="team-dot" style="background:${tA?.color}"></span>${tA?.name}</div>`;html+=pA.map(pid=>{const p=players.find(x=>x.id===pid);return p?`<button class="pill ${selPlayerId===p.id?'on':''}" onclick="selRecPlayer('${p.id}')">#${p.number} ${p.name}</button>`:''}).join('');}
   if(pB.length){html+=`<div style="width:100%;font-size:15px;font-weight:700;color:var(--muted);margin:8px 0 4px;display:flex;align-items:center;gap:5px"><span class="team-dot" style="background:${tB?.color}"></span>${tB?.name}</div>`;html+=pB.map(pid=>{const p=players.find(x=>x.id===pid);return p?`<button class="pill ${selPlayerId===p.id?'on':''}" onclick="selRecPlayer('${p.id}')">#${p.number} ${p.name}</button>`:''}).join('');}
+  const fa=freeAgents().sort((x,y)=>(parseInt(x.number)||999)-(parseInt(y.number)||999));
+  if(fa.length){html+=`<div style="width:100%;font-size:15px;font-weight:700;color:var(--muted);margin:8px 0 4px">골리 · 팀 미배정</div>`;html+=fa.map(p=>`<button class="pill ${selPlayerId===p.id?'on':''}" onclick="selRecPlayer('${p.id}')">#${p.number} ${p.name}</button>`).join('');}
   document.getElementById('rec-pills').innerHTML=html||'<span style="font-size:16px;color:var(--muted)">배정된 선수 없음</span>';
 }
 function selRecPlayer(pid){
@@ -1413,9 +1456,11 @@ function selRecPlayer(pid){
   document.getElementById('rec-pkg').value=ex?ex.pkgoals:0;
   document.getElementById('rec-a').value=ex?ex.assists:0;
   document.getElementById('rec-pim').value=ex?ex.pim:0;
+  document.getElementById('rec-ga-wrap').style.display=p?.pos==='G'?'':'none';
+  document.getElementById('rec-ga').value=ex?(ex.ga||0):0;
   renderRecPills();
 }
-async function saveRecord(){
+async function saveRecord(){if(!isAdmin())return;
   if(!selPlayerId){alert('선수를 선택해주세요');return;}
   const g=games.find(x=>x.id===curGameId);
   const goals=parseInt(document.getElementById('rec-g').value)||0;
@@ -1424,12 +1469,13 @@ async function saveRecord(){
   const pim=parseInt(document.getElementById('rec-pim').value)||0;
   const recs=[...(g?.records||[])];
   const idx=recs.findIndex(r=>r.playerId===selPlayerId);
-  if(idx>=0)recs[idx]={playerId:selPlayerId,goals,pkgoals,assists,pim};
-  else recs.push({playerId:selPlayerId,goals,pkgoals,assists,pim});
+  const rec={playerId:selPlayerId,goals,pkgoals,assists,pim};
+  if(isGoalie(selPlayerId))rec.ga=Math.max(0,parseInt(document.getElementById('rec-ga').value)||0);
+  if(idx>=0)recs[idx]=rec;else recs.push(rec);
   await window._updateDoc(window._doc(window._db,`seasons/${curSeasonId}/games`,curGameId),{records:recs});
 }
 async function deleteRecord(pid){
-  if(!checkPwd()){alert('암호가 틀렸습니다');return;}
+  if(!confirmDelete())return;
   const g=games.find(x=>x.id===curGameId);
   await window._updateDoc(window._doc(window._db,`seasons/${curSeasonId}/games`,curGameId),{records:(g?.records||[]).filter(r=>r.playerId!==pid)});
   if(selPlayerId===pid)selPlayerId=null;
@@ -1507,7 +1553,7 @@ function txGame(gid,fn){
 
 // ── 기록 요청 보내기 (단톡방 공유) ──
 function selfLink(gid){return`${location.origin}${location.pathname}?s=${encodeURIComponent(curSeasonId)}&g=${encodeURIComponent(gid)}`;}
-function requestRecords(gid){
+function requestRecords(gid){if(!isAdmin())return;
   const g=games.find(x=>x.id===gid);if(!g)return;
   const st=gamePending(g);
   const url=selfLink(gid);
@@ -1539,7 +1585,7 @@ function afterData(){renderTodo();if(selfGameId)renderSelf();autoPrompt();}
 // ── 내 기록 입력 모달 ──
 function loadSelfVals(g,me){
   const r=(g?.records||[]).find(x=>x.playerId===me);
-  selfVals={g:r?(r.goals||0):0,pkg:r?(r.pkgoals||0):0,a:r?(r.assists||0):0,pim:r?(r.pim||0):0};
+  selfVals={g:r?(r.goals||0):0,pkg:r?(r.pkgoals||0):0,a:r?(r.assists||0):0,pim:r?(r.pim||0):0,ga:r?(r.ga||0):0};
 }
 function openSelfModal(gid){
   const g=games.find(x=>x.id===gid);if(!g)return;
@@ -1556,6 +1602,7 @@ function selfPick(pid){
   setMe(pid);loadSelfVals(g,pid);selfView='form';renderSelf();renderTodo();
 }
 function selfChangeMe(){selfView='pick';renderSelf();}
+function isGoalie(pid){return players.find(p=>p.id===pid)?.pos==='G';}
 function selfStep(k,d){
   selfVals[k]=Math.max(0,Math.min(99,(selfVals[k]||0)+d));
   const el=document.getElementById('sv-'+k);if(el)el.textContent=selfVals[k];
@@ -1619,7 +1666,7 @@ function renderSelf(){
   body.innerHTML=`
     <div class="self-me"><b>${esc(pLabel(me))}</b><button class="self-link" onclick="selfChangeMe()">내가 아니에요</button></div>
     ${isAbsent?'<div class="self-note">불참으로 표시되어 있어요. 기록을 저장하면 출전으로 바뀝니다.</div>':hasRec?'<div class="self-note ok">이미 입력된 기록이 있어요. 숫자를 고치고 다시 저장하면 수정됩니다.</div>':''}
-    <div class="stp-grid">${stp('g','일반 골')}${stp('pkg','PK 골')}${stp('a','어시스트')}${stp('pim','반칙')}</div>
+    <div class="stp-grid">${isGoalie(me)?`<div class="stp-wide">${stp('ga','실점')}</div>`:''}${stp('g','일반 골')}${stp('pkg','PK 골')}${stp('a','어시스트')}${stp('pim','반칙')}</div>
     <div style="font-size:15px;color:var(--muted);margin-bottom:4px">골·어시스트가 없어도 0으로 저장하면 출전으로 기록돼요</div>
     ${selfMvpHtml(g,me)}
     <div class="modal-foot" style="justify-content:space-between">
@@ -1659,6 +1706,7 @@ async function selfSave(){
     await txGame(gid,d=>{
       const recs=[...(d.records||[])];
       const rec={playerId:me,goals:v.g,pkgoals:v.pkg,assists:v.a,pim:v.pim};
+      if(isGoalie(me))rec.ga=v.ga||0;
       const i=recs.findIndex(r=>r.playerId===me);
       if(i>=0)recs[i]=rec;else recs.push(rec);
       const lineup=[...(d.lineup||[])],selfIn=[...(d.selfIn||[])];
@@ -1668,7 +1716,7 @@ async function selfSave(){
       return out;
     });
     if(mvp){try{localStorage.setItem(getMvpVoteKey(gid),mvp);}catch(e){}selfMvp='';}
-    selfDoneMsg=`${v.pkg?`${v.g}골 + PK ${v.pkg}골`:`${v.g}골`} · ${v.a}어시스트${v.pim?` · 반칙 ${v.pim}`:''} 저장됐어요${mvp?` · MVP ${pLabel(mvp)}`:''}`;
+    selfDoneMsg=`${isGoalie(me)?`실점 ${v.ga||0} · `:''}${v.pkg?`${v.g}골 + PK ${v.pkg}골`:`${v.g}골`} · ${v.a}어시스트${v.pim?` · 반칙 ${v.pim}`:''} 저장됐어요${mvp?` · MVP ${pLabel(mvp)}`:''}`;
     selfView='done';
   }catch(e){
     alert('저장에 실패했어요. 인터넷 연결을 확인하고 다시 시도해주세요.');
@@ -1966,6 +2014,15 @@ function renderStats(){
   document.getElementById('sub-scorers').innerHTML=pkgTbl(allStats);
   document.getElementById('sub-assists').innerHTML=rankTbl(allStats,'a','어시스트');
   document.getElementById('sub-pim').innerHTML=rankTbl(allStats,'pim','반칙');
+  // 골리: 본인이 입력한 실점 기준. 경기당 실점이 낮은 순.
+  const gk=allStats.filter(p=>p.gaGames>0).sort((a,b)=>a.ga/a.gaGames-b.ga/b.gaGames||b.gaGames-a.gaGames);
+  document.getElementById('sub-goalie').innerHTML=!gk.length?'<div class="empty">골리 실점 기록 없음<br><span style="font-size:15px">골리가 내 기록 입력에서 실점을 넣으면 여기에 나와요</span></div>':`<table class="stats-table" style="table-layout:fixed;width:100%"><colgroup><col style="width:36%"><col style="width:14%"><col style="width:14%"><col style="width:18%"><col style="width:18%"></colgroup>
+    <thead><tr><th>골리</th><th style="text-align:right">경기</th><th style="text-align:right">실점</th><th style="text-align:right">평균</th><th style="text-align:right">무실점</th></tr></thead>
+    <tbody>${gk.map(p=>`<tr>
+      <td style="overflow:hidden;text-overflow:ellipsis">#${p.number} ${p.name}</td>
+      <td style="text-align:right">${p.gaGames}</td><td style="text-align:right">${p.ga}</td>
+      <td style="text-align:right;font-weight:700">${(p.ga/p.gaGames).toFixed(1)}</td><td style="text-align:right">${p.so}</td>
+    </tr>`).join('')}</tbody></table>`;
   // 출석 순위: 출전 체크되었거나 기록이 있는 경기 수. 같은 횟수는 같은 순위.
   const attTotal=games.filter(g=>!g.sched||(g.lineup||[]).length).length;
   const att=[...allStats].filter(p=>p.gp>0).sort((a,b)=>b.gp-a.gp||(parseInt(a.number)||999)-(parseInt(b.number)||999));
@@ -1986,7 +2043,7 @@ function renderStats(){
 
 // ── Tab switching ──
 const TAB_PARENT={register:'players',teamreg:'teams'};
-function switchTab(name){
+function switchTab(name){if((name==='register'||name==='teamreg')&&!isAdmin())return;
   const nav=TAB_PARENT[name]||name;
   document.querySelectorAll('.nav-tab').forEach(t=>{
     const on=t.dataset.tab===nav;
@@ -2001,17 +2058,17 @@ function switchTab(name){
     renderStats();
     const activeSub=document.querySelector('.sub-tab.on');
     if(activeSub){
-      const map={'팀 순위':'standings','득점 순위':'scorers','어시스트':'assists','반칙':'pim','경기 기록':'log','출석 순위':'attend'};
+      const map={'팀 순위':'standings','득점 순위':'scorers','어시스트':'assists','반칙':'pim','경기 기록':'log','출석 순위':'attend','골리':'goalie'};
       const key=map[activeSub.textContent.trim()]||'log';
-      ['standings','scorers','assists','pim','log','attend'].forEach(n=>{document.getElementById('sub-'+n).style.display=n===key?'':'none';});
+      ['standings','scorers','assists','pim','log','attend','goalie'].forEach(n=>{document.getElementById('sub-'+n).style.display=n===key?'':'none';});
     }
   }
   if(name==='home')renderDash();
 }
 function switchSub(name){
-  const labels={standings:'팀 순위',scorers:'득점 순위',assists:'어시스트',pim:'반칙',log:'경기 기록',attend:'출석 순위'};
+  const labels={standings:'팀 순위',scorers:'득점 순위',assists:'어시스트',pim:'반칙',log:'경기 기록',attend:'출석 순위',goalie:'골리'};
   document.querySelectorAll('.sub-tab').forEach(t=>{t.classList.toggle('on',t.textContent.trim()===labels[name]);});
-  ['standings','scorers','assists','pim','log','attend'].forEach(n=>{document.getElementById('sub-'+n).style.display=n===name?'':'none';});
+  ['standings','scorers','assists','pim','log','attend','goalie'].forEach(n=>{document.getElementById('sub-'+n).style.display=n===name?'':'none';});
 }
 
 function renderTeamRegList(){
@@ -2025,10 +2082,11 @@ function renderTeamRegList(){
         <span style="font-weight:600">${t.name}</span>
         <span style="font-size:16px;color:var(--muted)">${(t.players||[]).length}명</span>
       </div>
-      <button class="btn btn-sm btn-danger" onclick="removeTeam('${t.id}')">삭제</button>
+      <button class="btn btn-sm btn-danger admin-only" onclick="removeTeam('${t.id}')">삭제</button>
     </div>`).join('');
 }
 
+applyAdmin();
 (function(){const n=new Date(),p=x=>String(x).padStart(2,'0');document.getElementById('g-date').value=`${n.getFullYear()}-${p(n.getMonth()+1)}-${p(n.getDate())}`;onGameDateChange();})();
 updateGates();
 </script>
