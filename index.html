@@ -389,6 +389,8 @@ tr:last-child td{border-bottom:none}
 .wk-row:last-child{border-bottom:none}
 .wk-t{font-family:var(--num);font-weight:700;font-style:italic;font-size:17px;letter-spacing:.5px;background:var(--ink);color:#F2C14E;padding:1px 9px;transform:skewX(-12deg);flex-shrink:0;min-width:64px;text-align:center}
 .wk-n{flex:1;min-width:0;font-size:21px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wk-row{flex-wrap:wrap}.wk-more{font-style:normal;font-size:15px;font-weight:600;color:var(--muted);margin-left:8px;text-decoration:underline}
+.wk-all{display:none;width:100%;font-size:16px;color:var(--muted);line-height:1.5;padding-left:2px}.wk-row.open .wk-all{display:block}
 .wk-row.none .wk-n{font-size:17px;font-weight:500;color:var(--muted)}
 .wk-v{font-family:var(--num);font-style:italic;font-weight:800;font-size:30px;flex-shrink:0}.wk-v small{font-size:16px;font-style:normal;margin-left:1px}
 .rp{background:var(--ink);color:#fff;padding:16px;border-left:6px solid var(--red)}
@@ -1411,21 +1413,34 @@ function resultHtml(g,me){
 const CV={teal:'#187F84',tealD:'#0F5B5F',org:'#F03C1F',ink:'#14171A',grey:'#C9CBCC',gold:'#F2A91E'};
 const CV_METAL={bronze:['#FFC08A','#C9712E'],silver:['#FFFFFF','#AEB8C2'],gold:['#FFE27A','#F2A91E'],red:['#FF7A62','#F03C1F'],ice:['#FFFFFF','#DDF3F4'],legend:['#FFF3B0','#F2A91E'],plain:['#FFFFFF','#DDE2E7']};
 const F_NUM="Graduate,'Barlow Condensed',sans-serif",F_DISP="'Barlow Condensed','Pretendard Variable',sans-serif",F_TXT="'Pretendard Variable',-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif";
-async function cvFonts(){try{await Promise.all([document.fonts.load("800 italic 80px 'Barlow Condensed'"),document.fonts.load('80px Graduate'),document.fonts.load("800 40px 'Pretendard Variable'","가")]);}catch(e){}}
+// 글꼴·그림 불러오기가 멈춰도 카드는 나오도록 시간 제한을 둔다 (일부 브라우저 대비)
+function cvWait(p,ms){return Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),ms))]);}
+async function cvFonts(){try{if(!document.fonts||!document.fonts.load)return;await cvWait(Promise.all([document.fonts.load("800 italic 80px 'Barlow Condensed'"),document.fonts.load('80px Graduate'),document.fonts.load("800 40px 'Pretendard Variable'","가")]),1800);}catch(e){}}
 function cvNew(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return[c,c.getContext('2d')];}
 function cvRR(ctx,x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
 function cvLogo(ctx,x,y,w,fill,alpha){const s=w/242.64;ctx.save();ctx.translate(x,y);ctx.scale(s,s);ctx.globalAlpha=alpha;ctx.fillStyle=fill;document.querySelectorAll('#helmet path').forEach(p=>ctx.fill(new Path2D(p.getAttribute('d'))));ctx.restore();}
 function cvFit(ctx,text,maxW,size,font){let s=size;do{ctx.font=font.replace('$',s);if(ctx.measureText(text).width<=maxW)break;s-=4;}while(s>24);return s;}
 function cvText(ctx,t,x,y,o={}){ctx.save();ctx.font=o.font;ctx.textAlign=o.align||'left';ctx.textBaseline=o.base||'alphabetic';if(o.stroke){ctx.lineJoin='round';ctx.lineWidth=o.lw||8;ctx.strokeStyle=o.stroke;ctx.strokeText(t,x,y);}ctx.fillStyle=o.fill||'#fff';ctx.fillText(t,x,y);ctx.restore();}
-function cvImg(src){return new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=rej;im.src=src;});}
+function cvImg(src){return cvWait(new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=()=>rej(new Error('img'));im.src=src;}),3000);}
 // 배지 한 개를 캔버스에: 그림은 SVG를 이미지로, 숫자·리본 글씨는 불러온 글꼴로 직접 그린다
 function badgeStandalone(st){
   const b=st.b,svg=badgeSvg(b.art,badgeLook(st),{size:324,locked:!st.earned});
   const defs=['bd-clip','bd-m-bronze','bd-m-silver','bd-m-gold','bd-m-red','bd-m-ice','bd-m-legend','bd-sticker','bd-lock'].map(id=>document.getElementById(id).outerHTML).join('')+document.getElementById('helmet').outerHTML;
   return svg.replace('<svg class="bd-svg"','<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"').replace(/aria-hidden="true">/,'><defs>'+defs+'</defs>');
 }
-async function cvBadge(ctx,st,x,y,size){
-  try{const im=await cvImg('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(badgeStandalone(st)));ctx.drawImage(im,x,y,size,size*172/162);}catch(e){}
+// 그림(SVG)을 못 쓰는 브라우저용 단순 메달
+function cvBadgePlain(ctx,st,x,y,size){
+  const k=size/162,px=v=>x+(v+6)*k,py=v=>y+(v+6)*k,legend=st.b.cat==='title';
+  ctx.save();ctx.beginPath();ctx.moveTo(px(75),py(20));ctx.lineTo(px(130),py(33));ctx.lineTo(px(130),py(78));ctx.bezierCurveTo(px(130),py(106),px(105),py(123),px(75),py(133));ctx.bezierCurveTo(px(45),py(123),px(20),py(106),px(20),py(78));ctx.lineTo(px(20),py(33));ctx.closePath();
+  ctx.lineJoin='round';ctx.lineWidth=16*k;ctx.strokeStyle='#fff';ctx.stroke();ctx.fillStyle=legend?CV.ink:CV.teal;ctx.fill();
+  ctx.save();ctx.clip();ctx.beginPath();ctx.moveTo(px(0),py(84));ctx.quadraticCurveTo(px(70),py(150),px(150),py(66));ctx.lineTo(px(150),py(170));ctx.lineTo(px(0),py(170));ctx.closePath();ctx.fillStyle=legend?CV.gold:CV.org;ctx.fill();ctx.restore();
+  ctx.lineWidth=5*k;ctx.strokeStyle=CV.ink;ctx.stroke();ctx.restore();
+  cvLogo(ctx,px(44),py(34),62*k,'#fff',.9);
+}
+async function cvBadge(ctx,st,x,y,size,noSvg){
+  let drawn=false;
+  if(!noSvg){try{const im=await cvImg('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(badgeStandalone(st)));ctx.drawImage(im,x,y,size,size*172/162);drawn=true;}catch(e){}}
+  if(!drawn)cvBadgePlain(ctx,st,x,y,size);
   const k=size/162,px=v=>x+(v+6)*k,py=v=>y+(v+6)*k,b=st.b,m=CV_METAL[badgeLook(st)];
   const grad=(y0,y1)=>{const g=ctx.createLinearGradient(0,py(y0),0,py(y1));g.addColorStop(0,m[0]);g.addColorStop(1,m[1]);return g;};
   if(b.cat==='tier'){const n=String(b.th[Math.max(0,st.tier-1)]),fs=(n.length<3?46:38)*k;
@@ -1447,7 +1462,7 @@ function cvBrand(ctx,W,y,sub){
 function cardTier(n){return n>=15?'gold':n>=8?'silver':n>=3?'bronze':'plain';}
 const CARD_TIER_KO={gold:'GOLD',silver:'SILVER',bronze:'BRONZE',plain:'ROOKIE'};
 // 선수 카드 1080×1440
-async function drawPlayerCard(pid){
+async function drawPlayerCard(pid,noSvg){
   await cvFonts();
   const p=players.find(x=>x.id===pid);if(!p)return null;
   const s=statsOf(pid,games),t=getPlayerTeam(pid),sts=badgeStates(pid,games).filter(x=>x.earned),st=streakOf(pid,games);
@@ -1478,7 +1493,7 @@ async function drawPlayerCard(pid){
   // 대표 배지 3개: 단계 높은 순
   const top=[...sts].sort((a,b)=>(b.b.cat==='title')-(a.b.cat==='title')||b.tier-a.tier||(b.b.cat==='shot')-(a.b.cat==='shot')).slice(0,3);
   const bs=270,gap=(W-144-bs*3)/2;
-  for(let i=0;i<top.length;i++)await cvBadge(ctx,top[i],72+i*(bs+gap)+(top.length<3?(3-top.length)*(bs+gap)/2:0),862,bs);
+  for(let i=0;i<top.length;i++)await cvBadge(ctx,top[i],72+i*(bs+gap)+(top.length<3?(3-top.length)*(bs+gap)/2:0),862,bs,noSvg);
   if(!top.length)cvText(ctx,'첫 배지를 기다리는 중',W/2,1010,{font:`700 44px ${F_TXT}`,align:'center',fill:'#E6F4F5'});
   // 아래 띠
   cvText(ctx,`배지 ${sts.length} / ${BD.length}`+(st.cur>=2?`  ·  ${st.cur}경기 연속 출석`:''),84,1262,{font:`800 44px ${F_TXT}`,fill:'#fff',stroke:CV.ink,lw:8});
@@ -1490,7 +1505,7 @@ async function drawPlayerCard(pid){
   return c;
 }
 // 결과 카드 1080×(가변)
-async function drawResultImage(g,me){
+async function drawResultImage(g,me,noSvg){
   await cvFonts();
   const d=resultData(g,me),p=players.find(x=>x.id===me),W=1080,nb=Math.min(d.fresh.length,8),rowsB=Math.ceil(nb/4);
   const H=980+(d.rank?70:0)+(d.now.gaGames?70:0)+(d.st.cur>=2?70:0)+(nb?90+rowsB*250:0),[c,ctx]=cvNew(W,H);
@@ -1509,7 +1524,7 @@ async function drawResultImage(g,me){
   if(d.now.gaGames){cvText(ctx,`시즌 경기당 실점 ${(d.now.ga/d.now.gaGames).toFixed(1)} · 무실점 ${d.now.so}경기`,60,y,{font:`700 46px ${F_TXT}`,fill:'#fff'});y+=70;}
   if(d.st.cur>=2){cvText(ctx,`${d.st.cur}경기 연속 출석`,60,y,{font:`800 46px ${F_TXT}`,fill:'#FF9A3D'});y+=70;}
   if(nb){ctx.fillStyle='#2E343C';ctx.fillRect(60,y-30,W-120,3);cvText(ctx,`새 배지 ${d.fresh.length}개`,60,y+40,{font:`800 42px ${F_TXT}`,fill:'#F2C14E'});y+=70;
-    for(let i=0;i<nb;i++)await cvBadge(ctx,d.fresh[i],60+(i%4)*244,y+Math.floor(i/4)*250,228);}
+    for(let i=0;i<nb;i++)await cvBadge(ctx,d.fresh[i],60+(i%4)*244,y+Math.floor(i/4)*250,228,noSvg);}
   return c;
 }
 // 경기 리포트 1080×(가변)
@@ -1541,14 +1556,14 @@ async function drawReportImage(g){
   return c;
 }
 // 배지 한 개 1080×1350
-async function drawBadgeImage(id,pid){
+async function drawBadgeImage(id,pid,noSvg){
   await cvFonts();
   const b=BD.find(x=>x.id===id),p=players.find(x=>x.id===pid);if(!b||!p)return null;
   const st=badgeStates(pid,games).find(x=>x.b.id===id),W=1080,H=1350,[c,ctx]=cvNew(W,H);
   ctx.fillStyle=CV.ink;ctx.fillRect(0,0,W,H);ctx.fillStyle=CV.org;ctx.fillRect(0,0,20,H);
   cvLogo(ctx,480,200,760,'#fff',.05);
   cvBrand(ctx,W,120,st.earned?'배지 획득':'도전 중');
-  await cvBadge(ctx,st,190,190,700);
+  await cvBadge(ctx,st,190,190,700,noSvg);
   const ns=cvFit(ctx,b.name,W-120,120,`italic 800 $px ${F_DISP}`);
   cvText(ctx,b.name+(b.cat==='tier'&&st.earned?' · '+BD_TIER_KO[st.tier]:''),W/2,1040,{font:`800 ${Math.min(ns,92)}px ${F_TXT}`,align:'center',fill:'#fff'});
   const sub=b.cat==='tier'?`${b.what} ${st.val}${st.tier<3?` · ${BD_TIER_KO[st.tier+1]}까지 ${b.th[st.tier]-st.val}${b.unit}`:' · 최고 단계'}`:b.desc.replace(/ \(.*\)$/,'');
@@ -1560,12 +1575,15 @@ async function drawBadgeImage(id,pid){
   return c;
 }
 let badgeOpen=null;
-function shareBadgeImage(){if(badgeOpen)shareCanvas(()=>drawBadgeImage(badgeOpen.id,badgeOpen.pid),`gladius-badge-${badgeOpen.id}`,'');}
+function shareBadgeImage(){if(badgeOpen)shareCanvas(n=>drawBadgeImage(badgeOpen.id,badgeOpen.pid,n),`gladius-badge-${badgeOpen.id}`,'');}
 // 이미지 공유: 공유 시트(카톡 등) → 안 되면 파일 저장
 async function shareCanvas(make,name,text){
-  let c;try{c=await make();}catch(e){c=null;}
+  const toBlob=c=>new Promise(r=>{try{c.toBlob(r,'image/png');}catch(e){r(null);}});
+  let c,blob=null;
+  try{c=await make(false);}catch(e){c=null;}
+  if(c)blob=await toBlob(c);
+  if(!blob){try{c=await make(true);}catch(e){c=null;}if(c)blob=await toBlob(c);}   // 그림 없이 한 번 더
   if(!c){alert('이미지를 만들지 못했어요. 잠시 후 다시 시도해주세요.');return false;}
-  const blob=await new Promise(r=>{try{c.toBlob(r,'image/png');}catch(e){r(null);}});
   if(!blob){alert('이 브라우저에서는 이미지를 만들 수 없어요. 사파리나 크롬에서 열어주세요.');return false;}
   const file=new File([blob],name+'.png',{type:'image/png'});
   if(navigator.canShare&&navigator.canShare({files:[file]})){
@@ -1578,10 +1596,10 @@ async function shareCanvas(make,name,text){
 function shareResultImage(){
   const g=games.find(x=>x.id===selfGameId),me=getMe();if(!g||!me)return;
   if(!(g.shareBy||{})[me])txGame(g.id,x=>({shareBy:{...(x.shareBy||{}),[me]:Date.now()}})).catch(()=>{});
-  shareCanvas(()=>drawResultImage(g,me),`gladius-result-${g.date}`,'');
+  shareCanvas(n=>drawResultImage(g,me,n),`gladius-result-${g.date}`,'');
 }
-function shareReportImage(){const g=games.find(x=>x.id===reportGameId);if(g)shareCanvas(()=>drawReportImage(g),`gladius-report-${g.date}`,'');}
-function sharePlayerCard(pid){const p=players.find(x=>x.id===pid);if(p)shareCanvas(()=>drawPlayerCard(pid),`gladius-card-${p.number}`,'');}
+function shareReportImage(){const g=games.find(x=>x.id===reportGameId);if(g)shareCanvas(n=>drawReportImage(g),`gladius-report-${g.date}`,'');}
+function sharePlayerCard(pid){const p=players.find(x=>x.id===pid);if(p)shareCanvas(n=>drawPlayerCard(pid,n),`gladius-card-${p.number}`,'');}
 // 프로필에 카드 미리보기
 const pcardCache={};
 function pcardKey(pid){const p=players.find(x=>x.id===pid),s=statsOf(pid,games);return JSON.stringify([p?.name,p?.number,p?.pos,p?.role,p?.ptype,getPlayerTeam(pid)?.name,s,earnedKeys(pid,games),streakOf(pid,games).cur,curSeasonId]);}
@@ -1589,7 +1607,10 @@ function pcardFill(pid){
   const el=document.getElementById('pcard-'+pid);if(!el)return;
   const key=pcardKey(pid),hit=pcardCache[pid];
   if(hit&&hit.key===key){el.innerHTML=`<img src="${hit.url}" alt="선수 카드"/>`;return;}
-  drawPlayerCard(pid).then(c=>{if(!c)return;let url='';try{url=c.toDataURL('image/jpeg',.9);}catch(e){return;}pcardCache[pid]={key,url};const e2=document.getElementById('pcard-'+pid);if(e2)e2.innerHTML=`<img src="${url}" alt="선수 카드"/>`;}).catch(()=>{});
+  const put=url=>{pcardCache[pid]={key,url};const e2=document.getElementById('pcard-'+pid);if(e2)e2.innerHTML=`<img src="${url}" alt="선수 카드"/>`;};
+  const fail=why=>{const e2=document.getElementById('pcard-'+pid);if(e2)e2.innerHTML=`<div class="pcard-ph" style="flex-direction:column;gap:6px;padding:16px;text-align:center">카드를 만들지 못했어요<span style="font-size:13px;font-weight:500;opacity:.85">${esc(String(why).slice(0,80))}</span></div>`;};
+  const attempt=async noSvg=>{const c=await cvWait(drawPlayerCard(pid,noSvg),9000);if(!c)throw new Error('no canvas');return c.toDataURL('image/jpeg',.9);};
+  attempt(false).then(put).catch(()=>attempt(true).then(put).catch(e=>fail(e&&e.message||e)));
 }
 // ── 주간 타이틀 ── 월요일~일요일 기준. 이번 주 기록이 아직 없으면 지난 주를 보여준다.
 function ymdLocal(d){const p=x=>String(x).padStart(2,'0');return`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`;}
@@ -1612,8 +1633,12 @@ function renderWeekTitles(){
   let w=weekTitles(0),label='이번 주';
   if(!w.goal&&!w.ast&&!w.mvp){const p=weekTitles(-1);if(p.goal||p.ast||p.mvp){w=p;label='지난 주';}}
   const h=document.getElementById('dash-hot-h');if(h)h.textContent=`${label} 타이틀`;
-  const nm=ids=>ids.map(pid=>{const p=players.find(x=>x.id===pid);return`#${esc(p.number)} ${esc(p.name)}`;}).join(', ');
-  const row=(t,x,unit)=>`<div class="wk-row${x?'':' none'}"><span class="wk-t">${t}</span><span class="wk-n">${x?nm(x.ids):'아직 없음'}</span>${x?`<span class="wk-v">${x.val}<small>${unit}</small></span>`:''}</div>`;
+  // 공동 1위가 여럿이면 한 명만 쓰고 "외 N명" (눌러서 전체 보기)
+  const one=pid=>{const p=players.find(x=>x.id===pid);return`#${esc(p.number)} ${esc(p.name)}`;};
+  const sortN=ids=>[...ids].sort((a,b)=>(parseInt(players.find(x=>x.id===a)?.number)||999)-(parseInt(players.find(x=>x.id===b)?.number)||999));
+  const nm=ids=>{const l=sortN(ids);return one(l[0])+(l.length>1?`<i class="wk-more">외 ${l.length-1}명</i>`:'');};
+  const all=ids=>sortN(ids).map(one).join(', ');
+  const row=(t,x,unit)=>`<div class="wk-row${x?'':' none'}"${x&&x.ids.length>1?` onclick="this.classList.toggle('open')" style="cursor:pointer"`:''}><span class="wk-t">${t}</span><span class="wk-n">${x?nm(x.ids):'아직 없음'}</span>${x?`<span class="wk-v">${x.val}<small>${unit}</small></span>`:''}${x&&x.ids.length>1?`<div class="wk-all">${all(x.ids)}</div>`:''}</div>`;
   el.innerHTML=`<div class="wk-range">${w.from.slice(5).replace('-','/')} ~ ${w.sun.slice(5).replace('-','/')}</div>${row('득점왕',w.goal,'골')}${row('도움왕',w.ast,'A')}${row('MVP',w.mvp,'회')}`;
 }
 // ── 경기 리포트 ──
@@ -2679,7 +2704,7 @@ function renderDash(){
     const tp=players.find(x=>x.id===top.pid);
     // 공동 1위 체크
     const coTop=hotList.filter(x=>x.pts===top.pts);
-    document.getElementById('h-hot').textContent=coTop.length>1?`${coTop.map(x=>{const xp=players.find(p=>p.id===x.pid);return`#${xp?.number} ${xp?.name||'?'}`;}).join('/')}`:(`#${tp?.number} ${tp?.name||'?'}`);
+    document.getElementById('h-hot').textContent=`#${tp?.number} ${tp?.name||'?'}`+(coTop.length>1?` 외 ${coTop.length-1}명`:'');
   } else {
     document.getElementById('h-hot').textContent='-';
   }
