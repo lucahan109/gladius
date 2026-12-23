@@ -617,6 +617,7 @@ tr:last-child td{border-bottom:none}
     </div>
     <div class="sub-tabs">
       <button class="sub-tab on" onclick="switchSub('log')">경기 기록</button>
+      <button class="sub-tab" onclick="switchSub('badge')">배지 순위</button>
       <button class="sub-tab" onclick="switchSub('attend')">출석 순위</button>
       <button class="sub-tab" onclick="switchSub('scorers')">득점 순위</button>
       <button class="sub-tab" onclick="switchSub('assists')">어시스트</button>
@@ -630,6 +631,7 @@ tr:last-child td{border-bottom:none}
       <div class="tbl-wrap" id="sub-pim" style="display:none"></div>
       <div class="tbl-wrap" id="sub-attend" style="display:none"></div>
       <div class="tbl-wrap" id="sub-goalie" style="display:none"></div>
+      <div class="tbl-wrap" id="sub-badge" style="display:none"></div>
       <div class="tbl-wrap" id="sub-log"></div>
     </div>
   </div>
@@ -1099,6 +1101,24 @@ const BART={
   wall:()=>bStick([[118,14],[96,96],[118,104]],8)+`<path d="M75 18c20 0 33 13 33 36 0 22-11 38-33 48C53 92 42 76 42 54c0-23 13-36 33-36z" fill="#fff" ${BOL}/><path d="M53 50h44M50 62h50M54 74h42M75 40v50M63 42v44M87 42v44" stroke="${BC.ink}" stroke-width="2.6" stroke-linecap="round"/><path d="M56 40q19-11 38 0" fill="none" stroke="${BC.org}" stroke-width="5" stroke-linecap="round"/>`,
   keeper:()=>bNet()+`<path d="M75 34c14 0 23 9 23 25 0 15-8 26-23 33-15-7-23-18-23-33 0-16 9-25 23-25z" fill="#fff" ${BOL}/><path d="M60 56h30M58 65h34M61 74h28M75 49v35M67 51v30M83 51v30" stroke="${BC.ink}" stroke-width="2.2" stroke-linecap="round"/><path d="M62 49q13-8 26 0" fill="none" stroke="${BC.org}" stroke-width="4" stroke-linecap="round"/>`,
   shut:()=>bNet()+`<path d="M52 56l46 38M98 56L52 94" stroke="${BC.ink}" stroke-width="13" stroke-linecap="round"/><path d="M52 56l46 38M98 56L52 94" stroke="#fff" stroke-width="7" stroke-linecap="round"/>`+bPuck(28,34,11,4.2,7)+bStar(118,30,10),
+  steady:()=>`<rect x="38" y="70" width="20" height="28" rx="2" fill="#fff" ${BOL}/><rect x="65" y="52" width="20" height="46" rx="2" fill="#fff" ${BOL}/><rect x="92" y="34" width="20" height="64" rx="2" fill="${BC.gold}" ${BOL}/><path d="M34 56l26-16 18 8 30-26" fill="none" stroke="${BC.ink}" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><path d="M34 56l26-16 18 8 30-26" fill="none" stroke="${BC.org}" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>`,
+  dman:()=>`<path d="M75 14l36 11v30c0 23-15 38-36 46-21-8-36-23-36-46V25z" fill="#fff" ${BOL}/><path d="M75 24l26 8v23c0 17-11 28-26 34-15-6-26-17-26-34V32z" fill="none" stroke="${BC.teal}" stroke-width="3"/><path d="M84 32L62 62h13l-5 24 24-32H81l3-22z" fill="${BC.gold}" ${BOL}/>`,
+  dish:()=>`<path d="M75 20a34 34 0 0 1 34 34H41a34 34 0 0 1 34-34z" fill="#fff" ${BOL}/><circle cx="75" cy="17" r="5" fill="${BC.gold}" ${BOL}/><path d="M32 56h86" stroke="${BC.ink}" stroke-width="11" stroke-linecap="round"/><path d="M32 56h86" stroke="${BC.gold}" stroke-width="6" stroke-linecap="round"/>`+bPuck(48,78,11,4.2,7)+bPuck(75,84,11,4.2,7)+bPuck(102,78,11,4.2,7),
+  zero:()=>bBigPuck(50)+`<ellipse cx="66" cy="72" rx="5" ry="6" fill="#fff"/><ellipse cx="84" cy="72" rx="5" ry="6" fill="#fff"/><circle cx="66" cy="74" r="2.4" fill="${BC.ink}"/><circle cx="84" cy="74" r="2.4" fill="${BC.ink}"/><path d="M68 85h14" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><path d="M104 60q5 8 0 12q-5-4 0-12z" fill="#8FD6F0" stroke="${BC.ink}" stroke-width="1.5"/><text x="75" y="36" text-anchor="middle" font-family="Graduate,sans-serif" font-size="30" fill="#fff" stroke="${BC.ink}" stroke-width="5" paint-order="stroke">0</text>`,
+  firstp:()=>bStar(75,58,42)+`<text x="75" y="72" text-anchor="middle" font-family="Graduate,sans-serif" font-size="36" fill="${BC.ink}">1</text>`,
+  back:()=>`<path d="M48 92V58a27 27 0 0 1 54 0v14" fill="none" stroke="${BC.ink}" stroke-width="17" stroke-linecap="round"/><path d="M48 92V58a27 27 0 0 1 54 0v14" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round"/><path d="M84 68l18 22 18-22z" fill="#fff" ${BOL}/>`+bPuck(48,96,13,5,8),
+  wed:()=>`<path d="M88 14a36 36 0 1 0 24 62a29 29 0 0 1-24-62z" fill="${BC.gold}" ${BOL}/>`+bStar(106,34,9,'#fff')+bStar(118,60,6,'#fff')+bPuck(62,92,16,6,9),
+  sun:()=>`<path d="M75 4v14M75 82v14M29 50h14M107 50h14M42 17l10 10M98 73l10 10M108 17L98 27M52 73L42 83" stroke="${BC.ink}" stroke-width="10" stroke-linecap="round"/><path d="M75 4v14M75 82v14M29 50h14M107 50h14M42 17l10 10M98 73l10 10M108 17L98 27M52 73L42 83" stroke="${BC.gold}" stroke-width="5" stroke-linecap="round"/><circle cx="75" cy="50" r="24" fill="${BC.gold}" ${BOL}/>`+bPuck(75,96,16,6,8),
+  gordie:()=>bStick([[36,16],[90,98],[110,92]],6)+bStick([[114,16],[60,98],[40,92]],6)+[['G',44,40,'#fff'],['A',106,40,'#fff'],['P',75,66,BC.gold]].map(c=>`<circle cx="${c[1]}" cy="${c[2]}" r="17" fill="${c[3]}" ${BOL}/><text x="${c[1]}" y="${c[2]+8}" text-anchor="middle" font-family="Graduate,sans-serif" font-size="22" fill="${BC.ink}">${c[0]}</text>`).join(''),
+  blow:()=>{let p=[];for(let i=0;i<24;i++){const a=-Math.PI/2+i*Math.PI/12,r=i%2?30:46;p.push((75+r*Math.cos(a)).toFixed(1)+','+(56+r*Math.sin(a)).toFixed(1));}return`<polygon points="${p.join(' ')}" fill="${BC.gold}" ${BOL}/><text x="75" y="69" text-anchor="middle" font-family="Graduate,sans-serif" font-size="32" fill="${BC.org}" stroke="${BC.ink}" stroke-width="5" paint-order="stroke">+5</text>`;},
+  jinx:()=>`<path d="M48 38a16 16 0 0 1 30-8 14 14 0 0 1 26 8 11 11 0 0 1-2 22H50a11 11 0 0 1-2-22z" fill="#fff" ${BOL}/><path d="M56 66l-4 9M75 66l-4 9M94 66l-4 9" stroke="#8FD6F0" stroke-width="4" stroke-linecap="round"/>`+bBigPuck(80)+`<ellipse cx="66" cy="100" rx="4.5" ry="5.5" fill="#fff"/><ellipse cx="84" cy="100" rx="4.5" ry="5.5" fill="#fff"/><circle cx="66" cy="102" r="2.2" fill="${BC.ink}"/><circle cx="84" cy="102" r="2.2" fill="${BC.ink}"/>`,
+  dwall:()=>`<path d="M56 54V40a19 19 0 0 1 38 0v14" fill="none" stroke="${BC.ink}" stroke-width="15" stroke-linecap="round"/><path d="M56 54V40a19 19 0 0 1 38 0v14" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round"/><rect x="42" y="52" width="66" height="48" rx="8" fill="${BC.gold}" ${BOL}/><circle cx="75" cy="72" r="7" fill="${BC.ink}"/><path d="M75 74v12" stroke="${BC.ink}" stroke-width="6" stroke-linecap="round"/>`,
+  star5:()=>bStar(75,54,40)+[[30,30,.9],[120,34,.75],[112,84,.6]].map(h=>`<path transform="translate(${h[0]},${h[1]}) scale(${h[2]})" d="M0 6C-14-6-10-18 0-10 10-18 14-6 0 6z" fill="${BC.org}" stroke="${BC.ink}" stroke-width="3" stroke-linejoin="round"/>`).join(''),
+  unan:()=>`<circle cx="75" cy="64" r="32" fill="#fff" ${BOL}/><path d="M59 64l12 12 22-24" fill="none" stroke="${BC.teal}" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>`+[[33,40],[48,20],[75,12],[102,20],[117,40]].map(p=>bStar(p[0],p[1],8)).join(''),
+  second:()=>`<path d="M52 8l14 40h18l14-40H80l-5 16-5-16z" fill="${BC.org}" ${BOL}/><circle cx="75" cy="68" r="30" fill="#E9EEF2" ${BOL}/><circle cx="75" cy="68" r="22" fill="none" stroke="#AEB8C2" stroke-width="3"/><text x="75" y="80" text-anchor="middle" font-family="Graduate,sans-serif" font-size="32" fill="${BC.ink}">2</text>`,
+  king:()=>`<rect x="40" y="58" width="70" height="44" rx="5" fill="#fff" ${BOL}/><path d="M58 70h34" stroke="${BC.ink}" stroke-width="6" stroke-linecap="round"/><path d="M62 70V52h26v18" fill="${BC.teal}" ${BOL}/><path d="M48 44l-6-28 17 12 16-22 16 22 17-12-6 28z" fill="${BC.gold}" ${BOL}/>`,
+  scribe:()=>`<rect x="40" y="20" width="62" height="80" rx="7" fill="#fff" ${BOL}/><rect x="58" y="12" width="26" height="16" rx="5" fill="${BC.grey}" ${BOL}/><path d="M52 46h38M52 60h38M52 74h24" stroke="${BC.grey}" stroke-width="5" stroke-linecap="round"/><path d="M118 34L88 84l-4 16 13-10 30-50z" fill="${BC.org}" ${BOL}/><path d="M84 100l4-16 9 6z" fill="${BC.ink}"/>`,
+  brag:()=>`<path d="M36 50h18l40-26v64L54 70H36z" fill="#fff" ${BOL}/><path d="M54 50v20" stroke="${BC.ink}" stroke-width="3"/><path d="M40 70l6 26h14l-6-26z" fill="${BC.org}" ${BOL}/><path d="M106 40q10 16 0 32M116 30q16 26 0 52" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/>`,
   hat:()=>`<ellipse cx="75" cy="58" rx="40" ry="9" fill="${BC.ink}" ${BOL}/><path d="M52 56V22q23-9 46 0v34q-23 8-46 0z" fill="${BC.ink}" ${BOL}/><path d="M52 44q23 8 46 0v10q-23 8-46 0z" fill="${BC.org}" stroke="${BC.ink}" stroke-width="2"/><ellipse cx="75" cy="21" rx="23" ry="6" fill="#3A4048" ${BOL}/>`+bPuck(48,84,11,4.2,7)+bPuck(75,90,11,4.2,7)+bPuck(102,84,11,4.2,7),
   poker:()=>bPuck(75,88,26,9,9)+bPuck(75,70,26,9,9)+bPuck(75,52,26,9,9)+bPuck(75,34,26,9,9)+bStar(112,26,9,'#fff'),
   helper:()=>bStick([[32,12],[58,94],[80,88]])+bPuck(104,36,11,4.2,7)+bPuck(112,60,11,4.2,7)+bPuck(104,84,11,4.2,7)+`<path d="M70 40l18-2M72 62l24 0M74 84l14 2" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".85"/>`,
@@ -1141,13 +1161,31 @@ const BD=[
   {id:'helper',cat:'shot',name:'도우미',art:'helper',label:'HELPER',desc:'한 경기 3어시스트',t:x=>x.maxA>=3},
   {id:'show',cat:'shot',name:'원맨쇼',art:'show',label:'ONE MAN',desc:'한 경기 5포인트 이상',t:x=>x.maxP>=5},
   {id:'pk',cat:'shot',name:'PK 장인',art:'pk',label:'PK',desc:'PK 골 성공',t:x=>x.s.pkg>=1},
+  {id:'dman',cat:'shot',name:'수비의 반란',art:'dman',label:'D-MAN',desc:'디펜더가 한 경기 2골 이상',t:x=>x.dman},
+  {id:'dish',cat:'shot',name:'어시스트 장인',art:'dish',label:'DISHER',desc:'골 없이 어시스트만 3개 한 경기',t:x=>x.dish},
+  {id:'gordie',cat:'shot',name:'올라운더',art:'gordie',label:'ALL-ROUND',desc:'한 경기에서 골·어시·반칙을 모두 기록',t:x=>x.gordie},
+  {id:'star5',cat:'shot',name:'인기 스타',art:'star5',label:'FAN FAVE',desc:'한 경기 MVP 5표 이상',t:x=>x.star5},
+  {id:'unan',cat:'shot',name:'만장일치',art:'unan',label:'UNANIMOUS',desc:'한 경기 MVP 표를 전부 혼자 받음 (3표 이상)',t:x=>x.unan},
   {id:'shut',cat:'shot',name:'셧아웃',art:'shut',label:'SHUTOUT',desc:'골리 무실점 경기',t:x=>x.s.so>=1},
+  {id:'firstp',cat:'fun',name:'첫 포인트',art:'firstp',label:'FIRST',desc:'시즌 첫 골 또는 첫 어시스트',t:x=>x.s.pts>=1},
+  {id:'steady',cat:'fun',name:'꾸준왕',art:'steady',label:'STEADY',desc:'출석 3경기 연속 포인트',t:x=>x.ptBest>=3},
   {id:'open',cat:'fun',name:'개막전 멤버',art:'open',label:'OPENING',desc:'시즌 첫 경기 출석',t:x=>x.first},
   {id:'all',cat:'fun',name:'올출석',art:'all',label:'PERFECT',desc:'시즌 전 경기 출석 (시즌 종료 시 확정)',t:x=>x.done&&x.allAtt},
   {id:'gent',cat:'fun',name:'신사',art:'gent',label:'GENTLEMAN',desc:'출석 5경기 연속 반칙 0',t:x=>x.clean>=5},
   {id:'bad',cat:'fun',name:'악동',art:'bad',label:'BAD BOY',desc:'한 경기 반칙 3회 이상',t:x=>x.maxPim>=3},
   {id:'early',cat:'fun',name:'얼리버드',art:'early',label:'EARLY BIRD',desc:'경기 다음 날까지 내 기록 입력 5번',t:x=>x.early>=5},
   {id:'fairy',cat:'fun',name:'승리 요정',art:'fairy',label:'LUCKY',desc:'출석한 경기에서 우리 팀 3연승',t:x=>x.winRun>=3},
+  {id:'back',cat:'fun',name:'컴백',art:'back',label:'COMEBACK',desc:'3경기 이상 빠졌다가 복귀',t:x=>x.back},
+  {id:'sun',cat:'fun',name:'일요일의 사나이',art:'sun',label:'SUNDAY',desc:'일요일 경기 5번 출석',t:x=>x.sun>=5},
+  {id:'wed',cat:'fun',name:'수요일의 사나이',art:'wed',label:'WEDNESDAY',desc:'수요일 경기 5번 출석',t:x=>x.wed>=5},
+  {id:'blow',cat:'fun',name:'대승의 주역',art:'blow',label:'BLOWOUT',desc:'5점 차 이상으로 이긴 경기에 출석',t:x=>x.blow},
+  {id:'dwall',cat:'fun',name:'셧아웃 수비진',art:'dwall',label:'LOCKDOWN',desc:'디펜더로 무실점 승리 경기에 출석',t:x=>x.dlock},
+  {id:'jinx',cat:'fun',name:'패배 요정',art:'jinx',label:'JINX',desc:'출석한 경기에서 우리 팀 3연패',t:x=>x.lossBest>=3},
+  {id:'zero',cat:'fun',name:'빈손의 미학',art:'zero',label:'ZERO HERO',desc:'5경기 출석, 아직 0포인트',t:x=>x.s.gp>=5&&x.s.pts===0},
+  {id:'second',cat:'fun',name:'아차상',art:'second',label:'SO CLOSE',desc:'MVP 투표 2위 3번',t:x=>x.second>=3},
+  {id:'king',cat:'fun',name:'킹메이커',art:'king',label:'KINGMAKER',desc:'내가 뽑은 사람이 MVP가 된 경기 5번',t:x=>x.king>=5},
+  {id:'scribe',cat:'fun',name:'성실 기록원',art:'scribe',label:'SCRIBE',desc:'내 기록을 직접 입력한 경기 10번',t:x=>x.scribe>=10},
+  {id:'brag',cat:'fun',name:'자랑쟁이',art:'brag',label:'SHOW OFF',desc:'결과 카드를 단톡방에 3번 공유',t:x=>x.brag>=3},
   {id:'t_goal',cat:'title',name:'득점왕',art:'sniper',label:'TOP SCORER',desc:'시즌 최다 골 (시즌 종료 시)',t:x=>x.title.goal},
   {id:'t_ast',cat:'title',name:'도움왕',art:'play',label:'TOP ASSIST',desc:'시즌 최다 어시스트 (시즌 종료 시)',t:x=>x.title.ast},
   {id:'t_pts',cat:'title',name:'포인트왕',art:'points',label:'TOP POINTS',desc:'시즌 최다 포인트 (시즌 종료 시)',t:x=>x.title.pts},
@@ -1172,22 +1210,41 @@ function seasonTitles(gs){
 function badgeCtx(pid,gs,titles){
   const s=statsOf(pid,gs),ag=attGames(gs),team=getPlayerTeam(pid);
   let maxG=0,maxA=0,maxP=0,maxPim=0,mvp=0,early=0,clean=0,cleanRun=0,winRun=0,wr=0,lowGA=0;
+  const pos=players.find(p=>p.id===pid)?.pos;
+  let ptRun=0,ptBest=0,dman=false,dish=false,gordie=false,blow=false,lossRun=0,lossBest=0,dlock=false,star5=false,unan=false,second=0,king=0,scribe=0,brag=0,wed=0,sun=0,miss=0,seen=false,back=false;
   ag.forEach(g=>{
     const r=(g.records||[]).find(x=>x.playerId===pid),att=attended(g,pid);
     if(r){const gg=(r.goals||0)+(r.pkgoals||0);maxG=Math.max(maxG,gg);maxA=Math.max(maxA,r.assists||0);maxP=Math.max(maxP,gg+(r.assists||0));maxPim=Math.max(maxPim,r.pim||0);if(r.ga!=null&&r.ga<=5)lowGA++;}
     if(mvpWinner(g)===pid)mvp++;
+    const ve=Object.entries(g.mvpVotes||{}).filter(e=>e[1]>0),vTot=ve.reduce((n,e)=>n+e[1],0),vMine=(g.mvpVotes||{})[pid]||0;
+    if(vMine>=5)star5=true;
+    if(vMine>=3&&vMine===vTot)unan=true;
+    if(vMine>0&&new Set(ve.filter(e=>e[1]>vMine).map(e=>e[1])).size===1)second++;
+    const by=(g.mvpBy||{})[pid];if(by&&mvpWinner(g)===by)king++;
+    if((g.selfAt||{})[pid])scribe++;
+    if((g.shareBy||{})[pid])brag++;
+    if(att){
+      if(seen&&miss>=3)back=true;seen=true;miss=0;
+      const dow=new Date(g.date+'T00:00:00').getDay();if(dow===3)wed++;if(dow===0)sun++;
+      const gg=r?(r.goals||0)+(r.pkgoals||0):0,aa=r?(r.assists||0):0;
+      if(gg+aa>0){ptRun++;ptBest=Math.max(ptBest,ptRun);}else ptRun=0;
+      if(pos==='D'&&gg>=2)dman=true;
+      if(aa>=3&&gg===0)dish=true;
+      if(gg>=1&&aa>=1&&r&&r.pim>=1)gordie=true;
+    }else if(seen)miss++;
     const at=(g.selfAt||{})[pid];
     if(at&&at<new Date(g.date+'T00:00:00').getTime()+2*864e5)early++;
     if(att){
       if(!(r&&r.pim)){cleanRun++;clean=Math.max(clean,cleanRun);}else cleanRun=0;
       if(!g.sched&&team&&(g.teamAId===team.id||g.teamBId===team.id)){
         const mine=g.teamAId===team.id?g.scoreA:g.scoreB,opp=g.teamAId===team.id?g.scoreB:g.scoreA;
-        if(mine>opp){wr++;winRun=Math.max(winRun,wr);}else wr=0;
+        if(mine>opp){wr++;winRun=Math.max(winRun,wr);if(mine-opp>=5)blow=true;if(opp===0&&pos==='D')dlock=true;}else wr=0;
+        if(mine<opp){lossRun++;lossBest=Math.max(lossBest,lossRun);}else lossRun=0;
       }
     }
   });
   const t=titles||seasonTitles(gs);
-  return{s,maxG,maxA,maxP,maxPim,mvp,early,clean,winRun,lowGA,best:streakOf(pid,gs).best,
+  return{s,maxG,maxA,maxP,maxPim,mvp,early,clean,winRun,lowGA,ptBest,dman,dish,gordie,blow,lossBest,dlock,star5,unan,second,king,scribe,brag,wed,sun,back,best:streakOf(pid,gs).best,
     first:ag.length>0&&attended(ag[0],pid),allAtt:ag.length>0&&ag.every(g=>attended(g,pid)),done:seasonDone(gs),
     title:{goal:t.goal.includes(pid),ast:t.ast.includes(pid),pts:t.pts.includes(pid),att:t.att.includes(pid),mvp:t.mvp.includes(pid),gk:t.gk.includes(pid)}};
 }
@@ -1212,6 +1269,14 @@ function badgeSub(st){
 }
 function earnedKeys(pid,gs){return badgeStates(pid,gs).filter(s=>s.earned).map(s=>s.key);}
 function badgeScore(sts){return sts.reduce((n,s)=>n+s.tier,0);}
+// 배지 순위: 딴 배지 개수 순, 같으면 단계 점수 순. 개수가 같으면 같은 순위.
+function badgeRanking(){
+  const titles=seasonTitles(games);
+  const rows=players.map(p=>{const sts=badgeStates(p.id,games,titles);return{p,n:sts.filter(x=>x.earned).length,sc:badgeScore(sts),gold:sts.filter(x=>x.b.cat==='tier'&&x.tier===3).length};}).filter(r=>r.n>0)
+    .sort((a,b)=>b.n-a.n||b.sc-a.sc||(parseInt(a.p.number)||999)-(parseInt(b.p.number)||999));
+  let rank=0,prev=null;rows.forEach((r,i)=>{if(r.n!==prev){rank=i+1;prev=r.n;}r.rank=rank;});
+  return rows;
+}
 // 이 기기에서 이미 본 배지(NEW 표시용)
 function bdSeenKey(pid){return`gladius_bd_seen_${curSeasonId}_${pid}`;}
 function bdSeen(pid){try{return JSON.parse(localStorage.getItem(bdSeenKey(pid))||'[]');}catch(e){return[];}}
@@ -1229,12 +1294,12 @@ function renderBadges(){
   const got=sts.filter(s=>s.earned).length;
   const opts=[...players].sort((a,b)=>(parseInt(a.number)||999)-(parseInt(b.number)||999)).map(p=>`<option value="${p.id}" ${p.id===bdWho?'selected':''}>#${esc(p.number)} ${esc(p.name)}${p.id===me?' (나)':''}</option>`).join('');
   const sec=cat=>{const list=sts.filter(s=>s.b.cat===cat);return`<div class="bd-sec"><div class="bd-sec-t">${BD_CAT[cat][0]}<span>${list.filter(s=>s.earned).length}/${list.length}${BD_CAT[cat][1]?' · '+BD_CAT[cat][1]:''}</span></div><div class="bd-grid${cat==='title'?' dark':''}">${list.map(s=>`<button class="bd-cell${s.earned?'':' locked'}" onclick="openBadge('${s.b.id}')">${badgeDraw(s,{isNew:unseen.includes(s.key)})}<span class="bd-n">${esc(s.b.name)}</span><span class="bd-s">${badgeSub(s)}</span></button>`).join('')}</div></div>`;};
-  const rank=players.map(p=>({p,sc:badgeScore(badgeStates(p.id,games,titles))})).filter(r=>r.sc>0).sort((a,b)=>b.sc-a.sc||(parseInt(a.p.number)||999)-(parseInt(b.p.number)||999)).slice(0,5);
+  const rank=badgeRanking().slice(0,5);
   el.innerHTML=`<div class="bd-who"><label for="bd-who">누구 배지</label><select id="bd-who" onchange="bdWho=this.value;renderBadges()">${opts}</select></div>
     ${me&&players.some(p=>p.id===me)?'':'<div class="hint-box" style="margin:0 16px 10px">경기 탭에서 “내 기록 입력”으로 이름을 한 번 고르면, 내 배지가 먼저 보이고 새 배지에 NEW가 붙어요.</div>'}
     <div class="bd-sum"><b>${got}</b><span>/ ${BD.length} 획득</span></div>
     ${sec('tier')}${sec('shot')}${sec('fun')}${sec('title')}
-    <div class="bd-sec"><div class="bd-sec-t">배지 순위<span>단계가 높을수록 점수가 커요</span></div>${rank.length?rank.map((r,i)=>`<button class="bd-rank" onclick="bdWho='${r.p.id}';renderBadges();window.scrollTo(0,0)"><span class="st-rank">${i+1}</span><span class="bd-rank-n">#${esc(r.p.number)} ${esc(r.p.name)}</span><b>${r.sc}</b></button>`).join(''):'<div class="empty" style="padding:1.2rem">아직 배지를 딴 선수가 없어요</div>'}</div>`;
+    <div class="bd-sec"><div class="bd-sec-t">배지 순위<span>많이 모은 순 · 전체는 통계 탭</span></div>${rank.length?rank.map(r=>`<button class="bd-rank" onclick="bdWho='${r.p.id}';renderBadges();window.scrollTo(0,0)"><span class="st-rank">${r.rank}</span><span class="bd-rank-n">#${esc(r.p.number)} ${esc(r.p.name)}</span><b>${r.n}</b></button>`).join(''):'<div class="empty" style="padding:1.2rem">아직 배지를 딴 선수가 없어요</div>'}</div>`;
 }
 function openBadge(id,pid){
   const b=BD.find(x=>x.id===id);if(!b)return;
@@ -1290,6 +1355,7 @@ function resultHtml(g,me){
 function shareResult(){
   const g=games.find(x=>x.id===selfGameId),me=getMe();if(!g||!me)return;
   const d=resultData(g,me),p=players.find(x=>x.id===me);
+  if(!(g.shareBy||{})[me])txGame(g.id,x=>({shareBy:{...(x.shareBy||{}),[me]:Date.now()}})).catch(()=>{});
   let text=`🏒 GLADIUS ${fmtDate(g.date)} 경기\n#${p?.number??''} ${p?.name||''} — ${d.r.ga!=null?`실점 ${d.r.ga} · `:''}${d.goals}골 ${d.r.assists||0}어시`;
   if(d.rank)text+=`\n시즌 포인트 ${d.rank}위 (${d.now.total}골 ${d.now.a}어시)`;
   if(d.st.cur>=2)text+=`\n🔥 ${d.st.cur}경기 연속 출석`;
@@ -2110,7 +2176,8 @@ async function selfSave(){
       if(mvp!==prevMvp){const votes={...(d.mvpVotes||{})};
         if(prevMvp){votes[prevMvp]=(votes[prevMvp]||0)-1;if(votes[prevMvp]<=0)delete votes[prevMvp];}
         if(mvp)votes[mvp]=(votes[mvp]||0)+1;
-        out.mvpVotes=votes;}
+        out.mvpVotes=votes;
+        const by={...(d.mvpBy||{})};if(mvp)by[me]=mvp;else delete by[me];out.mvpBy=by;}
       return out;
     });
     try{if(mvp)localStorage.setItem(getMvpVoteKey(gid),mvp);else localStorage.removeItem(getMvpVoteKey(gid));}catch(e){}
@@ -2412,6 +2479,15 @@ function renderStats(){
   document.getElementById('sub-scorers').innerHTML=pkgTbl(allStats);
   document.getElementById('sub-assists').innerHTML=rankTbl(allStats,'a','어시스트');
   document.getElementById('sub-pim').innerHTML=rankTbl(allStats,'pim','반칙');
+  const br=badgeRanking();
+  document.getElementById('sub-badge').innerHTML=!br.length?'<div class="empty">아직 배지를 딴 선수가 없어요</div>':`<table class="stats-table" style="table-layout:fixed;width:100%"><colgroup><col style="width:13%"><col style="width:45%"><col style="width:22%"><col style="width:20%"></colgroup>
+    <thead><tr><th>#</th><th>선수</th><th style="text-align:right">골드</th><th style="text-align:right">배지</th></tr></thead>
+    <tbody>${br.map(r=>`<tr onclick="bdWho='${r.p.id}';switchTab('badges')" style="cursor:pointer">
+      <td style="font-weight:700;color:var(--muted)">${r.rank}</td>
+      <td style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">#${r.p.number} ${r.p.name}</td>
+      <td style="text-align:right">${r.gold||'-'}</td>
+      <td style="text-align:right;font-weight:700;white-space:nowrap">${r.n}<span style="font-weight:400;color:var(--muted)">/${BD.length}</span></td>
+    </tr>`).join('')}</tbody></table>`;
   // 골리: 본인이 입력한 실점 기준. 경기당 실점이 낮은 순.
   const gk=allStats.filter(p=>p.gaGames>0).sort((a,b)=>a.ga/a.gaGames-b.ga/b.gaGames||b.gaGames-a.gaGames);
   document.getElementById('sub-goalie').innerHTML=!gk.length?'<div class="empty">골리 실점 기록 없음<br><span style="font-size:15px">골리가 내 기록 입력에서 실점을 넣으면 여기에 나와요</span></div>':`<table class="stats-table" style="table-layout:fixed;width:100%"><colgroup><col style="width:36%"><col style="width:14%"><col style="width:14%"><col style="width:18%"><col style="width:18%"></colgroup>
@@ -2458,9 +2534,9 @@ function switchTab(name){if((name==='register'||name==='teamreg')&&!isAdmin())re
     renderStats();
     const activeSub=document.querySelector('.sub-tab.on');
     if(activeSub){
-      const map={'팀 순위':'standings','득점 순위':'scorers','어시스트':'assists','반칙':'pim','경기 기록':'log','출석 순위':'attend','골리':'goalie'};
+      const map={'팀 순위':'standings','득점 순위':'scorers','어시스트':'assists','반칙':'pim','경기 기록':'log','출석 순위':'attend','골리':'goalie','배지 순위':'badge'};
       const key=map[activeSub.textContent.trim()]||'log';
-      ['standings','scorers','assists','pim','log','attend','goalie'].forEach(n=>{document.getElementById('sub-'+n).style.display=n===key?'':'none';});
+      ['standings','scorers','assists','pim','log','attend','goalie','badge'].forEach(n=>{document.getElementById('sub-'+n).style.display=n===key?'':'none';});
     }
   }
   if(name==='home')renderDash();
@@ -2468,9 +2544,9 @@ function switchTab(name){if((name==='register'||name==='teamreg')&&!isAdmin())re
   if(name==='badges')renderBadges();
 }
 function switchSub(name){
-  const labels={standings:'팀 순위',scorers:'득점 순위',assists:'어시스트',pim:'반칙',log:'경기 기록',attend:'출석 순위',goalie:'골리'};
+  const labels={standings:'팀 순위',scorers:'득점 순위',assists:'어시스트',pim:'반칙',log:'경기 기록',attend:'출석 순위',goalie:'골리',badge:'배지 순위'};
   document.querySelectorAll('.sub-tab').forEach(t=>{t.classList.toggle('on',t.textContent.trim()===labels[name]);});
-  ['standings','scorers','assists','pim','log','attend','goalie'].forEach(n=>{document.getElementById('sub-'+n).style.display=n===name?'':'none';});
+  ['standings','scorers','assists','pim','log','attend','goalie','badge'].forEach(n=>{document.getElementById('sub-'+n).style.display=n===name?'':'none';});
 }
 
 function renderTeamRegList(){
