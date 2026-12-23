@@ -380,11 +380,11 @@ tr:last-child td{border-bottom:none}
 .self-status .ss-names{margin-top:8px;font-size:16px;line-height:1.5}
 .self-status.ok{border-left-color:var(--green);background:#EAF6EE;color:#0E5C2F}
 .flame{width:16px;height:16px;fill:#FF6A00;stroke:none;vertical-align:-2px;flex-shrink:0}
-.streak{display:inline-flex;align-items:center;gap:2px;margin-left:6px;font-size:14px;font-weight:800;color:#C24A00;background:#FFF1E3;border-radius:4px;padding:1px 6px;white-space:nowrap;font-style:normal}
+.streak{display:inline-flex;align-items:center;gap:2px;margin-right:6px;font-size:14px;font-weight:800;color:#C24A00;background:#FFF1E3;border-radius:4px;padding:1px 6px;white-space:nowrap;font-style:normal}
 .badges{display:flex;flex-wrap:wrap;gap:6px}
-.badge{font-size:15px;font-weight:800;line-height:1.5;padding:1px 9px;background:#F2C14E;color:#000;border-radius:3px;white-space:nowrap}
+.ach{font-size:15px;font-weight:800;line-height:1.5;padding:1px 9px;background:#F2C14E;color:#000;border-radius:3px;white-space:nowrap}
 .p-badges{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:14px}
-.p-badges .streak{margin-left:0;font-size:15px;padding:3px 8px}
+.p-badges .streak{margin-right:0;font-size:15px;padding:3px 8px}
 .self-saved{display:flex;align-items:center;gap:8px;font-size:17px;color:var(--muted);margin-bottom:10px}
 .self-saved .ic{width:26px;height:26px;stroke:var(--green);stroke-width:2.4;flex-shrink:0}
 .rc{background:var(--ink);color:#fff;padding:16px 16px 18px;border-left:6px solid var(--red);margin-bottom:10px}
@@ -1031,7 +1031,7 @@ function badgesOf(pid,gs){
 }
 const FLAME='<svg class="flame" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 01-10 0c0-2 1-3.2 2-4 .2 1.6 1 2.4 1.8 2.6C10.500 9 11 6 12 3z"/></svg>';
 function streakChip(n){return n>=2?`<span class="streak">${FLAME}${n}연속</span>`:'';}
-function badgesHtml(list){return list.length?`<div class="badges">${list.map(b=>`<span class="badge" title="${esc(b.desc)}">${esc(b.label)}</span>`).join('')}</div>`:'';}
+function badgesHtml(list){return list.length?`<div class="badges">${list.map(b=>`<span class="ach" title="${esc(b.desc)}">${esc(b.label)}</span>`).join('')}</div>`:'';}
 // 내 기록 저장 직후 보여주는 "오늘의 결과"
 function resultData(g,me){
   const others=games.filter(x=>x.id!==g.id);
@@ -1056,7 +1056,7 @@ function resultHtml(g,me){
     <div class="rc-who">#${esc(p?.number??'')} ${esc(p?.name||'')}</div>
     <div class="rc-cells">${cells}</div>
     ${lines.map(l=>`<div class="rc-line">${l}</div>`).join('')}
-    ${d.fresh.length?`<div class="rc-new"><span class="rc-new-lbl">새 배지</span>${d.fresh.map(b=>`<span class="badge">${esc(b.label)}</span>`).join('')}</div>`:''}
+    ${d.fresh.length?`<div class="rc-new"><span class="rc-new-lbl">새 배지</span>${d.fresh.map(b=>`<span class="ach">${esc(b.label)}</span>`).join('')}</div>`:''}
   </div>`;
 }
 function shareResult(){
@@ -2177,7 +2177,7 @@ function renderStats(){
     <thead><tr><th>#</th><th>선수</th><th>팀</th><th style="text-align:right">출석</th></tr></thead>
     <tbody>${att.map((p,i)=>{if(p.gp!==attPrev){attRank=i+1;attPrev=p.gp;}return`<tr>
       <td style="font-weight:700;color:var(--muted)">${attRank}</td>
-      <td style="overflow:hidden;text-overflow:ellipsis">#${p.number} ${p.name}${streakChip(streakOf(p.id,games).cur)}</td>
+      <td style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${streakChip(streakOf(p.id,games).cur)}#${p.number} ${p.name}</td>
       <td>${p.teamName?`<span style="display:inline-flex;align-items:center;gap:4px;overflow:hidden"><span class="team-dot" style="background:${p.teamColor};flex-shrink:0"></span><span style="overflow:hidden;text-overflow:ellipsis">${p.teamName}</span></span>`:'<span style="color:var(--muted)">-</span>'}</td>
       <td style="text-align:right;font-weight:700;white-space:nowrap">${p.gp}<span style="font-weight:400;color:var(--muted)">/${attTotal}</span></td>
     </tr>`;}).join('')}</tbody></table>`;
