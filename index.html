@@ -508,6 +508,7 @@ tr:last-child td{border-bottom:none}
     </div>
     <div class="sub-tabs">
       <button class="sub-tab on" onclick="switchSub('log')">경기 기록</button>
+      <button class="sub-tab" onclick="switchSub('attend')">출석 순위</button>
       <button class="sub-tab" onclick="switchSub('scorers')">득점 순위</button>
       <button class="sub-tab" onclick="switchSub('assists')">어시스트</button>
       <button class="sub-tab" onclick="switchSub('pim')">반칙</button>
@@ -517,6 +518,7 @@ tr:last-child td{border-bottom:none}
       <div class="tbl-wrap" id="sub-scorers" style="display:none"></div>
       <div class="tbl-wrap" id="sub-assists" style="display:none"></div>
       <div class="tbl-wrap" id="sub-pim" style="display:none"></div>
+      <div class="tbl-wrap" id="sub-attend" style="display:none"></div>
       <div class="tbl-wrap" id="sub-log"></div>
     </div>
   </div>
@@ -1959,6 +1961,18 @@ function renderStats(){
   document.getElementById('sub-scorers').innerHTML=pkgTbl(allStats);
   document.getElementById('sub-assists').innerHTML=rankTbl(allStats,'a','어시스트');
   document.getElementById('sub-pim').innerHTML=rankTbl(allStats,'pim','반칙');
+  // 출석 순위: 출전 체크되었거나 기록이 있는 경기 수. 같은 횟수는 같은 순위.
+  const attTotal=games.filter(g=>!g.sched||(g.lineup||[]).length).length;
+  const att=[...allStats].filter(p=>p.gp>0).sort((a,b)=>b.gp-a.gp||(parseInt(a.number)||999)-(parseInt(b.number)||999));
+  let attRank=0,attPrev=null;
+  document.getElementById('sub-attend').innerHTML=!att.length?'<div class="empty">출석 기록 없음</div>':`<table class="stats-table" style="table-layout:fixed;width:100%"><colgroup><col style="width:13%"><col style="width:40%"><col style="width:27%"><col style="width:20%"></colgroup>
+    <thead><tr><th>#</th><th>선수</th><th>팀</th><th style="text-align:right">출석</th></tr></thead>
+    <tbody>${att.map((p,i)=>{if(p.gp!==attPrev){attRank=i+1;attPrev=p.gp;}return`<tr>
+      <td style="font-weight:700;color:var(--muted)">${attRank}</td>
+      <td style="overflow:hidden;text-overflow:ellipsis">#${p.number} ${p.name}</td>
+      <td>${p.teamName?`<span style="display:inline-flex;align-items:center;gap:4px;overflow:hidden"><span class="team-dot" style="background:${p.teamColor};flex-shrink:0"></span><span style="overflow:hidden;text-overflow:ellipsis">${p.teamName}</span></span>`:'<span style="color:var(--muted)">-</span>'}</td>
+      <td style="text-align:right;font-weight:700;white-space:nowrap">${p.gp}<span style="font-weight:400;color:var(--muted)">/${attTotal}</span></td>
+    </tr>`;}).join('')}</tbody></table>`;
   document.getElementById('sub-log').innerHTML=!playedGames().length?'<div class="empty">경기 없음</div>':playedGames().map(g=>`<div class="gl-row">
       <div class="gl-meta">${fmtDate(g.date)} ${g.venue}</div>
       <div class="gl-match"><span class="team-dot" style="background:${g.teamAColor}"></span><span style="font-weight:${g.scoreA>g.scoreB?700:400}">${g.teamAName}</span><span class="sc">${g.scoreA}:${g.scoreB}</span><span style="font-weight:${g.scoreB>g.scoreA?700:400}">${g.teamBName}</span><span class="team-dot" style="background:${g.teamBColor}"></span></div>
@@ -1982,17 +1996,17 @@ function switchTab(name){
     renderStats();
     const activeSub=document.querySelector('.sub-tab.on');
     if(activeSub){
-      const map={'팀 순위':'standings','득점 순위':'scorers','어시스트':'assists','반칙':'pim','경기 기록':'log'};
+      const map={'팀 순위':'standings','득점 순위':'scorers','어시스트':'assists','반칙':'pim','경기 기록':'log','출석 순위':'attend'};
       const key=map[activeSub.textContent.trim()]||'log';
-      ['standings','scorers','assists','pim','log'].forEach(n=>{document.getElementById('sub-'+n).style.display=n===key?'':'none';});
+      ['standings','scorers','assists','pim','log','attend'].forEach(n=>{document.getElementById('sub-'+n).style.display=n===key?'':'none';});
     }
   }
   if(name==='home')renderDash();
 }
 function switchSub(name){
-  const labels={standings:'팀 순위',scorers:'득점 순위',assists:'어시스트',pim:'반칙',log:'경기 기록'};
+  const labels={standings:'팀 순위',scorers:'득점 순위',assists:'어시스트',pim:'반칙',log:'경기 기록',attend:'출석 순위'};
   document.querySelectorAll('.sub-tab').forEach(t=>{t.classList.toggle('on',t.textContent.trim()===labels[name]);});
-  ['standings','scorers','assists','pim','log'].forEach(n=>{document.getElementById('sub-'+n).style.display=n===name?'':'none';});
+  ['standings','scorers','assists','pim','log','attend'].forEach(n=>{document.getElementById('sub-'+n).style.display=n===name?'':'none';});
 }
 
 function renderTeamRegList(){
