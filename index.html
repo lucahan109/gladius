@@ -100,7 +100,7 @@ button,input,select{font-family:inherit;color:inherit}
 
 /* ── 폼 ── */
 .form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
-.form-row.date-venue{grid-template-columns:1fr}
+.form-row.date-venue{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}.form-row.date-venue .fg:last-child{grid-column:1/-1}
 .fg{display:flex;flex-direction:column;gap:6px;min-width:0}
 .fg label{font-size:15px;font-weight:700;color:var(--muted)}
 .fg input,.fg select{height:52px;padding:0 12px;font-size:18px;border:1.5px solid var(--border);border-radius:6px;background:var(--white);color:var(--text);outline:none;width:100%;min-width:0}
@@ -181,6 +181,21 @@ tr:last-child td{border-bottom:none}
 .rec-chips{display:flex;flex-wrap:wrap;gap:6px}
 .rec-chip{background:var(--bg);border-radius:4px;padding:6px 10px;font-size:19px;color:var(--text);white-space:nowrap}
 .rec-chip b{font-weight:800}
+.sb-final.wait{background:var(--amber);color:#000}
+.sb-final.next{background:var(--red);color:#fff}
+.game-links{display:flex;justify-content:flex-end;gap:18px;margin-top:12px}
+.game-links .link-del{margin:0}
+.sec-label{font-family:var(--num);font-weight:700;font-style:italic;font-size:20px;letter-spacing:1px;padding:18px 16px 8px;color:var(--text)}
+.up-wrap{background:var(--white);border-top:1px solid var(--border);border-bottom:1px solid var(--border);margin-bottom:14px}
+.up-wrap summary{cursor:pointer;padding:16px;font-size:18px;font-weight:700;list-style:none;display:flex;justify-content:space-between;align-items:center}
+.up-wrap summary::-webkit-details-marker{display:none}
+.up-wrap summary::after{content:'+';font-size:26px;font-weight:800;line-height:1}
+.up-wrap[open] summary::after{content:'–'}
+.up-row{display:flex;align-items:center;gap:10px;padding:12px 16px;border-top:1px solid var(--border);font-size:17px}
+.up-row .up-when{font-family:var(--num);font-weight:700;font-size:21px;min-width:128px;flex-shrink:0}
+.up-row .up-match{flex:1;min-width:0;color:var(--muted);font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.up-row .up-del{background:none;border:none;color:var(--muted);font-size:15px;text-decoration:underline;padding:8px 0 8px 8px;cursor:pointer;flex-shrink:0}
+.sched-note{font-size:15px;color:var(--muted);margin:-6px 0 14px}
 .link-del{display:block;margin:12px 0 0 auto;background:none;border:none;font-size:15px;color:var(--muted);text-decoration:underline;cursor:pointer;padding:8px 0 0}
 
 /* ── 선수 목록: 등번호 · 이름 · 포지션/구분을 한 줄에 ── */
@@ -350,6 +365,7 @@ tr:last-child td{border-bottom:none}
 @media(max-width:419px){.season-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
 @media(max-width:379px){.stp-btn{width:46px;height:46px}.sb-score{font-size:68px}.p-num{min-width:54px;font-size:34px}}
 @media(max-width:349px){
+  .form-row.date-venue{grid-template-columns:1fr}
   .game-btns{grid-template-columns:repeat(2,1fr)}.logo-sub{display:none}.stp-btn{width:40px;height:40px}
   .p-main{grid-template-columns:auto minmax(0,1fr) auto}.p-tags{grid-column:2/4;grid-row:2}.p-chev{grid-column:3;grid-row:1}
 }
@@ -371,7 +387,7 @@ tr:last-child td{border-bottom:none}
   .back-btn{margin-left:0}
   .dash-grid{grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}.dash-grid .dash-card{margin-bottom:0}
   .team-layout{grid-template-columns:340px 1fr}
-  .form-row.date-venue{grid-template-columns:1fr 1fr}
+  .form-row.date-venue{grid-template-columns:1fr 1fr 2fr}.form-row.date-venue .fg:last-child{grid-column:auto}
   .modal-bg{align-items:center;padding:16px}.modal{border-radius:10px;padding:24px}
   .todo-banner{margin-bottom:14px}
   th:first-child,td:first-child{padding-left:22px}th:last-child,td:last-child{padding-right:22px}
@@ -453,7 +469,8 @@ tr:last-child td{border-bottom:none}
     <details class="card" id="game-form">
       <summary>새 경기 등록</summary>
       <div class="form-row date-venue">
-        <div class="fg"><label for="g-date">날짜</label><input id="g-date" type="date"/></div>
+        <div class="fg"><label for="g-date">날짜</label><input id="g-date" type="date" onchange="onGameDateChange()"/></div>
+        <div class="fg"><label for="g-time">시작 시간</label><input id="g-time" type="time" value="21:00" onchange="updateSchedNote()"/></div>
         <div class="fg"><label for="g-venue">장소</label><input id="g-venue" value="고려대학교 아이스링크" placeholder="고려대학교 아이스링크"/></div>
       </div>
       <div class="match-form">
@@ -461,6 +478,7 @@ tr:last-child td{border-bottom:none}
         <div class="match-colon" aria-hidden="true">:</div>
         <div class="fg"><label for="g-teamB">팀 B</label><select id="g-teamB"><option value="">팀 선택</option></select><input id="g-scoreB" class="score-input" type="number" min="0" value="0" inputmode="numeric" aria-label="팀 B 점수"/></div>
       </div>
+      <div class="sched-note" id="g-sched-note">아직 시작 전인 경기는 예정 경기로 등록되고, 점수는 경기 후에 입력해요.</div>
       <button class="btn btn-primary btn-block" onclick="addGame()">경기 등록</button>
     </details>
     <div id="game-list"></div>
@@ -660,6 +678,19 @@ tr:last-child td{border-bottom:none}
 </div>
 
 <!-- 내 기록 입력 (선수 본인 입력) 모달 -->
+<div class="modal-bg" id="score-modal">
+  <div class="modal">
+    <div class="modal-head"><h3 id="score-title">점수 입력</h3><button class="btn btn-sm btn-ghost" onclick="closeScoreModal()">✕</button></div>
+    <div id="score-meta" style="font-size:16px;color:var(--muted);margin-bottom:12px"></div>
+    <div class="match-form">
+      <div class="fg"><label for="sc-a" id="sc-la">팀 A</label><input id="sc-a" class="score-input" type="number" min="0" value="0" inputmode="numeric"/></div>
+      <div class="match-colon" aria-hidden="true">:</div>
+      <div class="fg"><label for="sc-b" id="sc-lb">팀 B</label><input id="sc-b" class="score-input" type="number" min="0" value="0" inputmode="numeric"/></div>
+    </div>
+    <div class="modal-foot"><button class="btn" onclick="closeScoreModal()">취소</button><button class="btn btn-primary" onclick="saveScore()">점수 저장</button></div>
+  </div>
+</div>
+
 <div class="modal-bg" id="self-modal">
   <div class="modal">
     <div class="modal-head"><h3 id="self-title">내 기록 입력</h3><button class="btn btn-sm btn-ghost" onclick="closeSelfModal()">✕</button></div>
@@ -869,7 +900,7 @@ function getPlayerGameLog(pid){
     const myTeam=myPidsA.includes(pid)?tA:tB;
     const oppTeam=myTeam?.id===g.teamAId?tB:tA;
     const gStr=r?(r.pkgoals?`${r.goals}G+${r.pkgoals}PK`:`${r.goals}G`):'출전';
-    return{date:g.date,myTeam,oppTeam,scoreA:g.scoreA,scoreB:g.scoreB,gStr,assists:r?r.assists:'-',pim:r?r.pim:'-'};
+    return{date:g.date,myTeam,oppTeam,scoreA:g.sched?'–':g.scoreA,scoreB:g.sched?'–':g.scoreB,gStr,assists:r?r.assists:'-',pim:r?r.pim:'-'};
   }).sort((a,b)=>b.date.localeCompare(a.date));
 }
 
@@ -1164,16 +1195,55 @@ async function addGame(){
   const sA=parseInt(document.getElementById('g-scoreA').value)||0;
   const sB=parseInt(document.getElementById('g-scoreB').value)||0;
   const venue=document.getElementById('g-venue').value.trim();
+  const time=document.getElementById('g-time').value||'';
+  const sched=gStart({date,time}).getTime()>Date.now();
   const tA=teams.find(t=>t.id===teamAId),tB=teams.find(t=>t.id===teamBId);
   await window._addDoc(window._col(window._db,`seasons/${curSeasonId}/games`),{
-    date,venue:venue||'-',
+    date,time,sched,venue:venue||'-',
     teamAId,teamAName:tA?.name||'',teamAColor:tA?.color||'#999',
     teamBId,teamBName:tB?.name||'',teamBColor:tB?.color||'#999',
-    scoreA:sA,scoreB:sB,records:[],lineup:[],mvpVotes:{},createdAt:Date.now()
+    scoreA:sched?0:sA,scoreB:sched?0:sB,records:[],lineup:[],mvpVotes:{},createdAt:Date.now()
   });
   document.getElementById('g-scoreA').value=0;document.getElementById('g-scoreB').value=0;
   document.getElementById('g-date').value='';
   document.getElementById('g-venue').value='고려대학교 아이스링크';
+  updateSchedNote();
+}
+// ── 예정 경기 / 점수 입력 ──
+// sched=true : 아직 결과(점수)가 없는 경기. 순위·전적·통계에서 빠진다.
+function gStart(g){return new Date(`${g.date}T${g.time||'00:00'}:00`);}
+function gStarted(g){return gStart(g).getTime()<=Date.now();}
+function playedGames(){return games.filter(g=>!g.sched);}
+function fmtWhen(g){return fmtDate(g.date)+(g.time?` ${g.time}`:'');}
+function gScore(g){return g.sched?'결과 입력 전':`${g.scoreA}:${g.scoreB}`;}
+function onGameDateChange(){
+  const v=document.getElementById('g-date').value;
+  if(v){const d=new Date(v+'T00:00:00').getDay();if(d===0)document.getElementById('g-time').value='21:00';if(d===3)document.getElementById('g-time').value='22:00';}
+  updateSchedNote();
+}
+function updateSchedNote(){
+  const el=document.getElementById('g-sched-note');if(!el)return;
+  const date=document.getElementById('g-date').value,time=document.getElementById('g-time').value;
+  const future=date&&gStart({date,time}).getTime()>Date.now();
+  el.textContent=future?'시작 전인 경기라 예정 경기로 등록돼요. 점수는 경기 후에 입력하면 됩니다.':'아직 시작 전인 경기는 예정 경기로 등록되고, 점수는 경기 후에 입력해요.';
+  document.getElementById('g-scoreA').disabled=!!future;document.getElementById('g-scoreB').disabled=!!future;
+}
+let scoreGameId=null;
+function openScoreModal(gid){
+  const g=games.find(x=>x.id===gid);if(!g)return;
+  scoreGameId=gid;
+  document.getElementById('score-title').textContent=g.sched?'점수 입력':'점수 수정';
+  document.getElementById('score-meta').textContent=fmtWhen(g);
+  document.getElementById('sc-la').textContent=g.teamAName;document.getElementById('sc-lb').textContent=g.teamBName;
+  document.getElementById('sc-a').value=g.scoreA||0;document.getElementById('sc-b').value=g.scoreB||0;
+  document.getElementById('score-modal').classList.add('open');
+}
+function closeScoreModal(){document.getElementById('score-modal').classList.remove('open');scoreGameId=null;}
+async function saveScore(){
+  if(!scoreGameId)return;
+  const a=Math.max(0,parseInt(document.getElementById('sc-a').value)||0),b=Math.max(0,parseInt(document.getElementById('sc-b').value)||0);
+  const gid=scoreGameId;closeScoreModal();
+  await window._updateDoc(gameRef(gid),{scoreA:a,scoreB:b,sched:false});
 }
 async function removeGame(id){
   if(!checkPwd()){alert('암호가 틀렸습니다');return;}
@@ -1190,7 +1260,10 @@ function fmtDate(dateStr){
 function renderGameList(){
   const el=document.getElementById('game-list');if(!el)return;
   if(!games.length){el.innerHTML='<div class="empty">등록된 경기가 없습니다</div>';return;}
-  el.innerHTML=games.map(g=>{
+  const upcoming=games.filter(g=>g.sched&&!gStarted(g)).reverse();
+  const shown=games.filter(g=>!g.sched||gStarted(g));
+  const upHtml=upcoming.length?`<details class="up-wrap"${shown.length?'':' open'}><summary>예정 경기 ${upcoming.length}경기 · 다음 ${esc(fmtWhen(upcoming[0]).slice(5))}</summary>${upcoming.map(g=>`<div class="up-row"><span class="up-when">${esc(fmtWhen(g).slice(5))}</span><span class="up-match">${esc(g.teamAName)} vs ${esc(g.teamBName)}</span><button class="up-del" onclick="removeGame('${g.id}')">삭제</button></div>`).join('')}</details>`:'';
+  el.innerHTML=upHtml+shown.map(g=>{
     const w=g.scoreA>g.scoreB?'A':g.scoreA<g.scoreB?'B':'TIE';
     const tA=teams.find(t=>t.id===g.teamAId),tB=teams.find(t=>t.id===g.teamBId);
     const pidsA=(tA?.players||[]).map(pm=>pm.pid||pm);
@@ -1206,17 +1279,18 @@ function renderGameList(){
     return`<div class="game-card">
       <div class="sb">
         <span class="sb-strip l" style="background:${g.teamAColor}"></span><span class="sb-strip r" style="background:${g.teamBColor}"></span>
-        <div class="sb-top"><b>${fmtDate(g.date)}</b><span class="sb-final">FINAL</span></div>
+        <div class="sb-top"><b>${fmtWhen(g)}</b>${g.sched?'<span class="sb-final wait">결과 대기</span>':'<span class="sb-final">FINAL</span>'}</div>
         <div class="sb-venue">${g.venue}</div>
         <div class="scoreboard">
           <div class="sb-team ${w==='B'?'lose':''}">${g.teamAName}</div>
-          <div class="sb-score" aria-label="${g.scoreA} 대 ${g.scoreB}"><span class="${w==='B'?'lose':''}">${g.scoreA}</span><span class="colon">:</span><span class="${w==='A'?'lose':''}">${g.scoreB}</span></div>
+          <div class="sb-score" aria-label="${g.scoreA} 대 ${g.scoreB}"><span class="${w==='B'?'lose':''}">${g.sched?'–':g.scoreA}</span><span class="colon">:</span><span class="${w==='A'?'lose':''}">${g.sched?'–':g.scoreB}</span></div>
           <div class="sb-team right ${w==='A'?'lose':''}">${g.teamBName}</div>
         </div>
         ${mvpP?`<div class="sb-mvp"><span class="tag-mvp">MVP</span>#${mvpP.number} ${mvpP.name}</div>`:''}
       </div>
       <div class="game-body">
         <button class="btn btn-me btn-block" onclick="openSelfModal('${g.id}')">내 기록 입력</button>
+        ${g.sched?`<button class="btn btn-primary btn-block" style="margin-top:8px" onclick="openScoreModal('${g.id}')">경기 점수 입력</button>`:''}
         <div class="game-btns">
           <button class="btn" onclick="openLineupModal('${g.id}')">${IC.check}출전 체크</button>
           <button class="btn" onclick="openRecModal('${g.id}')">${IC.edit}기록 관리</button>
@@ -1225,7 +1299,7 @@ function renderGameList(){
         </div>
         ${selfStatusHtml(g)}
         <div class="game-records">${(teamBlock(g.teamAColor,g.teamAName,recsA)+teamBlock(g.teamBColor,g.teamBName,recsB))||'개인 기록 없음'}</div>
-        <button class="link-del" onclick="removeGame('${g.id}')">경기 삭제</button>
+        <div class="game-links"><button class="link-del" onclick="openScoreModal('${g.id}')">${g.sched?'점수 입력':'점수 수정'}</button><button class="link-del" onclick="removeGame('${g.id}')">경기 삭제</button></div>
       </div>
     </div>`;
   }).join('');
@@ -1236,7 +1310,7 @@ function openLineupModal(gid){
   curGameId=gid;
   const g=games.find(x=>x.id===gid);
   document.getElementById('lineup-title').textContent=`출전 선수 — ${g.teamAName} vs ${g.teamBName}`;
-  document.getElementById('lineup-meta').textContent=`${fmtDate(g.date)} · ${g.scoreA}:${g.scoreB}`;
+  document.getElementById('lineup-meta').textContent=`${fmtWhen(g)} · ${gScore(g)}`;
   renderLineupPills();
   document.getElementById('lineup-modal').classList.add('open');
 }
@@ -1247,7 +1321,7 @@ function openRecModal(gid){
   curGameId=gid;selPlayerId=null;
   const g=games.find(x=>x.id===gid);
   document.getElementById('rec-title').textContent=`기록 입력 — ${g.teamAName} vs ${g.teamBName}`;
-  document.getElementById('rec-meta').textContent=`${fmtDate(g.date)} · ${g.scoreA}:${g.scoreB}`;
+  document.getElementById('rec-meta').textContent=`${fmtWhen(g)} · ${gScore(g)}`;
   document.getElementById('rec-sel').textContent='';
   document.getElementById('rec-g').value=0;document.getElementById('rec-pkg').value=0;
   document.getElementById('rec-a').value=0;document.getElementById('rec-pim').value=0;
@@ -1381,7 +1455,7 @@ function requestRecords(gid){
   const g=games.find(x=>x.id===gid);if(!g)return;
   const st=gamePending(g);
   const url=selfLink(gid);
-  let text=`🏒 GLADIUS 경기 기록 입력 요청\n${fmtDate(g.date)} ${g.teamAName} ${g.scoreA} : ${g.scoreB} ${g.teamBName}\n아래 링크에서 본인 기록을 직접 입력해주세요!`;
+  let text=`🏒 GLADIUS 경기 기록 입력 요청\n${fmtDate(g.date)} ${g.teamAName} ${g.sched?'vs':`${g.scoreA} : ${g.scoreB}`} ${g.teamBName}\n아래 링크에서 본인 기록을 직접 입력해주세요!`;
   if(g.reqAt&&st.done>0&&st.pending.length)text+=`\n아직 미입력: ${st.pending.map(pid=>players.find(p=>p.id===pid)?.name||'?').join(', ')}`;
   // 요청 보낸 경기로 표시 → 경기 카드에 입력 현황, 홈에 미입력 알림이 뜸
   window._updateDoc(gameRef(gid),{reqAt:Date.now()}).catch(()=>{});
@@ -1404,7 +1478,7 @@ function tryOpenPending(){
   if(!games.some(x=>x.id===gid)){alert('해당 경기를 찾을 수 없어요. 삭제되었을 수 있습니다.');return;}
   switchTab('games');openSelfModal(gid);
 }
-function afterData(){renderTodo();if(selfGameId)renderSelf();}
+function afterData(){renderTodo();if(selfGameId)renderSelf();autoPrompt();}
 
 // ── 내 기록 입력 모달 ──
 function loadSelfVals(g,me){
@@ -1440,7 +1514,7 @@ function renderSelf(){
   const g=games.find(x=>x.id===selfGameId);
   if(!g){body.innerHTML='<div class="empty">경기 정보를 불러오는 중…</div>';return;}
   document.getElementById('self-title').textContent=`내 기록 입력 — ${g.teamAName} vs ${g.teamBName}`;
-  document.getElementById('self-meta').textContent=`${fmtDate(g.date)} · ${g.scoreA}:${g.scoreB} · ${g.venue||''}`;
+  document.getElementById('self-meta').textContent=`${fmtWhen(g)} · ${gScore(g)} · ${g.venue||''}`;
   if(!players.length||!teams.length){body.innerHTML='<div class="empty">선수 명단을 불러오는 중…</div>';return;}
   const roster=gameRoster(g);
   const me=getMe();
@@ -1546,13 +1620,45 @@ async function selfAbsent(){
   if(selfGameId===gid)renderSelf();
 }
 // ── 홈: 내가 아직 입력 안 한 경기 알림 ──
+// 경기 당일 알림: 경기 시작 시각부터 다음 날 자정까지, 아직 본인 기록이 없는 사람에게
+// 홈 배너와 (기기당 경기마다 한 번) 입력 창을 띄운다. 기록 요청을 보낸 경기는 기간 제한 없이 배너 유지.
+function inPromptWindow(g){
+  const n=Date.now(),end=new Date(g.date+'T00:00:00').getTime()+2*864e5;
+  return n>=gStart(g).getTime()&&n<end;
+}
+function needsMine(g,me){
+  if(!me)return true;
+  if((g.absent||[]).includes(me))return false;
+  if((g.records||[]).some(r=>r.playerId===me))return false;
+  const lineup=g.lineup||[],selfIn=g.selfIn||[];
+  if(lineup.some(pid=>!selfIn.includes(pid)))return lineup.includes(me); // 운영자가 출전 체크를 해둔 경기
+  return true;
+}
+function dayWord(g){
+  const t=new Date();t.setHours(0,0,0,0);
+  const d=Math.round((t.getTime()-new Date(g.date+'T00:00:00').getTime())/864e5);
+  return d<=0?'오늘':d===1?'어제':'지난';
+}
+function todoGames(){
+  const me=getMe();
+  if(!curSeasonId||!players.length)return[];
+  return games.filter(g=>(inPromptWindow(g)&&needsMine(g,me))||(me&&g.reqAt&&gamePending(g).pending.includes(me)));
+}
 function renderTodo(){
   const el=document.getElementById('home-todo');if(!el)return;
-  const me=getMe();
-  if(!me||!curSeasonId){el.innerHTML='';return;}
-  const todo=games.filter(g=>g.reqAt&&gamePending(g).pending.includes(me)).slice(0,3);
-  el.innerHTML=todo.map(g=>`<button class="todo-banner" onclick="openSelfModal('${g.id}')"><span class="todo-txt"><b>내 기록을 입력해주세요</b>${esc(fmtDate(g.date))} ${esc(g.teamAName)} vs ${esc(g.teamBName)}</span><span class="todo-go">입력하기</span></button>`).join('');
+  el.innerHTML=todoGames().slice(0,3).map(g=>`<button class="todo-banner" onclick="openSelfModal('${g.id}')"><span class="todo-txt"><b>${dayWord(g)} 경기 내 기록을 남겨주세요</b>${esc(fmtWhen(g))} ${esc(g.teamAName)} vs ${esc(g.teamBName)}</span><span class="todo-go">입력하기</span></button>`).join('');
 }
+function autoPrompt(){
+  if(pendingLink||!players.length||!teams.length)return;
+  if(document.querySelector('.modal-bg.open'))return;
+  const me=getMe();
+  const g=games.find(x=>inPromptWindow(x)&&needsMine(x,me));
+  if(!g)return;
+  const key='gladius_prompted_'+g.id;
+  try{if(localStorage.getItem(key))return;localStorage.setItem(key,'1');}catch(e){return;}
+  openSelfModal(g.id);
+}
+setInterval(()=>{renderTodo();autoPrompt();},60000);
 
 // ── MVP 투표 ──
 let curMvpGameId=null;
@@ -1561,7 +1667,7 @@ function openMvpModal(gid){
   curMvpGameId=gid;
   const g=games.find(x=>x.id===gid);
   document.getElementById('mvp-title').textContent=`MVP 투표 — ${g.teamAName} vs ${g.teamBName}`;
-  document.getElementById('mvp-meta').textContent=`${g.date} · ${g.scoreA}:${g.scoreB}`;
+  document.getElementById('mvp-meta').textContent=`${g.date} · ${gScore(g)}`;
   renderMvpCandidates();
   document.getElementById('mvp-modal').classList.add('open');
 }
@@ -1611,7 +1717,7 @@ function renderDash(){
 
   let totalGoalsDash=0;
   games.forEach(g=>(g.records||[]).forEach(r=>totalGoalsDash+=r.goals+(r.pkgoals||0)));
-  document.getElementById('h-games').textContent=games.length;
+  document.getElementById('h-games').textContent=playedGames().length;
   document.getElementById('h-goals').textContent=totalGoalsDash;
 
   // 팀 간 전적 (팀이 2개 이상일 때 대표 전적)
@@ -1619,7 +1725,7 @@ function renderDash(){
     const ts={};
     teams.forEach(t=>{ts[t.id]={name:t.name,color:t.color,w:0};});
     games.forEach(g=>{
-      if(!ts[g.teamAId]||!ts[g.teamBId])return;
+      if(g.sched||!ts[g.teamAId]||!ts[g.teamBId])return;
       if(g.scoreA>g.scoreB)ts[g.teamAId].w++;
       else if(g.scoreB>g.scoreA)ts[g.teamBId].w++;
     });
@@ -1699,7 +1805,7 @@ function renderDash(){
   document.getElementById('dash-assists').innerHTML=splitRankHtml(allStats,'a','A');
 
   // 최근 경기 — 승리팀 강조 + 요일
-  const recent=[...games].slice(0,5);
+  const recent=playedGames().slice(0,5);
   document.getElementById('dash-recent').innerHTML=recent.length?recent.map(g=>{
     const w=g.scoreA>g.scoreB?'A':g.scoreA<g.scoreB?'B':'TIE';
     return`<div class="recent-game">
@@ -1727,13 +1833,13 @@ function renderStats(){
   let totalGoals=0;
   games.forEach(g=>(g.records||[]).forEach(r=>totalGoals+=r.goals+(r.pkgoals||0)));
   document.getElementById('st-p').textContent=players.length;
-  document.getElementById('st-g').textContent=games.length;
+  document.getElementById('st-g').textContent=playedGames().length;
   document.getElementById('st-t').textContent=teams.length;
   document.getElementById('st-goals').textContent=totalGoals;
   const ts={};
   teams.forEach(t=>{ts[t.id]={name:t.name,color:t.color,w:0,l:0,d:0,gf:0,ga:0};});
   games.forEach(g=>{
-    if(!ts[g.teamAId]||!ts[g.teamBId])return;
+    if(g.sched||!ts[g.teamAId]||!ts[g.teamBId])return;
     ts[g.teamAId].gf+=g.scoreA;ts[g.teamAId].ga+=g.scoreB;
     ts[g.teamBId].gf+=g.scoreB;ts[g.teamBId].ga+=g.scoreA;
     if(g.scoreA>g.scoreB){ts[g.teamAId].w++;ts[g.teamBId].l++;}
@@ -1779,7 +1885,7 @@ function renderStats(){
   document.getElementById('sub-scorers').innerHTML=pkgTbl(allStats);
   document.getElementById('sub-assists').innerHTML=rankTbl(allStats,'a','어시스트');
   document.getElementById('sub-pim').innerHTML=rankTbl(allStats,'pim','반칙');
-  document.getElementById('sub-log').innerHTML=!games.length?'<div class="empty">경기 없음</div>':games.map(g=>`<div class="gl-row">
+  document.getElementById('sub-log').innerHTML=!playedGames().length?'<div class="empty">경기 없음</div>':playedGames().map(g=>`<div class="gl-row">
       <div class="gl-meta">${fmtDate(g.date)} ${g.venue}</div>
       <div class="gl-match"><span class="team-dot" style="background:${g.teamAColor}"></span><span style="font-weight:${g.scoreA>g.scoreB?700:400}">${g.teamAName}</span><span class="sc">${g.scoreA}:${g.scoreB}</span><span style="font-weight:${g.scoreB>g.scoreA?700:400}">${g.teamBName}</span><span class="team-dot" style="background:${g.teamBColor}"></span></div>
     </div>`).join('');
@@ -1830,7 +1936,7 @@ function renderTeamRegList(){
     </div>`).join('');
 }
 
-document.getElementById('g-date').valueAsDate=new Date();
+(function(){const n=new Date(),p=x=>String(x).padStart(2,'0');document.getElementById('g-date').value=`${n.getFullYear()}-${p(n.getMonth()+1)}-${p(n.getDate())}`;onGameDateChange();})();
 updateGates();
 </script>
 </body>
