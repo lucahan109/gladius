@@ -420,6 +420,8 @@ tr:last-child td{border-bottom:none}
 .cmt-chip.on{background:#14171A;border-color:#14171A;color:#fff}
 .cmt-re{font-size:15px}
 .rp-cmt{display:flex;align-items:baseline;gap:8px;font-size:17px;padding:4px 0}.rp-cmt i{font-style:normal;color:#8A9199;font-size:14px;flex-shrink:0}.rp-cmt span{min-width:0}.rp-cmt b{margin-left:auto;flex-shrink:0;font-size:14px;color:#F2C14E}
+.mo-st{font-family:var(--font,inherit);font-style:normal;font-size:14px;font-weight:800;letter-spacing:0;padding:2px 8px;border-radius:4px;background:#FFE9A8;color:#7A5A00;vertical-align:middle;margin-left:6px}.mo-st.done{background:#187F84;color:#fff}
+.mo-note{font-size:14px;color:#7A5A00;margin:6px 0 2px}
 .mo-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:15px;color:var(--muted);margin-bottom:2px}
 .mo-btn{width:44px;height:40px;font-size:24px;line-height:1;border:1.5px solid var(--border);border-radius:6px;background:var(--white);color:var(--text);cursor:pointer}.mo-btn:disabled{opacity:.3}
 .rp-line{display:flex;justify-content:space-between;gap:10px;font-size:18px;padding:3px 0}
@@ -1839,7 +1841,9 @@ function monthAwards(off){
   const top=k=>{const m=Math.max(0,...Object.values(tally).map(t=>t[k]));return m>0?{val:m,ids:Object.keys(tally).filter(pid=>tally[pid][k]===m)}:null;};
   const gkL=Object.entries(tally).filter(([,t])=>t.gag>0).map(([pid,t])=>({pid,avg:t.ga/t.gag}));
   const gkMin=gkL.length?Math.min(...gkL.map(x=>x.avg)):null;
-  return{ym,label:`${d.getFullYear()}년 ${d.getMonth()+1}월`,short:`${d.getMonth()+1}월`,n:gs.length,goal:top('g'),ast:top('a'),mvp:top('mvp'),att:top('gp'),
+  // 그 달에 남은 예정 경기가 있거나 아직 그 달이 안 끝났으면 '진행 중'
+  const left=games.filter(g=>g.sched&&g.date.slice(0,7)===ym).length,done=left===0&&(off<0||gs.length>0);
+  return{ym,left,done,status:done?'확정':`진행 중${left?` · 남은 ${left}경기`:''}`,label:`${d.getFullYear()}년 ${d.getMonth()+1}월`,short:`${d.getMonth()+1}월`,n:gs.length,goal:top('g'),ast:top('a'),mvp:top('mvp'),att:top('gp'),
     gk:gkMin===null?null:{val:gkMin.toFixed(1),ids:gkL.filter(x=>x.avg===gkMin).map(x=>x.pid)}};
 }
 function monthRows(m){return[['득점왕',m.goal,'골'],['도움왕',m.ast,'A'],['MVP',m.mvp,'회'],['개근',m.att,'경기'],['골리',m.gk,'실점']].filter(r=>r[1]);}
@@ -1849,10 +1853,10 @@ function renderMonth(){
   const el=document.getElementById('dash-month');if(!el)return;
   if(monthOff===null)monthOff=monthAwards(0).n?0:(monthAwards(-1).n?-1:0);
   const m=monthAwards(monthOff),rows=monthRows(m);
-  const h=document.getElementById('dash-month-h');if(h)h.textContent=`${m.short} 시상`;
+  const h=document.getElementById('dash-month-h');if(h)h.innerHTML=`${m.short} 시상 <span class="mo-st ${m.done?'done':''}">${m.done?'확정':'진행 중'}</span>`;
   const row=(t,x,unit)=>{const l=awSort(x.ids),many=l.length>1;return`<div class="wk-row"${many?` onclick="this.classList.toggle('open')" style="cursor:pointer"`:''}><span class="wk-t">${t}</span><span class="wk-n">${esc(aw1(l[0]))}${many?`<i class="wk-more">외 ${l.length-1}명</i>`:''}</span><span class="wk-v">${x.val}<small>${unit}</small></span>${many?`<div class="wk-all">${l.map(id=>esc(aw1(id))).join(', ')}</div>`:''}</div>`;};
-  el.innerHTML=`<div class="mo-nav"><button type="button" class="mo-btn" onclick="monthMove(-1)" aria-label="이전 달">‹</button><span>${m.label} · ${m.n}경기</span><button type="button" class="mo-btn" onclick="monthMove(1)" aria-label="다음 달"${monthOff>=0?' disabled':''}>›</button></div>
-    ${rows.length?rows.map(r=>row(r[0],r[1],r[2])).join('')+`<button class="btn btn-block btn-share" style="margin-top:12px" onclick="shareMonthImage()">${IC.horn}이미지로 공유하기</button>`:'<div class="empty" style="padding:18px 0">이 달은 기록된 경기가 없어요</div>'}`;
+  el.innerHTML=`<div class="mo-nav"><button type="button" class="mo-btn" onclick="monthMove(-1)" aria-label="이전 달">‹</button><span>${m.label} · ${m.n}경기${m.left?` · 남은 ${m.left}경기`:''}</span><button type="button" class="mo-btn" onclick="monthMove(1)" aria-label="다음 달"${monthOff>=0?' disabled':''}>›</button></div>
+    ${rows.length?(m.done?'':`<div class="mo-note">아직 확정 전이에요. 지금까지의 1위예요.</div>`)+rows.map(r=>row(r[0],r[1],r[2])).join('')+`<button class="btn btn-block btn-share" style="margin-top:12px" onclick="shareMonthImage()">${IC.horn}${m.done?'이미지로 공유하기':'중간 순위 공유하기'}</button>`:'<div class="empty" style="padding:18px 0">이 달은 기록된 경기가 없어요</div>'}`;
 }
 function monthMove(d){monthOff=Math.min(0,(monthOff||0)+d);renderMonth();}
 async function drawMonthImage(off){
@@ -1860,9 +1864,9 @@ async function drawMonthImage(off){
   const m=monthAwards(off),rows=monthRows(m),W=1080,H=470+rows.length*190+110,[c,ctx]=cvNew(W,H);
   ctx.fillStyle=CV.ink;ctx.fillRect(0,0,W,H);ctx.fillStyle=CV.org;ctx.fillRect(0,0,20,H);
   cvLogo(ctx,560,40,600,'#fff',.05);
-  cvBrand(ctx,W,120,'월간 시상');
+  cvBrand(ctx,W,120,m.done?'월간 시상':'월간 시상 · 중간 순위');
   cvText(ctx,`${m.short} 시상`,60,300,{font:`italic 800 150px ${F_DISP}`,fill:'#fff'});
-  cvText(ctx,`${m.label} · ${m.n}경기`,60,370,{font:`600 36px ${F_TXT}`,fill:'#C9CED3'});
+  cvText(ctx,`${m.label} · ${m.n}경기 · ${m.status}`,60,370,{font:`600 36px ${F_TXT}`,fill:m.done?'#C9CED3':'#F2C14E'});
   let y=470;
   rows.forEach(r=>{
     ctx.fillStyle='#2E343C';ctx.fillRect(60,y-40,W-120,3);
