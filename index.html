@@ -758,7 +758,6 @@ button.it{font:inherit;color:inherit;cursor:pointer;width:100%;position:relative
       <div class="sched-note" id="g-sched-note">아직 시작 전인 경기는 예정 경기로 등록되고, 점수는 경기 후에 입력해요.</div>
       <button class="btn btn-primary btn-block" onclick="addGame()">경기 등록</button>
     </details>
-    <div id="game-pre"></div>
     <div id="game-list"></div>
   </div>
 </section>
@@ -2208,7 +2207,7 @@ function preHtml(g){
 }
 function renderPre(){
   const g=curSeasonId?preGames()[0]:null,html=g?preHtml(g):'';
-  ['home-pre','game-pre'].forEach(id=>{const el=document.getElementById(id);if(el)el.innerHTML=html;});
+  const el=document.getElementById('home-pre');if(el)el.innerHTML=html;
 }
 function guessResHtml(g){
   const tot=gTotal(g),best=guessBest(g);if(tot==null||!best.length)return'';
