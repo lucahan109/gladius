@@ -92,8 +92,8 @@ body:not(.admin) .game-btns{display:none}
 .btn-new-season.danger{color:#FF7A82}
 
 /* ── 하단 탭 ── */
-.nav-tabs{position:fixed;left:0;right:0;bottom:0;z-index:60;background:var(--ink);border-top:1px solid #2A3038;display:grid;grid-template-columns:repeat(5,1fr);padding-bottom:env(safe-area-inset-bottom)}
-.nav-tab{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;height:var(--tabbar-h);border:none;background:none;font-size:16px;font-weight:600;color:var(--silver);cursor:pointer;touch-action:manipulation}
+.nav-tabs{position:fixed;left:0;right:0;bottom:0;z-index:60;background:var(--ink);border-top:1px solid #2A3038;display:grid;grid-template-columns:repeat(6,1fr);padding-bottom:env(safe-area-inset-bottom)}
+.nav-tab{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;height:var(--tabbar-h);border:none;background:none;padding:0;font-size:15px;font-weight:600;color:var(--silver);cursor:pointer;touch-action:manipulation}
 .nav-tab svg{width:27px;height:27px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .nav-tab.active{color:#fff;font-weight:800}
 .nav-tab.active::before{content:'';position:absolute;top:0;left:16%;right:16%;height:5px;background:var(--red);transform:skewX(-24deg)}
@@ -409,7 +409,7 @@ tr:last-child td{border-bottom:none}
 .home-fold>summary span{flex:1;min-width:0;font-size:14px;font-weight:600;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .home-fold>summary::after{content:'펼치기';font-size:15px;font-weight:400;text-decoration:underline;flex-shrink:0}
 .home-fold[open]>summary::after{content:'접기'}
-.home-fold .hf-in{padding:0 14px 14px}.home-fold>.stat-grid,.home-fold>.dash-grid,.home-fold>.card{margin-left:10px;margin-right:10px}
+.home-fold .hf-in{padding:0 14px 14px}#stats-dash{margin-bottom:16px}
 .home-fold .ms-box{border:none;padding:0;margin:0 0 14px}
 .help-list{margin:0;padding-left:20px;font-size:16px;line-height:1.55}.help-list li{margin-bottom:6px}
 .hm-top{display:flex;gap:12px;align-items:center}
@@ -710,6 +710,7 @@ button.it{font:inherit;color:inherit;cursor:pointer;width:100%;position:relative
 <nav class="nav-tabs" aria-label="메뉴">
   <button class="nav-tab active" data-tab="home" onclick="switchTab('home')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h13V10"/></svg>홈</button>
   <button class="nav-tab" data-tab="games" onclick="switchTab('games')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3l6 13h7"/><ellipse cx="6.5" cy="19" rx="3.2" ry="1.7"/></svg>경기</button>
+  <button class="nav-tab" data-tab="mission" onclick="switchTab('mission')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4"/><path d="M6 5h11l-2.500 3.500L17 12H6"/></svg>미션</button>
   <button class="nav-tab" data-tab="stats" onclick="switchTab('stats')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-6"/></svg>통계</button>
   <button class="nav-tab" data-tab="players" onclick="switchTab('players')"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg>선수</button>
   <button class="nav-tab" data-tab="badges" onclick="switchTab('badges')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 2.5v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9v-6z"/><path d="M12 8.2l1.2 2.5 2.700.3-2 1.900.5 2.700-2.400-1.3-2.400 1.3.5-2.700-2-1.900 2.700-.3z"/></svg>배지</button>
@@ -724,35 +725,8 @@ button.it{font:inherit;color:inherit;cursor:pointer;width:100%;position:relative
     <div id="home-todo"></div>
     <div id="home-me"></div>
     <div id="home-pre"></div>
-    <div id="home-mission"></div>
+    <div id="home-mlink"></div>
     <div id="home-news"></div>
-    <div id="home-cup"></div>
-    <div id="home-feed"></div>
-    <details class="home-fold"><summary>시즌 기록과 순위<span>득점 · 어시스트 · 배지 · 월간 시상</span></summary>
-    <div class="stat-grid">
-      <div class="stat-box"><div class="num" id="h-games">0</div><div class="lbl">총 경기</div></div>
-      <div class="stat-box"><div class="num" id="h-goals">0</div><div class="lbl">총 득점</div></div>
-      <div class="stat-box"><div class="num" id="h-record">-</div><div class="lbl">팀 간 전적</div></div>
-      <div class="stat-box"><div class="num txt" id="h-hot">-</div><div class="lbl">이번 주 핫</div></div>
-    </div>
-    <div class="dash-grid">
-      <div class="dash-card wk-card"><h3 id="dash-hot-h">이번 주 타이틀</h3><div id="dash-hot"></div></div>
-      <div class="dash-card wk-card"><h3 id="dash-month-h">월간 시상</h3><div id="dash-month"></div></div>
-      <div class="dash-card"><h3>득점 TOP 5</h3><div id="dash-scorers"></div></div>
-      <div class="dash-card"><h3>어시스트 TOP 5</h3><div id="dash-assists"></div></div>
-      <div class="dash-card"><h3>배지 TOP 5</h3><div id="dash-badges"></div></div>
-      <div class="dash-card"><h3>최근 경기</h3><div id="dash-recent"></div></div>
-    </div>
-    <div class="card"><div class="card-title">시즌 MVP 순위</div><div id="dash-mvp-rank"></div></div>
-    </details>
-    <details class="home-fold"><summary>게임 방법<span>XP 얻는 법</span></summary><div class="hf-in"><ul class="help-list">
-      <li><b>경기 전</b> 참석 응답을 하고 그대로 지키면 +5, 총 골 수를 맞히면 +5(가장 가까우면 +10 더)</li>
-      <li><b>경기 날</b> 출석하면 +50</li>
-      <li><b>경기 뒤</b> 다음 날까지 내 기록을 직접 입력하면 +30, MVP 투표 +10, 골·어시스트 하나에 +5(한 경기 20까지)</li>
-      <li><b>두 경기마다</b> 팀 미션을 달성하면 +30, 골리는 평균 5실점 이하면 +30</li>
-      <li><b>경기마다</b> 나온 사람 중 한 명이 행운의 퍽 +30</li>
-      <li>XP가 쌓이면 레벨이 오르고 캐릭터가 장비를 하나씩 입어요. 레벨은 시즌마다 새로 시작해요.</li>
-    </ul></div></details>
   </div>
 </section>
 
@@ -801,6 +775,21 @@ button.it{font:inherit;color:inherit;cursor:pointer;width:100%;position:relative
 </section>
 
 <!-- ══ 통계 ══ -->
+<section id="tab-mission" class="section">
+  <div class="top-bar"><h2>미션</h2></div>
+  <div id="home-mission"></div>
+  <div id="home-cup"></div>
+  <div id="home-feed"></div>
+    <details class="home-fold"><summary>게임 방법<span>XP 얻는 법</span></summary><div class="hf-in"><ul class="help-list">
+      <li><b>경기 전</b> 참석 응답을 하고 그대로 지키면 +5, 총 골 수를 맞히면 +5(가장 가까우면 +10 더)</li>
+      <li><b>경기 날</b> 출석하면 +50</li>
+      <li><b>경기 뒤</b> 다음 날까지 내 기록을 직접 입력하면 +30, MVP 투표 +10, 골·어시스트 하나에 +5(한 경기 20까지)</li>
+      <li><b>두 경기마다</b> 팀 미션을 달성하면 +30, 골리는 평균 5실점 이하면 +30</li>
+      <li><b>경기마다</b> 나온 사람 중 한 명이 행운의 퍽 +30</li>
+      <li>XP가 쌓이면 레벨이 오르고 캐릭터가 장비를 하나씩 입어요. 레벨은 시즌마다 새로 시작해요.</li>
+    </ul></div></details>
+</section>
+
 <section id="tab-stats" class="section">
   <div id="stats-no-season" class="empty" style="display:none">시즌을 먼저 선택하거나 만들어 주세요</div>
   <div id="stats-content" style="display:none">
@@ -809,6 +798,23 @@ button.it{font:inherit;color:inherit;cursor:pointer;width:100%;position:relative
       <div class="stat-box"><div class="num" id="st-g">0</div><div class="lbl">경기</div></div>
       <div class="stat-box"><div class="num" id="st-t">0</div><div class="lbl">팀</div></div>
       <div class="stat-box"><div class="num" id="st-goals">0</div><div class="lbl">총 득점</div></div>
+    </div>
+    <div id="stats-dash">
+    <div class="stat-grid">
+      <div class="stat-box"><div class="num" id="h-games">0</div><div class="lbl">총 경기</div></div>
+      <div class="stat-box"><div class="num" id="h-goals">0</div><div class="lbl">총 득점</div></div>
+      <div class="stat-box"><div class="num" id="h-record">-</div><div class="lbl">팀 간 전적</div></div>
+      <div class="stat-box"><div class="num txt" id="h-hot">-</div><div class="lbl">이번 주 핫</div></div>
+    </div>
+    <div class="dash-grid">
+      <div class="dash-card wk-card"><h3 id="dash-hot-h">이번 주 타이틀</h3><div id="dash-hot"></div></div>
+      <div class="dash-card wk-card"><h3 id="dash-month-h">월간 시상</h3><div id="dash-month"></div></div>
+      <div class="dash-card"><h3>득점 TOP 5</h3><div id="dash-scorers"></div></div>
+      <div class="dash-card"><h3>어시스트 TOP 5</h3><div id="dash-assists"></div></div>
+      <div class="dash-card"><h3>배지 TOP 5</h3><div id="dash-badges"></div></div>
+      <div class="dash-card"><h3>최근 경기</h3><div id="dash-recent"></div></div>
+    </div>
+    <div class="card"><div class="card-title">시즌 MVP 순위</div><div id="dash-mvp-rank"></div></div>
     </div>
     <div class="sub-tabs">
       <button class="sub-tab on" onclick="switchSub('log')">경기 기록</button>
@@ -2332,8 +2338,10 @@ function missionXpOf(pid){ // 달성한 미션 수
 }
 function renderMission(){
   const el=document.getElementById('home-mission');if(!el)return;
-  const ws=curSeasonId&&teams.length?missionWindows():[];
-  if(!ws.length){el.innerHTML='';return;}
+  const ws=curSeasonId&&teams.length?missionWindows():[],ml=document.getElementById('home-mlink');
+  if(!ws.length){el.innerHTML=curSeasonId?'<div class="empty">아직 미션이 없어요. 다음 경기가 등록되면 시작돼요.</div>':'<div class="empty">시즌을 먼저 선택해주세요</div>';if(ml)ml.innerHTML='';return;}
+  {const c=ws.find(w=>!w.final),me=getMe(),t=me?getPlayerTeam(me):null,e=c&&t?missionEval(c,t):null;
+    if(ml)ml.innerHTML=c?`<button type="button" class="btn btn-block" style="margin:0 0 12px;justify-content:space-between;white-space:normal;text-align:left;min-height:54px" onclick="switchTab('mission')"><span><b>팀 미션 ${c.i+1}/${MISSIONS.length}</b> · ${c.m.n}${e?` · 우리 팀 ${e.txt}`:''}</span><span aria-hidden="true">›</span></button>`:'';}
   const cur=ws.find(w=>!w.final)||null,past=ws.filter(w=>w.final);
   const when=w=>w.gs.map(g=>esc(fmtWhen(g).slice(5,10))).join(' · ')+(w.gs.length<2?' · 다음 경기 미정':'');
   const gkRows=w=>{const gs=players.filter(p=>p.pos==='G').map(p=>[p,gkMission(w,p.id)]).filter(x=>x[1].n>0);return`<div class="ms-team"><b>골리 미션</b><span>나온 경기 평균 5실점 이하</span></div>`+gs.map(([p,m])=>`<div class="ms-team"><b>#${esc(p.number)} ${esc(p.name)}</b><span>${m.ga}실점 / ${m.n}경기</span>${m.ok?'<span class="ok">조건 충족</span>':''}</div>`).join('');};
@@ -2358,7 +2366,7 @@ function cupTable(){
   }).sort((a,b)=>b.pts-a.pts);
 }
 function clubAtt(){return attGames(games).filter(g=>gStarted(g)).reduce((n,g)=>n+players.filter(p=>attended(g,p.id)).length,0);}
-let cupOpen=false,rankOpen=false;
+let cupOpen=true,rankOpen=true; // 미션 탭에서는 펼친 채로 시작
 function renderCup(){
   const el=document.getElementById('home-cup');if(!el)return;
   if(!curSeasonId||!teams.length||!games.length){el.innerHTML='';return;}
