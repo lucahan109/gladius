@@ -2483,7 +2483,7 @@ function pollTop(v){
 // ══ 슛 연습 (미니게임) ══ 손가락으로 퍽을 밀어 쏜다. 방향=좌우, 민 길이=높이, 민 속도=슛 속도. 하루 3판 · 5발씩. XP 없음.
 // 골리는 우리 골리 회원 캐릭터(XP가 높을수록 어렵고 점수 배율이 높다). 내 레벨이 높으면 슛이 빠르고 정확하다.
 // 저장: seasons/{시즌} 문서의 shoot.dYYYYMMDD.{선수}={s:그날 최고 점수,n:한 판 수}. 순위는 날마다의 최고 점수를 더한다.
-const SH={W:360,H:520,gl:45,gr:315,gt:70,gb:240,py:455,rounds:3,shots:5,clock:8}; // 골대를 가깝게: 폭 270 · 높이 170
+const SH={W:360,H:600,gl:95,gr:265,gt:95,gb:195,py:520,rounds:3,shots:10}; // 세로 화면 · 골대는 멀리(폭 170 · 높이 100) · 한 판 10발 // 골대를 가깝게: 폭 270 · 높이 170
 let sh=null,shView='pick',shTab='day',shImg={};
 function shootData(){const s=seasons.find(x=>x.id===curSeasonId);return(s&&s.shoot)||{};}
 function shootDay(key,pid){const v=(shootData()[key]||{})[pid];return v&&typeof v==='object'?{s:+v.s||0,n:+v.n||0}:{s:0,n:0};}
@@ -2502,7 +2502,7 @@ function shootRank(mode){
 function shootGoalies(){
   const gs=players.filter(p=>p.pos==='G').map(p=>({pid:p.id,xp:xpOf(p.id,games).total})).sort((a,b)=>a.xp-b.xp||pLabel(a.pid).localeCompare(pLabel(b.pid)));
   if(!gs.length)return[{pid:'',d:.5,name:'연습용 골리',src:'avatar/g10.png',lv:10}];
-  return gs.map((g,i)=>{const lv=lvOf(g.xp).lv;return{pid:g.pid,d:gs.length===1?.5:i/(gs.length-1),name:pLabel(g.pid),src:avSrc(g.pid,lv),lv};});
+  return gs.map((g,i)=>{const lv=lvOf(g.xp).lv;return{num:(players.find(p=>p.id===g.pid)||{}).number,pid:g.pid,d:gs.length===1?.5:i/(gs.length-1),name:pLabel(g.pid),src:avSrc(g.pid,lv),lv};});
 }
 const shootMul=d=>Math.round((1+d*.5)*10)/10,shootDiff=d=>d<.34?'쉬움':d<.67?'보통':'어려움';
 // 내 레벨 보너스: 슛 속도 최대 +29%, 흔들림 최대 -70%
@@ -2512,19 +2512,21 @@ function shootCalc(dx,dy,dur,bonus,rnd=Math.random,x0=SH.W/2){
   const len=Math.hypot(dx,dy);if(-dy<30||len<40)return null;
   const v=Math.min(3,len/Math.max(60,dur)),n=()=>rnd()+rnd()-1;
   const ang=Math.max(-.9,Math.min(.9,Math.atan2(dx,-dy)))+n()*(1.2+v*1.8)*Math.PI/180*bonus.acc;
-  return{tx:x0+Math.tan(ang)*258,ty:SH.gb-(len-50)*.94+n()*(7+v*10)*bonus.acc,T:Math.max(.16,Math.min(.5,.55-v*.18))/bonus.pow,v}; // 빠르게: 퍽이 0.16~0.5초 만에 골문에 닿는다
+  return{tx:x0+Math.tan(ang)*230,ty:SH.gb-(len-50)*.56+n()*(4+v*6)*bonus.acc,T:Math.max(.16,Math.min(.5,.55-v*.18))/bonus.pow,v}; // 빠르게: 퍽이 0.16~0.5초 만에 골문에 닿는다
 }
 // 판정: 넘김 · 빗나감 · 골대 · 선방 · 골
 function shootJudge(tx,ty,gx,d){
-  if(ty<SH.gt-4)return{r:'over'};
-  if(tx<SH.gl-5||tx>SH.gr+5)return{r:'wide'};
-  if(Math.abs(tx-SH.gl)<=5||Math.abs(tx-SH.gr)<=5||Math.abs(ty-SH.gt)<=4)return{r:'post'};
-  const rx=50+16*d,ry=80+10*d;
-  if(((tx-gx)/rx)**2+((Math.min(ty,SH.gb)-155)/ry)**2<1)return{r:'save'};
-  const corner=Math.min(1,Math.abs(tx-SH.W/2)/135*.6+(SH.gb-Math.min(ty,SH.gb))/170*.4);
-  return{r:'goal',pts:Math.round((100+100*corner)*shootMul(d))};
+  if(ty<SH.gt-3)return{r:'over'};
+  if(tx<SH.gl-4||tx>SH.gr+4)return{r:'wide'};
+  if(Math.abs(tx-SH.gl)<=4||Math.abs(tx-SH.gr)<=4||Math.abs(ty-SH.gt)<=3)return{r:'post'};
+  const rx=25+8*d,ry=44+6*d;
+  if(((tx-gx)/rx)**2+((Math.min(ty,SH.gb)-(SH.gb-42))/ry)**2<1)return{r:'save'};
+  const corner=Math.min(1,Math.abs(tx-SH.W/2)/85*.6+(SH.gb-Math.min(ty,SH.gb))/100*.4);
+  return{r:'goal',great:corner>=.78,pts:Math.round((100+100*corner)*shootMul(d))};
 }
-const SH_MSG={goal:['골!','꽂혔다!','ㄹㅇ 스나이퍼'],save:['선방 ㅋㅋ','막힘','골리가 다 했다'],post:['골대!','골대가 살렸다'],over:['홈런 ㅋㅋㅋ','관중석행'],wide:['어디다 쏨?','빗나감'],block:['수비수 몸빵 ㅋㅋ','수비수가 막음'],time:['시간 초과','너무 뜸 들임']};
+// 판정 글자(비웃는 말투)와 골리가 다는 댓글
+const SH_MSG={great:['ㄹㅇ 미쳤다','구석 실화냐','이게 들어가네 ㅋㅋ','개추 드립니다'],good:['ㅇㅇ 골','들어가긴 함','운빨 ㅇㅈ?','골리 뭐함 ㅋㅋ'],save:['ㅋㅋㅋㅋ 막힘','그걸 슛이라고','골리한테 패스함?','읽혔죠?','비추 드립니다'],post:['골대 ㅋㅋㅋㅋ','골대가 MVP','아깝긴 뭐가 아까움'],over:['홈런 ㅋㅋㅋ','관중석에 기부함','야구하냐'],wide:['어디다 쏨?','골대는 저쪽인데요','눈 감고 쏨?']};
+const SH_CMT={great:['...ㅇㅈ','이건 못 막지','개추','방금 건 반칙 아님?'],good:['운 좋았네','한 번은 봐줌','ㅇㅈ 안 함','방금 미끄러짐'],save:['막기 쉽네 ㅋㅋ','그게 최선임?','패스 고맙다','눈 감고도 막음','다음'],miss:['나 안 움직여도 됐네 ㅋㅋ','골대는 여깄는데요','관중 다친다','연습 좀 하고 와라']};
 function shootOpen(){authNeed(()=>{shView='pick';sh=null;document.getElementById('shoot-modal').classList.add('open');shootRender();});}
 function shootClose(){if(sh&&sh.raf)cancelAnimationFrame(sh.raf);sh=null;shView='pick';document.getElementById('shoot-modal').classList.remove('open');renderShoot();hmFlush();}
 function shootRankHtml(){
@@ -2543,7 +2545,7 @@ function shootRender(){
       <div class="modal-foot"><button class="btn" onclick="shootClose()">닫기</button><button class="btn btn-primary" style="flex:2" onclick="shView='pick';shootRender()">${left?'한 판 더':'순위 보기'}</button></div>${shootRankHtml()}`;
     return;
   }
-  body.innerHTML=`<div class="sh-info"><b>누른 채 좌우로</b> 퍽이 손가락을 따라와요(디크 · 골리를 속이고 바로 쏘면 +30) · <b>위로 밀기</b> 슛(길게 밀수록 높게, 빠르게 밀수록 빠르게) · <b>당겼다 밀기</b> 슬랩샷(훨씬 빠르지만 흔들림, +20). 슛마다 8초, 4·5번째 슛에는 수비수가 나와요.<br>내 장비 보너스 <b>Lv.${b.lv}</b> · 슛 속도 +${Math.round((b.pow-1)*100)}% · 정확도 +${Math.round((1-b.acc)*100)}%<br>오늘 남은 판 <b>${left}/${SH.rounds}</b> · 오늘 최고 <b>${today.s}</b>점</div>
+  body.innerHTML=`<div class="sh-info">퍽을 골대 쪽으로 <b>밀어서</b> 쏴요. 방향은 좌우, <b>길게 밀수록 높게</b>, <b>빠르게 밀수록 빠른 슛</b>. 너무 길게 밀면 골대를 넘어가요. 한 판 10발이에요.<br>내 장비 보너스 <b>Lv.${b.lv}</b> · 슛 속도 +${Math.round((b.pow-1)*100)}% · 정확도 +${Math.round((1-b.acc)*100)}%<br>오늘 남은 판 <b>${left}/${SH.rounds}</b> · 오늘 최고 <b>${today.s}</b>점</div>
     ${shootPuckHtml(b.lv)}
     ${shootGoalies().map((g,i)=>`<button type="button" class="sh-g" ${left?'':'disabled'} onclick="shootStart(${i})"><img src="${g.src}" alt=""/><div><b>${esc(g.name)}</b><span>Lv.${g.lv} · ${shootDiff(g.d)}</span></div><em>×${shootMul(g.d).toFixed(1)}</em></button>`).join('')}
     ${left?'':'<div class="sh-info">오늘 판을 다 했어요. 내일 다시 3판이 생겨요.</div>'}${shootRankHtml()}`;
@@ -2569,15 +2571,6 @@ function shootPuckDraw(c,k,x,y,sc){
   c.fillStyle=gold?'#F2C230':'#2C333B';c.beginPath();c.ellipse(x,y,22*sc,12*sc,0,0,Math.PI*2);c.fill();
   if(gold){c.fillStyle='rgba(255,255,255,.7)';c.beginPath();c.ellipse(x-7*sc,y-3*sc,8*sc,3*sc,-.3,0,Math.PI*2);c.fill();}
 }
-// 수비수: 4·5번째 슛(어려운 골리는 2번째부터)에 회원 캐릭터 한 명이 골대 앞을 오간다
-function shootDefSet(a){
-  a.def=null;
-  if(!(a.i>=3||(a.g.d>=.67&&a.i>=1)))return;
-  const me=getMe(),sk=players.filter(p=>p.pos!=='G'&&p.id!==me);
-  const p=sk.length?sk[Math.floor(Math.random()*sk.length)]:null,src=p?avSrc(p.id,lvOf(xpOf(p.id,games).total).lv):'avatar/s10.png';
-  if(!shImg[src]){const im=new Image();im.src=src;shImg[src]=im;}
-  a.def={x:SH.W/2+(Math.random()<.5?-70:70),dir:Math.random()<.5?-1:1,src,name:p?pLabel(p.id):'수비수'};
-}
 // 골리 움직임: 속도에 관성이 있어서 방향을 바꾸면 잠깐 밀린다 (디크가 통하는 이유)
 function shootGStep(g,want,maxSp,acc,dt){
   const dv=Math.max(-maxSp,Math.min(maxSp,(want-g.x)*9));
@@ -2587,135 +2580,126 @@ function shootStart(i){
   const me=getMe(),g=shootGoalies()[i];if(!me||!g)return;
   if(shootDay(pollKey(new Date(nowMs())),me).n>=SH.rounds)return;
   shView='play';
-  document.getElementById('shoot-body').innerHTML=`<canvas class="sh-cv" id="sh-cv" width="${SH.W*2}" height="${SH.H*2}" style="aspect-ratio:${SH.W}/${SH.H}" aria-label="슛 연습 화면. 퍽을 위로 밀어 쏘세요"></canvas>`;
+  document.getElementById('shoot-body').innerHTML=`<canvas class="sh-cv" id="sh-cv" width="${SH.W*2}" height="${SH.H*2}" style="aspect-ratio:${SH.W}/${SH.H}" aria-label="슛 연습 화면. 퍽을 골대 쪽으로 밀어 쏘세요"></canvas>`;
   const cv=document.getElementById('sh-cv');
   // 화면 높이에 맞춰 줄인다
   const room=document.getElementById('shoot-body').clientHeight;if(room>200)cv.style.maxWidth=Math.min(420,Math.floor(room*SH.W/SH.H))+'px';
-  sh={g,b:shootBonus(me),i:0,score:0,streak:0,res:[],phase:'aim',G:{x:SH.W/2,v:0},gx:SH.W/2,t:0,last:0,drag:null,shot:null,msg:'',sub:'',pts:0,raf:0,cv,ctx:cv.getContext('2d'),px:SH.W/2,pxTo:SH.W/2,dekes:0,tDeke:-9,tAim:0,def:null,puck:shootPuck()};
-  shootDefSet(sh);
+  sh={g,b:shootBonus(me),i:0,score:0,streak:0,res:[],phase:'aim',G:{x:SH.W/2,v:0},t:0,last:0,drag:null,shot:null,msg:'',cmt:'',sub:'',pts:0,raf:0,cv,ctx:cv.getContext('2d'),puck:shootPuck()};
   if(!shImg[g.src]){const im=new Image();im.src=g.src;shImg[g.src]=im;}
   const pos=e=>{const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*SH.W,y:(e.clientY-r.top)/r.height*SH.H,t:performance.now()};};
-  // 누른 채 좌우로 움직이면 퍽이 손가락을 따라온다(디크). 거기서 위로 밀면 슛, 아래로 당겼다 밀면 슬랩샷
-  cv.onpointerdown=e=>{if(!sh||sh.phase!=='aim')return;e.preventDefault();try{cv.setPointerCapture(e.pointerId);}catch(_){}const p=pos(e);sh.drag={a:p,c:p,low:p,h:p,px0:sh.pxTo,dk:false};};
-  cv.onpointermove=e=>{if(sh&&sh.drag&&sh.phase==='aim'){e.preventDefault();shootMove(sh.drag,pos(e));}};
-  cv.onpointerup=cv.onpointercancel=e=>{if(!sh||!sh.drag)return;const d=sh.drag;d.c=pos(e);sh.drag=null;shootGesture(d);};
+  // 조작은 하나: 퍽을 골대 쪽으로 민다
+  cv.onpointerdown=e=>{if(!sh||sh.phase!=='aim')return;e.preventDefault();try{cv.setPointerCapture(e.pointerId);}catch(_){}const p=pos(e);sh.drag={a:p,c:p};};
+  cv.onpointermove=e=>{if(sh&&sh.drag){e.preventDefault();sh.drag.c=pos(e);}};
+  cv.onpointerup=cv.onpointercancel=e=>{if(!sh||!sh.drag)return;const d=sh.drag;d.c=pos(e);sh.drag=null;shootFire(d.c.x-d.a.x,d.c.y-d.a.y,d.c.t-d.a.t);};
   sh.raf=requestAnimationFrame(shootFrame);
 }
-// 손가락이 움직일 때: 누른 높이 근처(위아래 28px)에 있는 동안은 퍽이 좌우로 따라온다
-function shootMove(d,p){
-  d.c=p;if(p.y>d.low.y)d.low=p;
-  if(Math.abs(p.y-d.a.y)<28){
-    const to=Math.max(60,Math.min(SH.W-60,d.px0+(p.x-d.a.x)));
-    if(Math.abs(to-sh.pxTo)>2)sh.tDeke=sh.t;
-    if(Math.abs(p.x-d.a.x)>=28&&!d.dk){d.dk=true;sh.dekes++;}
-    sh.pxTo=to;d.h=p;
-  }
-}
-// 손동작 읽기: 아래로 당겼다 위로 = 슬랩샷, 위로 = 리스트샷, 좌우로만 = 디크
-function shootKind(d){
-  if(d.low.y-d.a.y>=30&&d.low.y-d.c.y>=30)return'slap';
-  if(d.h.y-d.c.y>=30)return'wrist';
-  return d.dk?'deke':'';
-}
-function shootGesture(d){
-  const k=shootKind(d);
-  if(k==='slap')return shootFire(d.c.x-d.low.x,d.c.y-d.low.y,d.c.t-d.low.t,'slap');
-  if(k==='wrist')return shootFire(d.c.x-d.h.x,d.c.y-d.h.y,d.c.t-d.h.t,'wrist');
-  return false; // 디크만 하고 손을 뗐다: 퍽은 그 자리에 남는다
-}
-function shootFire(dx,dy,dur,kind='wrist'){
+function shootFire(dx,dy,dur){
   if(!sh||sh.phase!=='aim')return false;
-  const deke=sh.dekes>0&&sh.t-sh.tDeke<.9;
-  // 슬랩샷: 훨씬 빠르지만 많이 흔들린다 · 디크 직후(움직이면서 쏘기): 조금 더 흔들린다
-  const b={...sh.b,pow:sh.b.pow*(kind==='slap'?1.45:1),acc:sh.b.acc*(kind==='slap'?2.2:1)*(deke?1.6:1)};
-  const s=shootCalc(dx,dy,dur,b,Math.random,sh.px);if(!s)return false;
-  sh.shot={...s,t0:sh.t,x0:sh.px,kind,deke};sh.phase='fly';return true;
+  const s=shootCalc(dx,dy,dur,sh.b);if(!s)return false;
+  sh.shot={...s,x0:SH.W/2,t0:1e9};sh.phase='swing';sh.tSw=sh.t;return true; // 스틱이 휘둘러 들어와 퍽을 친 다음 날아간다
 }
-function shootResult(a,r,pts){
-  a.res.push(r);
-  if(r==='goal'){const ex=(a.shot.deke?30:0)+(a.shot.kind==='slap'?20:0);a.pts=pts+ex+a.streak*20;a.score+=a.pts;a.streak++;a.sub=`+${a.pts}${a.shot.deke?' · 디크 골':''}${a.shot.kind==='slap'?' · 슬랩샷':''}${a.streak>1?` · ${a.streak}연속`:''}`;}
-  else{a.pts=0;a.streak=0;a.sub='';}
-  const m=SH_MSG[r];a.msg=m[Math.floor(Math.random()*m.length)];a.phase='show';a.tShow=a.t;
+const shPick=l=>l[Math.floor(Math.random()*l.length)];
+function shootResult(a,j){
+  const r=j.r;a.res.push(r);a.saved=r==='save';
+  const q=r==='goal'?(j.great?'great':'good'):r==='save'?'save':'miss';
+  if(r==='goal'){a.pts=j.pts+a.streak*20;a.score+=a.pts;a.streak++;a.sub=`+${a.pts}${a.streak>1?` · ${a.streak}연속`:''}`;}else{a.pts=0;a.streak=0;a.sub='';}
+  a.msg=shPick(SH_MSG[r==='goal'?q:r]);a.cmt=shPick(SH_CMT[q]);a.phase='show';a.tShow=a.t;
 }
 function shootFrame(now){
   const a=sh;if(!a||shView!=='play')return;
   const dt=a.last?Math.min(.05,(now-a.last)/1000):0;a.last=now;a.t+=dt;
-  const d=a.g.d,lim=x=>Math.max(SH.gl+45,Math.min(SH.gr-45,x));
-  if(a.def&&a.phase!=='show'){a.def.x+=a.def.dir*(55+45*d)*dt;if(a.def.x<95){a.def.x=95;a.def.dir=1;}if(a.def.x>SH.W-95){a.def.x=SH.W-95;a.def.dir=-1;}}
-  if(a.phase==='aim'){
-    if(!a.tAim)a.tAim=a.t;
-    a.px+=Math.max(-1400*dt,Math.min(1400*dt,a.pxTo-a.px));
-    // 골리는 퍽을 따라 각을 잡으면서 좌우로 흔든다
-    shootGStep(a.G,lim(SH.W/2+(a.px-SH.W/2)*.4+Math.sin(a.t*(2+2.4*d))*(40+22*d)),170+170*d,700+500*d,dt);
-    if(a.t-a.tAim>SH.clock){a.shot={tx:a.px,ty:SH.py,T:.01,t0:a.t,x0:a.px,kind:'wrist',deke:false};shootResult(a,'time',0);}
-  }else if(a.phase==='fly'){
+  const d=a.g.d,lim=x=>Math.max(SH.gl+26,Math.min(SH.gr-26,x));
+  if(a.phase==='aim')shootGStep(a.G,SH.W/2+Math.sin(a.t*(1.6+1.6*d))*(16+10*d),120,600,dt); // 슛 전에는 살짝만 흔든다
+  else if(a.phase==='swing'){if(a.t-a.tSw>=.13){a.shot.t0=a.t;a.phase='fly';}}
+  else if(a.phase==='fly'){
     const el=a.t-a.shot.t0;
-    if(el>.18-.08*d)shootGStep(a.G,lim(a.shot.tx),300+320*d,2400+2400*d,dt);else shootGStep(a.G,a.G.x+a.G.v*.2,400,700+500*d,dt);
-    if(a.def&&!a.shot.passed&&el>=a.shot.T*.35){ // 수비수 자리를 지나는 순간
-      a.shot.passed=true;
-      if(Math.abs(a.shot.x0+(a.shot.tx-a.shot.x0)*.5-a.def.x)<26&&a.shot.ty>SH.gt+45){a.shot.frz=.5;shootResult(a,'block',0);}
-    }
-    if(a.phase==='fly'&&el>=a.shot.T){const j=shootJudge(a.shot.tx,a.shot.ty,a.G.x,d);shootResult(a,j.r,j.pts||0);}
-  }else if(a.phase==='show'&&a.t-a.tShow>.6){
-    a.i++;a.shot=null;a.msg='';a.px=a.pxTo=SH.W/2;a.dekes=0;a.tDeke=-9;a.tAim=0;a.G.v=0;
+    if(el>.17-.07*d)shootGStep(a.G,lim(a.shot.tx),165+175*d,1400+1400*d,dt);
+    if(el>=a.shot.T)shootResult(a,shootJudge(a.shot.tx,a.shot.ty,a.G.x,d));
+  }else if(a.phase==='show'&&a.t-a.tShow>1){
+    a.i++;a.shot=null;a.msg='';a.cmt='';a.saved=false;a.G.v=0;
     if(a.i>=SH.shots){shootEnd();return;}
-    shootDefSet(a);a.phase='aim';
+    a.phase='aim';
   }
-  a.gx=a.G.x;
   shootDraw(a);
   a.raf=requestAnimationFrame(shootFrame);
 }
+// 골리: 슛 쪽으로 몸을 날리고, 낮은 슛에는 주저앉고(버터플라이), 막으면 글러브가 나간다
+function shootGoalieDraw(c,a){
+  const im=shImg[a.g.src],h=106,w=76,fx=a.G.x,fy=SH.gb+6;let rot=0,sx=1,sy=1,glove=null;
+  if(a.shot&&(a.phase==='fly'||a.phase==='show')){
+    const k=Math.max(0,Math.min(1,(a.t-a.shot.t0)/Math.max(.14,a.shot.T))),side=Math.sign(a.shot.tx-fx)||1,far=Math.min(1,Math.abs(a.shot.tx-fx)/55);
+    const low=a.shot.ty>SH.gb-36,high=a.shot.ty<SH.gt+42;
+    if(low){sy=1-.3*k;sx=1+.24*k;rot=side*.14*far*k;}else{rot=side*(.14+.55*far)*k;sy=1+(high?.1:0)*k;}
+    if(a.saved&&!low)glove={x:fx+side*Math.min(44,Math.abs(a.shot.tx-fx)+6),y:Math.max(SH.gt+8,Math.min(SH.gb-20,a.shot.ty))};
+  }
+  c.fillStyle='rgba(0,0,0,.22)';c.beginPath();c.ellipse(fx,fy,34*sx,7,0,0,Math.PI*2);c.fill();
+  c.save();c.translate(fx,fy);c.rotate(rot);c.scale(sx,sy);
+  if(im&&im.complete&&im.naturalWidth)c.drawImage(im,-w/2,-h,w,h);else{c.fillStyle='#3A4350';c.fillRect(-20,-76,40,76);}
+  c.restore();
+  if(glove){c.fillStyle='#E9E2D0';c.strokeStyle='#3A4350';c.lineWidth=2.5;c.beginPath();c.ellipse(glove.x,glove.y,13,11,0,0,Math.PI*2);c.fill();c.stroke();c.beginPath();c.arc(glove.x,glove.y,5,0,Math.PI*2);c.stroke();}
+}
+// 스틱: 오른쪽 아래에서 휘둘러 들어와 퍽을 치고 지나간다
+function shootStickDraw(c,a){
+  if(!a.shot)return;
+  const k=a.phase==='swing'?(a.t-a.tSw)/.13:1+(a.t-a.shot.t0)/.16;if(k<0||k>2)return;
+  const e=Math.min(1,k),bx=SH.W/2+78-96*e-22*Math.max(0,k-1),by=SH.py+34-44*e-26*Math.max(0,k-1),hx=bx+175,hy=by+150,al=k>1?Math.max(0,2-k):1;
+  c.save();c.globalAlpha=al;c.lineCap='round';
+  c.strokeStyle='#1B2430';c.lineWidth=11;c.beginPath();c.moveTo(hx,hy);c.lineTo(bx,by);c.stroke();                 // 샤프트
+  c.strokeStyle='#0E1114';c.lineWidth=15;c.beginPath();c.moveTo(bx,by);c.lineTo(bx-46,by+12);c.stroke();            // 블레이드
+  c.strokeStyle='#fff';c.lineWidth=3;c.beginPath();for(let i=1;i<=3;i++){c.moveTo(bx-10*i,by+2.6*i-7);c.lineTo(bx-10*i,by+2.6*i+7);}c.stroke(); // 테이프
+  c.fillStyle='#14171A';c.beginPath();c.arc(hx-18,hy-16,26,0,Math.PI*2);c.fill();                                   // 장갑
+  c.fillStyle='#E8641B';c.beginPath();c.ellipse(hx+34,hy+26,62,46,.7,0,Math.PI*2);c.fill();                         // 소매
+  c.strokeStyle='#fff';c.lineWidth=7;c.beginPath();c.moveTo(hx+2,hy+38);c.lineTo(hx+44,hy-8);c.stroke();
+  c.restore();c.lineCap='butt';
+}
 function shootDraw(a){
-  const c=a.ctx,W=SH.W,H=SH.H;c.setTransform(2,0,0,2,0,0);
-  // 얼음과 정규 링크 표시: 보드·유리, 골라인, 골 크리스, 엔드존 페이스오프 서클과 해시 마크, 블루라인
-  c.fillStyle='#F4F8FC';c.fillRect(0,0,W,H);
-  const GL=SH.gb+6;
-  c.fillStyle='#DCE6F0';c.fillRect(0,34,W,GL-74);                         // 유리 너머
-  c.fillStyle='#fff';c.fillRect(0,GL-40,W,34);c.fillStyle='#F2C230';c.fillRect(0,GL-10,W,6); // 보드와 노란 킥플레이트
-  c.strokeStyle='#B9C6D3';c.lineWidth=1;c.beginPath();for(let x=30;x<W;x+=60){c.moveTo(x,34);c.lineTo(x,GL-40);}c.stroke();
-  c.fillStyle='#1E5FB3';c.fillRect(0,GL-40,W,3);
-  c.strokeStyle='#D8101E';c.lineWidth=3;c.beginPath();c.moveTo(0,GL);c.lineTo(W,GL);c.stroke();   // 골라인
-  c.fillStyle='rgba(74,144,217,.30)';c.strokeStyle='#D8101E';c.lineWidth=2.5;c.beginPath();c.ellipse(W/2,GL,128,46,0,0,Math.PI);c.fill();c.stroke(); // 골 크리스
-  const circ=cx=>{c.strokeStyle='#D8101E';c.lineWidth=2.5;c.beginPath();c.ellipse(cx,GL+128,100,50,0,0,Math.PI*2);c.stroke();
-    c.fillStyle='#D8101E';c.beginPath();c.ellipse(cx,GL+128,9,4.5,0,0,Math.PI*2);c.fill();
-    c.beginPath();for(const sx of[-1,1]){c.moveTo(cx+sx*18,GL+110);c.lineTo(cx+sx*40,GL+110);c.moveTo(cx+sx*18,GL+110);c.lineTo(cx+sx*18,GL+100);c.moveTo(cx+sx*18,GL+146);c.lineTo(cx+sx*40,GL+146);c.moveTo(cx+sx*18,GL+146);c.lineTo(cx+sx*18,GL+156);}
-    c.moveTo(cx-10,GL+76);c.lineTo(cx-10,GL+66);c.moveTo(cx+10,GL+76);c.lineTo(cx+10,GL+66);c.moveTo(cx-10,GL+180);c.lineTo(cx-10,GL+190);c.moveTo(cx+10,GL+180);c.lineTo(cx+10,GL+190);c.stroke();};
-  circ(24);circ(W-24);                                                    // 양쪽 엔드존 페이스오프 서클
-  c.fillStyle='#1E5FB3';c.fillRect(0,H-46,W,14);                           // 블루라인
-  c.fillStyle='#14171A';c.fillRect(0,0,W,34);
-  c.fillStyle='#fff';c.font='700 14px Pretendard,sans-serif';c.textBaseline='middle';c.textAlign='left';c.fillText(`${a.g.name} · ${shootDiff(a.g.d)} ×${shootMul(a.g.d).toFixed(1)}`,10,17);
-  c.textAlign='right';c.font='800 18px Pretendard,sans-serif';c.fillText(String(a.score),W-10,17);
-  // 골대 (빨간 골포스트 · 흰 그물)
-  c.fillStyle='rgba(255,255,255,.92)';c.fillRect(SH.gl,SH.gt,SH.gr-SH.gl,SH.gb-SH.gt);
-  c.strokeStyle='#C2CDD9';c.lineWidth=1;c.beginPath();
-  for(let x=SH.gl+13.5;x<SH.gr;x+=13.5){c.moveTo(x,SH.gt);c.lineTo(x,SH.gb);}for(let y=SH.gt+13;y<SH.gb;y+=13){c.moveTo(SH.gl,y);c.lineTo(SH.gr,y);}c.stroke();
-  c.strokeStyle='#D8101E';c.lineWidth=8;c.lineJoin='round';c.lineCap='round';c.beginPath();c.moveTo(SH.gl,SH.gb+4);c.lineTo(SH.gl,SH.gt);c.lineTo(SH.gr,SH.gt);c.lineTo(SH.gr,SH.gb+4);c.stroke();c.lineCap='butt';
-  // 골리
-  const im=shImg[a.g.src],gh=196,gw=140;
-  if(im&&im.complete&&im.naturalWidth)c.drawImage(im,a.gx-gw/2,SH.gb+12-gh,gw,gh);
-  else{c.fillStyle='#3A4350';c.fillRect(a.gx-36,SH.gb-130,72,134);}
-  // 남은 슛과 슛 시계
-  for(let i=0;i<SH.shots;i++){const r=a.res[i];c.beginPath();c.arc(W/2-48+i*24,H-16,7,0,Math.PI*2);c.fillStyle=r==='goal'?'#0E7A3C':r?'#B3000E':i===a.i?'#14171A':'#C5CCD4';c.fill();c.strokeStyle='#fff';c.lineWidth=2;c.stroke();}
-  if(a.phase==='aim'&&a.tAim){const k=Math.max(0,1-(a.t-a.tAim)/SH.clock);c.fillStyle=k<.3?'#D8101E':'#F2C230';c.fillRect(0,34,W*k,4);}
-  // 퍽 위치
-  let px=a.px,py=SH.py,sc=1,e=0;
-  if(a.shot){const k=Math.min(1,(a.t-a.shot.t0)/a.shot.T);e=a.shot.frz||1-Math.pow(1-k,1.6);px=a.shot.x0+(a.shot.tx-a.shot.x0)*e;py=SH.py+(a.shot.ty-SH.py)*e;sc=1-.45*e;}
-  const drawDef=()=>{if(!a.def)return;const im=shImg[a.def.src],h=158,w=113;
-    c.fillStyle='rgba(0,0,0,.16)';c.beginPath();c.ellipse(a.def.x,392,40,9,0,0,Math.PI*2);c.fill();
-    if(im&&im.complete&&im.naturalWidth)c.drawImage(im,a.def.x-w/2,396-h,w,h);else{c.fillStyle='#5B6670';c.fillRect(a.def.x-26,396-120,52,120);}};
-  const drawPuck=()=>{
-    if(a.shot&&a.phase==='fly'){for(let g=1;g<=4;g++){const k2=Math.max(0,Math.min(1,(a.t-a.shot.t0)/a.shot.T)-g*.07),e2=1-Math.pow(1-k2,1.6),s2=1-.45*e2;c.fillStyle=`rgba(20,23,26,${.22-g*.045})`;c.beginPath();c.ellipse(a.shot.x0+(a.shot.tx-a.shot.x0)*e2,SH.py+(a.shot.ty-SH.py)*e2,22*s2,12*s2,0,0,Math.PI*2);c.fill();}} // 잔상
-    shootPuckDraw(c,a.puck,px,py,sc);};
-  if(e>.5&&!(a.shot&&a.shot.frz)){drawPuck();drawDef();}else{drawDef();drawPuck();}       // 퍽이 수비수 뒤로 넘어가면 가려진다
-  if(a.drag){const d=a.drag,k=shootKind(d),o=k==='slap'?d.low:d.h,dx=d.c.x-o.x,dy=d.c.y-o.y,len=Math.hypot(dx,dy);
-    if(k==='slap'||k==='wrist'){c.strokeStyle=k==='slap'?'rgba(216,16,30,.6)':'rgba(20,23,26,.35)';c.lineWidth=4;c.setLineDash([6,6]);c.beginPath();c.moveTo(px,py);c.lineTo(px+dx,py+dy);c.stroke();c.setLineDash([]);}
-    else{c.strokeStyle='rgba(30,95,179,.75)';c.lineWidth=3;c.beginPath();c.arc(px,py,30,0,Math.PI*2);c.stroke();} // 퍽을 잡고 있다
-    if(k){c.fillStyle='#14171A';c.font='800 14px Pretendard,sans-serif';c.textAlign='center';c.fillText(k==='deke'?'디크':k==='slap'?'슬랩샷':'리스트샷',px,py+34);}
-    if(k==='slap'||k==='wrist'){const h=Math.max(0,Math.min(1,(len-50)/180));c.fillStyle='#C5CCD4';c.fillRect(W-22,H-170,8,110);c.fillStyle=len>230?'#B3000E':'#0E7A3C';c.fillRect(W-22,H-60-110*h,8,110*h);
-      c.fillStyle='#14171A';c.font='700 11px Pretendard,sans-serif';c.textAlign='right';c.fillText('높이',W-8,H-180);}}
-  if(a.phase==='aim'&&!a.drag&&a.i===0&&!a.res.length&&!a.dekes){c.fillStyle='#3A4350';c.font='700 13px Pretendard,sans-serif';c.textAlign='center';c.fillText('누른 채 좌우로 디크 · 위로 밀면 슛 · 당겼다 밀면 슬랩샷',W/2,SH.py-52);}
-  if(a.msg){const goal=a.res[a.res.length-1]==='goal';c.textAlign='center';c.font='900 40px Pretendard,sans-serif';c.lineWidth=6;c.strokeStyle='#fff';c.strokeText(a.msg,W/2,330);c.fillStyle=goal?'#0E7A3C':'#B3000E';c.fillText(a.msg,W/2,330);
-    if(goal){c.font='800 20px Pretendard,sans-serif';c.strokeText(a.sub,W/2,366);c.fillStyle='#14171A';c.fillText(a.sub,W/2,366);}}
+  const c=a.ctx,W=SH.W,H=SH.H,GL=SH.gb+6;c.setTransform(2,0,0,2,0,0);
+  // 어두운 관중석 · 유리 · 광고판 (멀리)
+  const bg=c.createLinearGradient(0,0,0,150);bg.addColorStop(0,'#0B1220');bg.addColorStop(1,'#1D2B44');c.fillStyle=bg;c.fillRect(0,0,W,GL-36);
+  c.fillStyle='rgba(255,255,255,.07)';for(let i=0;i<70;i++){c.beginPath();c.arc((i*53)%W,40+(i*37)%96,2.2,0,Math.PI*2);c.fill();}
+  c.strokeStyle='rgba(255,255,255,.16)';c.lineWidth=1;c.beginPath();for(let x=20;x<W;x+=40){c.moveTo(x,34);c.lineTo(x,GL-36);}c.stroke();
+  const ads=[['#18A0A8','GLADIUS'],['#fff','ICE HOCKEY'],['#E8641B','SINCE 2005']];
+  ads.forEach(([col,t],i)=>{c.fillStyle=col;c.fillRect(i*120,GL-36,120,30);c.fillStyle=col==='#fff'?'#D8101E':'#fff';c.font='900 15px Pretendard,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(t,i*120+60,GL-20);});
+  c.fillStyle='#F2C230';c.fillRect(0,GL-6,W,6);
+  // 얼음: 멀수록 좁아 보이게 (소실점은 골대 위)
+  const ice=c.createLinearGradient(0,GL,0,H);ice.addColorStop(0,'#C9DDF0');ice.addColorStop(.35,'#E6F0FA');ice.addColorStop(1,'#F8FBFF');c.fillStyle=ice;c.fillRect(0,GL,W,H-GL);
+  const vx=W/2,vy=GL-70,P=(x,y)=>{const k=(y-vy)/(H-vy);return vx+(x-vx)*k;};             // 바닥 원근: 아래 가장자리 기준 x를 깊이에 맞게 모은다
+  c.strokeStyle='rgba(120,160,205,.35)';c.lineWidth=1;c.beginPath();for(let x=-540;x<=W+540;x+=90){c.moveTo(P(x,GL),GL);c.lineTo(x,H);}c.stroke(); // 얼음 결
+  c.strokeStyle='#D8101E';c.lineWidth=2.5;c.beginPath();c.moveTo(0,GL);c.lineTo(W,GL);c.stroke();                                              // 골라인
+  c.fillStyle='rgba(74,144,217,.34)';c.strokeStyle='#D8101E';c.lineWidth=2;c.beginPath();c.ellipse(W/2,GL,84,24,0,0,Math.PI);c.fill();c.stroke(); // 골 크리스
+  const circ=cx=>{c.strokeStyle='#D8101E';c.lineWidth=2.5;c.beginPath();c.ellipse(cx,GL+92,108,30,0,0,Math.PI*2);c.stroke();c.fillStyle='#D8101E';c.beginPath();c.ellipse(cx,GL+92,8,3,0,0,Math.PI*2);c.fill();
+    c.beginPath();for(const sx of[-1,1]){c.moveTo(cx+sx*16,GL+84);c.lineTo(cx+sx*34,GL+84);c.moveTo(cx+sx*18,GL+101);c.lineTo(cx+sx*38,GL+101);}c.stroke();};
+  circ(6);circ(W-6);                                                                                                                             // 엔드존 페이스오프 서클
+  c.save();c.translate(W/2,GL+212);c.transform(1,0,-.0,.42,0,0);c.fillStyle='rgba(30,95,179,.42)';c.font='900 64px Pretendard,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('GLADIUS',0,0);c.restore(); // 얼음 위 로고
+  c.fillStyle='#1E5FB3';c.fillRect(0,H-30,W,30);                                                                                                 // 블루라인 (가까워서 두껍다)
+  // 골대
+  c.fillStyle='rgba(20,28,44,.55)';c.fillRect(SH.gl,SH.gt,SH.gr-SH.gl,SH.gb-SH.gt);
+  c.strokeStyle='rgba(255,255,255,.5)';c.lineWidth=1;c.beginPath();for(let x=SH.gl+10;x<SH.gr;x+=10){c.moveTo(x,SH.gt);c.lineTo(x,SH.gb);}for(let y=SH.gt+10;y<SH.gb;y+=10){c.moveTo(SH.gl,y);c.lineTo(SH.gr,y);}c.stroke();
+  c.strokeStyle='#D8101E';c.lineWidth=6;c.lineJoin='round';c.lineCap='round';c.beginPath();c.moveTo(SH.gl,GL);c.lineTo(SH.gl,SH.gt);c.lineTo(SH.gr,SH.gt);c.lineTo(SH.gr,GL);c.stroke();c.lineCap='butt';
+  shootGoalieDraw(c,a);
+  // 위 줄: 골리 · 난이도
+  c.fillStyle='#14171A';c.fillRect(0,0,W,34);c.fillStyle='#fff';c.font='700 14px Pretendard,sans-serif';c.textBaseline='middle';c.textAlign='left';c.fillText(`${a.g.name} · ${shootDiff(a.g.d)} ×${shootMul(a.g.d).toFixed(1)}`,10,17);
+  // 퍽: 가까이서 크게, 날아가며 작아진다. 그림자는 얼음 위를 따라간다
+  let px=W/2,py=SH.py,sc=1,e=0;
+  if(a.shot&&a.phase!=='swing'){const k=Math.max(0,Math.min(1,(a.t-a.shot.t0)/a.shot.T));e=1-Math.pow(1-k,1.5);px=W/2+(a.shot.tx-W/2)*e;py=SH.py+(a.shot.ty-SH.py)*e;sc=1-.72*e;
+    for(let g=1;g<=4;g++){const k2=Math.max(0,k-g*.06),e2=1-Math.pow(1-k2,1.5),s2=1-.72*e2;c.fillStyle=`rgba(20,23,26,${.2-g*.04})`;c.beginPath();c.ellipse(W/2+(a.shot.tx-W/2)*e2,SH.py+(a.shot.ty-SH.py)*e2,30*s2,16*s2,0,0,Math.PI*2);c.fill();}
+    c.fillStyle='rgba(0,0,0,.16)';c.beginPath();c.ellipse(px,SH.py+12+(GL-SH.py-12)*e,30*sc,8*sc,0,0,Math.PI*2);c.fill();}
+  if(a.drag){const d=a.drag,dx=d.c.x-d.a.x,dy=d.c.y-d.a.y,len=Math.hypot(dx,dy);
+    c.strokeStyle='rgba(20,23,26,.4)';c.lineWidth=4;c.setLineDash([7,7]);c.beginPath();c.moveTo(px,py);c.lineTo(px+dx,py+dy);c.stroke();c.setLineDash([]);
+    const h=Math.max(0,Math.min(1,(len-50)/180));c.fillStyle='rgba(197,204,212,.9)';c.fillRect(W-20,H-190,8,110);c.fillStyle=len>230?'#B3000E':'#0E7A3C';c.fillRect(W-20,H-80-110*h,8,110*h);
+    c.fillStyle='#14171A';c.font='700 11px Pretendard,sans-serif';c.textAlign='right';c.fillText('높이',W-8,H-200);}
+  shootPuckDraw(c,a.puck,px,py,sc*1.36);
+  shootStickDraw(c,a);
+  // 아래 줄: 점수 · 몇 번째 슛
+  c.textBaseline='middle';c.font='800 17px Pretendard,sans-serif';c.fillStyle='#fff';c.textAlign='left';c.fillText(`점수 ${a.score}`,12,H-15);c.textAlign='right';c.fillText(`${Math.min(SH.shots,a.i+(a.phase==='aim'||a.phase==='swing'?0:1))}/${SH.shots}`,W-12,H-15);
+  if(a.phase==='aim'&&!a.drag&&a.i===0){c.fillStyle='#3A4350';c.font='800 15px Pretendard,sans-serif';c.textAlign='center';c.fillText('퍽을 골대 쪽으로 밀어서 쏘세요',W/2,SH.py-58);}
+  // 판정: 글자가 튀어나오고, 골리가 댓글을 단다
+  if(a.msg){const r=a.res[a.res.length-1],goal=r==='goal',pop=1+.6*Math.max(0,1-(a.t-a.tShow)/.14);
+    c.save();c.translate(W/2,300);c.rotate(-.05);c.scale(pop,pop);c.textAlign='center';c.font='900 38px Pretendard,sans-serif';c.lineWidth=7;c.strokeStyle='#fff';c.strokeText(a.msg,0,0);c.fillStyle=goal?'#0E7A3C':'#C2000F';c.fillText(a.msg,0,0);
+    if(goal){c.font='800 20px Pretendard,sans-serif';c.lineWidth=5;c.strokeText(a.sub,0,36);c.fillStyle='#14171A';c.fillText(a.sub,0,36);}c.restore();
+    if(a.t-a.tShow>.22){const nick=`ㅇㅇ(${a.g.num||'골리'})`;c.font='700 13px Pretendard,sans-serif';const nw=c.measureText(nick).width;c.font='700 16px Pretendard,sans-serif';const tw=c.measureText(a.cmt).width,bw=nw+tw+34,bx=(W-bw)/2,by=goal?356:338;
+      c.fillStyle='rgba(255,255,255,.95)';c.strokeStyle='#C9CED6';c.lineWidth=1.5;c.beginPath();c.roundRect(bx,by,bw,34,8);c.fill();c.stroke();
+      c.textAlign='left';c.font='700 13px Pretendard,sans-serif';c.fillStyle='#5B6670';c.fillText(nick,bx+12,by+17);c.font='700 16px Pretendard,sans-serif';c.fillStyle='#14171A';c.fillText(a.cmt,bx+22+nw,by+17);}}
 }
 async function shootEnd(){
   const a=sh,me=getMe();if(!a||!me)return;
