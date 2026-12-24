@@ -409,7 +409,7 @@ tr:last-child td{border-bottom:none}
 .home-fold>summary span{flex:1;min-width:0;font-size:14px;font-weight:600;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .home-fold>summary::after{content:'펼치기';font-size:15px;font-weight:400;text-decoration:underline;flex-shrink:0}
 .home-fold[open]>summary::after{content:'접기'}
-.home-fold .hf-in{padding:0 14px 14px}#stats-dash{margin-bottom:16px}
+.home-fold .hf-in{padding:0 14px 14px}#stats-dash{margin-bottom:16px}#stats-dash [hidden]{display:none!important}
 .home-fold .ms-box{border:none;padding:0;margin:0 0 14px}
 .help-list{margin:0;padding-left:20px;font-size:16px;line-height:1.55}.help-list li{margin-bottom:6px}
 .hm-top{display:flex;gap:12px;align-items:center}
@@ -498,7 +498,7 @@ tr:last-child td{border-bottom:none}
 .ms-past div{padding:5px 0;color:var(--muted)}.ms-past div b{color:var(--text)}
 .gt-box{margin:0 0 12px;padding:10px 12px;border-radius:8px;background:var(--bg);border:1.5px solid var(--border)}
 .gt-h{font-size:14px;font-weight:800;color:var(--muted);margin-bottom:4px}
-.gt-c{display:flex;align-items:baseline;gap:8px;padding:5px 0;font-size:16px;line-height:1.4}.gt-c span{flex:1;min-width:0}.gt-c b{flex-shrink:0;font-size:13px;color:#B3000E;white-space:nowrap}
+.gt-c{display:flex;align-items:baseline;gap:8px;padding:5px 0;font-size:16px;line-height:1.4}.gt-c span{flex:1;min-width:0}.gt-c b{flex-shrink:0;max-width:45%;text-align:right;font-family:var(--num);font-size:16px;color:var(--muted)}
 .gt-more{font-size:14px;color:var(--muted);padding-top:4px}
 .gt-l{font-size:15px;color:var(--muted);padding-top:6px}.gt-c+.gt-l,.gt-more+.gt-l{border-top:1px solid var(--border);margin-top:6px}.gt-l b{color:var(--text)}
 .guess-res{margin-top:10px;font-size:15px;color:var(--muted)}.guess-res b{color:var(--text)}
@@ -853,7 +853,7 @@ button.it{font:inherit;color:inherit;cursor:pointer;width:100%;position:relative
       <div class="stat-box"><div class="num" id="st-goals">0</div><div class="lbl">총 득점</div></div>
     </div>
     <div id="stats-dash">
-    <div class="stat-grid">
+    <div class="stat-grid" hidden>
       <div class="stat-box"><div class="num" id="h-games">0</div><div class="lbl">총 경기</div></div>
       <div class="stat-box"><div class="num" id="h-goals">0</div><div class="lbl">총 득점</div></div>
       <div class="stat-box"><div class="num" id="h-record">-</div><div class="lbl">팀 간 전적</div></div>
@@ -862,10 +862,10 @@ button.it{font:inherit;color:inherit;cursor:pointer;width:100%;position:relative
     <div class="dash-grid">
       <div class="dash-card wk-card"><h3 id="dash-hot-h">이번 주 1위</h3><div id="dash-hot"></div></div>
       <div class="dash-card wk-card"><h3 id="dash-month-h">월간 시상</h3><div id="dash-month"></div></div>
-      <div class="dash-card"><h3>득점 TOP 5</h3><div id="dash-scorers"></div></div>
-      <div class="dash-card"><h3>어시스트 TOP 5</h3><div id="dash-assists"></div></div>
-      <div class="dash-card"><h3>배지 TOP 5</h3><div id="dash-badges"></div></div>
-      <div class="dash-card"><h3>최근 경기</h3><div id="dash-recent"></div></div>
+      <div class="dash-card" hidden><h3>득점 TOP 5</h3><div id="dash-scorers"></div></div>
+      <div class="dash-card" hidden><h3>어시스트 TOP 5</h3><div id="dash-assists"></div></div>
+      <div class="dash-card" hidden><h3>배지 TOP 5</h3><div id="dash-badges"></div></div>
+      <div class="dash-card" hidden><h3>최근 경기</h3><div id="dash-recent"></div></div>
     </div>
     <div class="card"><div class="card-title">시즌 MVP 순위</div><div id="dash-mvp-rank"></div></div>
     </div>
@@ -1761,9 +1761,8 @@ async function drawPlayerCard(pid,noSvg,noAv){ // noAv: 화면용 — 캐릭터 
   cvText(ctx,String(p.number),84,360,{font:`300px ${F_NUM}`,stroke:CV.ink,lw:26,fill:'#fff'});
   const role={Captain:'C',"Vice Captain":'A',Coach:'코치',Manager:'매니저'}[p.role||'Player'];
   const tierY=avLv==null?120:104;
-  cvText(ctx,CARD_TIER_KO[tier],W-84,tierY,{font:`italic 800 52px ${F_DISP}`,align:'right',fill:m[1]==='#DDE2E7'?'#fff':m[0]});
-  if(avLv!=null){ // 등급 글자 왼쪽에 레벨 알약
-    ctx.font=`italic 800 52px ${F_DISP}`;const tw=ctx.measureText(CARD_TIER_KO[tier]).width,pw=avStar?210:136,px=W-84-tw-24-pw;
+  if(avLv!=null){ // 오른쪽 위 레벨 알약
+    const pw=avStar?210:136,px=W-84-pw;
     cvRR(ctx,px,tierY-48,pw,58,29);ctx.fillStyle='rgba(20,23,26,.82)';ctx.fill();
     cvText(ctx,`Lv.${avLv}${avStar?` ★${avStar}`:''}`,px+pw/2,tierY-4,{font:`italic 800 44px ${F_DISP}`,align:'center',fill:'#fff'});
   }
@@ -2088,8 +2087,9 @@ function selfCmtRefresh(){const g=games.find(x=>x.id===selfGameId),box=document.
 function selfPickCmt(id){selfCmt=selfCmt===id?'':id;selfCmtRefresh();}
 function selfCmtReroll(){const g=games.find(x=>x.id===selfGameId);if(!g)return;cmtDraw(g,getMe());selfCmtRefresh();}
 function gameCmts(g){
-  const cnt={};Object.entries(g.cmt||{}).forEach(([pid,id])=>{if(CMT_TXT[id]&&players.some(p=>p.id===pid))cnt[id]=(cnt[id]||0)+1;});
-  return Object.entries(cnt).map(([id,n])=>({id,text:CMT_TXT[id],n})).sort((a,b)=>b.n-a.n||a.id.localeCompare(b.id));
+  const cnt={},who={};Object.entries(g.cmt||{}).forEach(([pid,id])=>{const p=players.find(x=>x.id===pid);if(CMT_TXT[id]&&p){cnt[id]=(cnt[id]||0)+1;(who[id]=who[id]||[]).push(p.number);}});
+  // nums: 고른 사람의 등번호만 (이름은 보여주지 않는다)
+  return Object.entries(cnt).map(([id,n])=>({id,text:CMT_TXT[id],n,nums:who[id].sort((a,b)=>(parseInt(a)||999)-(parseInt(b)||999)).map(x=>'#'+x).join(' ')})).sort((a,b)=>b.n-a.n||a.id.localeCompare(b.id));
 }
 // ══ 월간 시상 ══
 let monthOff=null;
@@ -2175,7 +2175,7 @@ function openReport(gid){
     ${sec('골리',d.gk.map(x=>line(esc(d.pn(x.pid)),`실점 ${x.ga}`)).join(''))}
     ${sec('새 배지',d.fresh.map(x=>`<div class="rp-bd"><div class="rp-bd-n">${esc(d.pn(x.pid))}</div>${badgeRow(x.pid,x.list,58)}</div>`).join(''))}
     ${sec('연속 출석',d.streaks.map(x=>line(esc(d.pn(x.pid)),`${x.n}경기`)).join(''))}
-    ${sec('한 줄 평',d.cmts.map(x=>`<div class="rp-cmt"><i>ㅇㅇ</i><span>${esc(x.text)}</span>${x.n>1?`<b>개추 ${x.n}</b>`:''}</div>`).join(''))}
+    ${sec('한 줄 평',d.cmts.map(x=>`<div class="rp-cmt"><span>${esc(x.text)}</span><b>${esc(x.nums)}</b></div>`).join(''))}
     <div class="rp-foot">출석 ${d.att.length}명 · 기록 입력 ${d.entered}명${d.pimTop?` · 최다 반칙 ${esc(d.pn(d.pimTop.playerId))} ${d.pimTop.pim}회`:''}</div>
   </div>
   ${!d.entered?'<div class="self-note" style="margin-top:10px">아직 입력된 개인 기록이 없어요. 기록이 들어오면 리포트가 채워져요.</div>':''}
@@ -2333,11 +2333,11 @@ function renderPre(){
   const g=curSeasonId?preGames()[0]:null,html=g?preHtml(g):'';
   const el=document.getElementById('home-pre');if(el)el.innerHTML=html;
 }
-// 경기 카드, 결과 바로 아래: 한 줄 평(익명)과 행운의 퍽
+// 경기 카드, 결과 바로 아래: 한 줄 평(고른 사람 등번호)과 행운의 퍽
 function gameTalkHtml(g){
   const cm=gameCmts(g),lk=g.lucky&&players.some(p=>p.id===g.lucky)?g.lucky:null;
   if(!cm.length&&!lk)return'';
-  return`<div class="gt-box">${cm.length?`<div class="gt-h">한 줄 평</div>${cm.slice(0,6).map(x=>`<div class="gt-c"><span>${esc(x.text)}</span>${x.n>1?`<b>개추 ${x.n}</b>`:''}</div>`).join('')}${cm.length>6?`<div class="gt-more">외 ${cm.length-6}개는 경기 리포트에서</div>`:''}`:''}${lk?`<div class="gt-l"><b>행운의 퍽</b> ${esc(pLabel(lk))} +${XP.lucky} XP</div>`:''}</div>`;
+  return`<div class="gt-box">${cm.length?`<div class="gt-h">한 줄 평</div>${cm.slice(0,6).map(x=>`<div class="gt-c"><span>${esc(x.text)}</span><b>${esc(x.nums)}</b></div>`).join('')}${cm.length>6?`<div class="gt-more">외 ${cm.length-6}개는 경기 리포트에서</div>`:''}`:''}${lk?`<div class="gt-l"><b>행운의 퍽</b> ${esc(pLabel(lk))} +${XP.lucky} XP</div>`:''}</div>`;
 }
 function guessDist(g){const m={};Object.keys(g.guess||{}).forEach(pid=>{if(guessOk(g,pid)&&players.some(p=>p.id===pid)){const v=g.guess[pid];m[v]=(m[v]||0)+1;}});return Object.entries(m).map(([v,n])=>[+v,n]).sort((a,b)=>a[0]-b[0]);}
 function guessResHtml(g){ // 경기가 시작되면 모두의 답이 공개된다
@@ -3176,7 +3176,7 @@ function renderGameList(){
       </div>
       <div class="game-body">
         ${gameTalkHtml(g)}
-        <button class="btn btn-me btn-block" onclick="openSelfModal('${g.id}')">내 기록 입력</button>
+        <button class="btn ${nowMs()<new Date(g.date+'T00:00:00').getTime()+2*864e5?'btn-me ':''}btn-block" onclick="openSelfModal('${g.id}')">내 기록 입력</button>
         ${g.sched?`<button class="btn btn-primary btn-block admin-only" style="margin-top:8px" onclick="openScoreModal('${g.id}')">경기 점수 입력</button>`:`<button class="btn btn-block" style="margin-top:8px" onclick="openReport('${g.id}')">${IC.trophy}경기 리포트</button>`}
         <div class="game-btns">
           <button class="btn admin-only" onclick="openLineupModal('${g.id}')">${IC.check}출전 체크</button>
