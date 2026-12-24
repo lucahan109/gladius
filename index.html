@@ -413,7 +413,7 @@ tr:last-child td{border-bottom:none}
 .home-fold .ms-box{border:none;padding:0;margin:0 0 14px}
 .help-list{margin:0;padding-left:20px;font-size:16px;line-height:1.55}.help-list li{margin-bottom:6px}
 .hm-top{display:flex;gap:12px;align-items:center}
-.hm-top>img{width:76px;height:auto;aspect-ratio:5/7;flex-shrink:0;border-radius:8px;border:1.5px solid var(--border);background:linear-gradient(180deg,#F5F9FD 0%,var(--ice) 70%,#D3DFEE 70%,#E1EAF5 100%)}
+.hm-top>.avm{width:76px;flex-shrink:0;border-radius:8px;border:1.5px solid var(--border);background:linear-gradient(180deg,#F5F9FD 0%,var(--ice) 70%,#D3DFEE 70%,#E1EAF5 100%);cursor:pointer;-webkit-tap-highlight-color:transparent}
 .hm-gap{font-size:15px;color:var(--muted)}
 .hm-g{font-size:14px;font-weight:800;color:var(--muted);margin:14px 0 6px}
 .hm-list{display:grid;grid-template-columns:1fr 1fr;gap:6px}
@@ -423,10 +423,54 @@ tr:last-child td{border-bottom:none}
 .hm-it.ok{background:#EAF6EE;border-color:#9BCFAC;color:#0E5C2F;cursor:default}.hm-it.ok i{background:var(--green);border-color:var(--green);color:#fff}.hm-it.ok em{color:#0E5C2F}
 .hm-it.na{background:var(--bg);color:var(--muted);cursor:default}.hm-it.na em{color:var(--muted)}
 .lvup-pair{display:flex;align-items:center;justify-content:center;gap:10px;margin:4px 0 12px}
-.lvup-pair figure{margin:0;text-align:center;flex:1;max-width:150px}.lvup-pair img{width:100%;height:auto;aspect-ratio:5/7;border-radius:10px;background:var(--ice);border:1.5px solid var(--border)}
-.lvup-pair figure:last-child img{border-color:var(--red);border-width:2.5px}.lvup-pair figcaption{font-family:var(--num);font-weight:800;font-style:italic;font-size:22px;margin-top:4px}
+.lvup-pair figure{margin:0;text-align:center;flex:1;max-width:150px}.lvup-pair .avm{width:100%;border-radius:10px;background:var(--ice);border:1.5px solid var(--border)}
+.lvup-pair figure:last-child .avm{border-color:var(--red);border-width:2.5px}.lvup-pair figcaption{font-family:var(--num);font-weight:800;font-style:italic;font-size:22px;margin-top:4px}
 .lvup-pair>span{font-size:28px;font-weight:800;color:var(--muted)}
 .lvup-msg{font-size:17px;text-align:center;margin:0 0 6px}
+/* ── 캐릭터 모션: 숨쉬기 · 터치 점프 · 내복 추위 · 실버/골드 빛 · 레벨 업 연출 ── */
+.avm{position:relative;display:block;aspect-ratio:5/7;overflow:hidden}
+.avm.t-silver{border-color:#8C969C}.avm.t-gold{border-color:#C99A1E}
+.avm-in{position:absolute;inset:0;transform-origin:50% 97%;animation:avbreathe 2.6s ease-in-out infinite}
+.avm-in img{display:block;width:100%;height:100%;object-fit:contain}
+.avm.err img{visibility:hidden}.avm.err .avm-shine{display:none}
+@keyframes avbreathe{0%,100%{transform:translateY(0) scale(1,1)}50%{transform:translateY(-1.6%) scale(.992,1.018)}}
+.avm.jump .avm-in{animation:avjump .62s cubic-bezier(.3,.7,.4,1) 1}
+@keyframes avjump{0%{transform:translateY(0) scale(1,1)}14%{transform:translateY(0) scale(1.07,.9)}45%{transform:translateY(-13%) scale(.96,1.05)}78%{transform:translateY(0) scale(1.06,.92)}100%{transform:translateY(0) scale(1,1)}}
+.avm-shine{position:absolute;inset:0;overflow:hidden;display:none;pointer-events:none;-webkit-mask:var(--avm) center/100% 100% no-repeat;mask:var(--avm) center/100% 100% no-repeat}
+.avm.t-silver .avm-shine,.avm.t-gold .avm-shine{display:block}
+.avm-shine::before{content:"";position:absolute;top:-10%;bottom:-10%;left:0;width:36%;background:linear-gradient(100deg,rgba(255,255,255,0),rgba(255,255,255,.9) 50%,rgba(255,255,255,0));transform:translateX(-140%) skewX(-18deg);animation:avsweep 3.8s ease-in-out infinite}
+.avm.t-gold .avm-shine::before{background:linear-gradient(100deg,rgba(255,240,170,0),rgba(255,246,200,.95) 50%,rgba(255,240,170,0));animation-duration:3s}
+@keyframes avsweep{0%,50%{transform:translateX(-140%) skewX(-18deg)}100%{transform:translateX(440%) skewX(-18deg)}}
+.avm-tw{position:absolute;width:10%;aspect-ratio:1;background:#fff;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);opacity:0;pointer-events:none;animation:avtw 2.4s ease-in-out infinite}
+.avm-tw.a{left:14%;top:12%}.avm-tw.b{left:74%;top:30%;animation-delay:.8s}.avm-tw.c{left:20%;top:78%;animation-delay:1.5s}
+@keyframes avtw{0%,60%,100%{opacity:0;transform:scale(.3) rotate(0)}80%{opacity:1;transform:scale(1) rotate(45deg)}}
+.avm.cold{background:linear-gradient(180deg,#EAF3FD 0%,#C6DDF6 70%,#BFD3EA 70%,#D2E1F2 100%)}
+.avm.cold .avm-in img{animation:avshiver 2.6s linear infinite}
+@keyframes avshiver{0%,50%,90%,100%{transform:translateX(0)}54%,62%,70%{transform:translateX(-1.3%)}58%,66%,74%{transform:translateX(1.3%)}78%,86%{transform:translateX(-.7%)}82%{transform:translateX(.7%)}}
+.avm-snow,.avm-puff,.avm-brr{position:absolute;pointer-events:none}
+.avm-snow{top:-14%;width:11%;aspect-ratio:1;background:#3F86CC;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7'/%3E%3Cpath d='M9.5 3.5L12 6l2.5-2.5M9.5 20.5L12 18l2.5 2.5M3 10.2l3.4-.9-.9-3.4M21 13.8l-3.4.9.9 3.4M3 13.8l3.4.9-.9 3.4M21 10.2l-3.4-.9.9-3.4'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7'/%3E%3Cpath d='M9.5 3.5L12 6l2.5-2.5M9.5 20.5L12 18l2.5 2.5M3 10.2l3.4-.9-.9-3.4M21 13.8l-3.4.9.9 3.4M3 13.8l3.4.9-.9 3.4M21 10.2l-3.4-.9.9-3.4'/%3E%3C/svg%3E") center/contain no-repeat;opacity:0;animation:avfall 4.2s linear infinite}
+.avm-snow.a{left:8%}.avm-snow.b{left:46%;width:8%;animation-delay:-1.5s}.avm-snow.c{left:78%;animation-delay:-2.9s}.avm-snow.d{left:26%;width:8%;animation-delay:-3.6s}
+@keyframes avfall{0%{top:-14%;transform:translateX(0) rotate(0);opacity:0}8%{opacity:1}50%{transform:translateX(60%) rotate(90deg)}88%{opacity:1}100%{top:104%;transform:translateX(-30%) rotate(180deg);opacity:0}}
+.avm-puff{left:57%;top:38.5%;width:12%;aspect-ratio:1.5;border-radius:50%;background:#fff;box-shadow:0 0 0 1px rgba(90,150,210,.75);opacity:0;animation:avpuff 2.6s ease-out infinite}
+@keyframes avpuff{0%,48%{opacity:0;transform:translate(0,0) scale(.3)}58%{opacity:.95;transform:translate(25%,-10%) scale(.8)}92%,100%{opacity:0;transform:translate(110%,-70%) scale(1.5)}}
+.avm-brr{top:50%;width:9%;aspect-ratio:1/2;background:#3F86CC;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 20' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 2l-2 3 2 3-2 3 2 3-2 3'/%3E%3Cpath d='M8 5l-2 3 2 3-2 3'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 20' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 2l-2 3 2 3-2 3 2 3-2 3'/%3E%3Cpath d='M8 5l-2 3 2 3-2 3'/%3E%3C/svg%3E") center/contain no-repeat;opacity:0;animation:avbrr 2.6s linear infinite}
+.avm-brr.l{left:7%}.avm-brr.r{right:7%;transform:scaleX(-1)}
+@keyframes avbrr{0%,50%,90%,100%{opacity:0}54%,86%{opacity:1}}
+/* 레벨 업: 새 모습이 움츠렸다가 번쩍 하고 튀어나온다 */
+.lvup-pair figure{position:relative}
+.lvup-pair figure:last-child .avm-in{animation:lvpop 1.1s .35s cubic-bezier(.3,.8,.4,1) 1 both,avbreathe 2.6s 1.5s ease-in-out infinite}
+@keyframes lvpop{0%{transform:scale(1,1)}28%{transform:scale(1.08,.88)}42%{transform:scale(.86,1.16)}70%{transform:scale(1.05,.96)}100%{transform:scale(1,1)}}
+.lvup-pair figure:last-child .avm::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 50% 55%,#fff 0,rgba(255,255,255,.9) 30%,rgba(255,255,255,0) 72%);opacity:0;animation:lvflash .6s .78s ease-out 1}
+@keyframes lvflash{0%{opacity:1}100%{opacity:0}}
+.lv-spark{position:absolute;left:50%;top:42%;width:12px;height:12px;margin:-6px;background:#FFD23F;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);opacity:0;pointer-events:none;animation:lvspark .85s .8s ease-out 1}
+@keyframes lvspark{0%{opacity:1;transform:translate(0,0) scale(.4) rotate(0)}100%{opacity:0;transform:translate(var(--x),var(--y)) scale(1.5) rotate(180deg)}}
+/* XP 막대: 레벨을 넘는 순간 */
+#hm-lv.bump{display:inline-block;transform-origin:0 80%;animation:hmbump .7s cubic-bezier(.2,1.6,.4,1) 1;color:var(--red)}
+@keyframes hmbump{0%{transform:scale(1)}30%{transform:scale(1.4)}100%{transform:scale(1)}}
+.av-bar.flash{animation:hmflash .5s ease-out 1}
+@keyframes hmflash{0%{background:#FFD23F}100%{background:#D9DEE4}}
+@media(prefers-reduced-motion:reduce){.avm *,.avm::after,.avm-shine::before,.lv-spark,#hm-lv,.av-bar{animation:none !important}}
+
 .tt-pick{margin:0 0 12px}.tt-pick label{display:block;font-size:15px;color:var(--muted);margin-bottom:6px}
 .pre-box,.ms-box{background:var(--white);border:1.5px solid var(--border);border-radius:8px;padding:14px;margin:0 0 12px}
 .pre-h{font-size:16px;color:var(--muted);margin-bottom:10px}.pre-h b{color:var(--text);font-size:17px;margin-right:6px}
@@ -2554,13 +2598,39 @@ function renderHomeMe(){
   const x=xpOf(me,games),L=lvOf(x.total),gk=isGoalie(me),grp=xpRank().filter(r=>(r.p.pos==='G')===gk),i=grp.findIndex(r=>r.p.id===me);
   const gap=i>0?`바로 위 ${esc(grp[i-1].p.name)}와 <b>${grp[i-1].xp-x.total} XP</b> 차 · ${gk?'골리 ':''}${i+1}위`:i===0?`지금 ${gk?'골리 ':''}1위예요`:'첫 경기에 나오면 순위에 올라요';
   const cl=myChecklist(me),todo=cl.flatMap(c=>c.it).filter(t=>!t.na),done=todo.filter(t=>t.ok).length;
-  el.innerHTML=`<div class="ms-box"><div class="hm-top"><img src="${avSrc(me,L.lv)}" alt="${avAlt(me,L.lv)}" width="400" height="560" decoding="async" onerror="this.style.visibility='hidden'"/>
-    <div class="av-info"><div class="av-lv"><b>Lv.${L.lv}${L.star?` ★${L.star}`:''}</b><span class="av-tot">${x.total} XP</span></div>
-      <div class="av-bar" role="progressbar" aria-label="다음 레벨까지 진행" aria-valuemin="0" aria-valuemax="${L.step}" aria-valuenow="${L.into}"><i style="width:${Math.round(L.into/L.step*100)}%"></i></div>
-      <div class="av-xp">${L.lv<24?`다음 장비 <b>${gearName(me,L.lv+1)}</b>까지`:'다음 별까지'} <b>${L.left} XP</b></div>
+  const dx=xpDisp(me,x.total),D=lvOf(dx); // 막대는 지난번 본 XP에서 지금 XP까지 차오른다
+  el.innerHTML=`<div class="ms-box"><div class="hm-top">${avM(me,L.lv,`onclick="this.classList.add('jump')" onanimationend="if(event.animationName==='avjump')this.classList.remove('jump')"`)}
+    <div class="av-info"><div class="av-lv"><b id="hm-lv">${hmLv(D)}</b><span class="av-tot" id="hm-tot">${dx} XP</span></div>
+      <div class="av-bar" id="hm-bar" role="progressbar" aria-label="다음 레벨까지 진행" aria-valuemin="0" aria-valuemax="${L.step}" aria-valuenow="${L.into}"><i style="width:${Math.round(D.into/D.step*100)}%"></i></div>
+      <div class="av-xp" id="hm-left">${hmLeft(me,D)}</div>
       <div class="hm-gap">${gap}</div></div></div>
     ${cl.length?`<div class="hm-g" style="color:var(--text);font-size:16px">이번 경기 체크 ${done}/${todo.length}</div>`:''}
     ${cl.map(c=>`<div class="hm-g">${esc(c.h)}</div><div class="hm-list">${c.it.map(t=>t.ok?`<div class="hm-it ok"><i aria-hidden="true">✓</i><span>${t.t}</span><em>+${t.xp}</em></div>`:t.na?`<div class="hm-it na"><i aria-hidden="true">–</i><span>${t.t}</span><em>+0</em></div>`:`<button type="button" class="hm-it" onclick="${t.go}"><i aria-hidden="true"></i><span>${t.t}</span><em>+${t.xp}</em></button>`).join('')}</div>`).join('')}</div>`;
+}
+// ── XP 막대 차오르기: 이 기기에서 마지막으로 본 XP부터 지금 XP까지 (처음 볼 때와 XP가 줄었을 때는 그냥 보여준다) ──
+function hmLv(L){return`Lv.${L.lv}${L.star?` ★${L.star}`:''}`;}
+function hmLeft(pid,L){return`${L.lv<24?`다음 장비 <b>${gearName(pid,L.lv+1)}</b>까지`:'다음 별까지'} <b>${L.left} XP</b>`;}
+let xpA=null;
+function xpDisp(me,total){
+  if(xpA&&xpA.me===me&&xpA.sid===curSeasonId){xpA.to=total;return xpA.cur;}
+  xpA=null;if(!games.length)return total;
+  const k=`gladius_xp_seen_${curSeasonId}_${me}`;let prev=NaN;
+  try{prev=parseInt(localStorage.getItem(k));localStorage.setItem(k,String(total));}catch(e){return total;}
+  if(!(prev>=0)||prev>=total||matchMedia('(prefers-reduced-motion:reduce)').matches)return total;
+  xpA={me,sid:curSeasonId,from:prev,to:total,cur:prev,t0:0,lv:lvOf(prev).lv};requestAnimationFrame(xpTick);return prev;
+}
+function xpTick(t){
+  const a=xpA;if(!a)return;
+  if(getMe()!==a.me||curSeasonId!==a.sid){xpA=null;return;}
+  if(document.hidden||document.querySelector('.modal-bg.open')||!document.getElementById('hm-lv')?.offsetParent){a.t0=0;setTimeout(()=>requestAnimationFrame(xpTick),300);return;} // 안 보이는 동안은 기다린다
+  if(!a.t0)a.t0=t+450;
+  const p=Math.min(1,Math.max(0,(t-a.t0)/1800));a.cur=Math.round(a.from+(a.to-a.from)*(1-Math.pow(1-p,3)));
+  const L=lvOf(a.cur),lv=document.getElementById('hm-lv'),bar=document.getElementById('hm-bar');
+  if(lv&&bar){
+    lv.textContent=hmLv(L);document.getElementById('hm-tot').textContent=`${a.cur} XP`;bar.firstElementChild.style.width=Math.round(L.into/L.step*100)+'%';document.getElementById('hm-left').innerHTML=hmLeft(a.me,L);
+    if(L.lv!==a.lv){a.lv=L.lv;for(const[el,c]of[[lv,'bump'],[bar,'flash']]){el.classList.remove(c);void el.offsetWidth;el.classList.add(c);}}
+  }
+  if(p<1)requestAnimationFrame(xpTick);else xpA=null;
 }
 // ── 레벨 업 화면: 앱을 열었을 때 새 장비가 있으면 입기 전·후를 크게 한 번 보여준다 (기기마다 레벨당 한 번) ──
 function lvupKey(pid){return`gladius_lvup_${curSeasonId}_${pid}`;}
@@ -2570,9 +2640,10 @@ function lvupCheck(){
   const lv=lvOf(xpOf(me,games).total).lv,seen=avSeen(me);if(lv<=seen)return;
   try{if((parseInt(localStorage.getItem(lvupKey(me)))||0)>=lv)return;localStorage.setItem(lvupKey(me),String(lv));}catch(e){return;}
   const got=[];for(let l=seen+1;l<=Math.min(lv,24);l++)got.push(gearName(me,l));
-  const fig=l=>`<figure><img src="${avSrc(me,l)}" alt="${avAlt(me,l)}" width="400" height="560"/><figcaption>Lv.${l}</figcaption></figure>`;
+  const sparks=Array.from({length:8},(_,i)=>{const a=i/8*Math.PI*2,r=62+(i%2)*22;return`<span class="lv-spark" style="--x:${Math.round(Math.cos(a)*r)}px;--y:${Math.round(Math.sin(a)*r)}px"></span>`;}).join('');
+  const fig=(l,fx)=>`<figure>${avM(me,l)}${fx?sparks:''}<figcaption>Lv.${l}</figcaption></figure>`;
   document.getElementById('lvup-title').textContent=`레벨 업 · Lv.${lv}`;
-  document.getElementById('lvup-body').innerHTML=`<div class="lvup-pair">${fig(seen)}<span aria-hidden="true">→</span>${fig(lv)}</div><p class="lvup-msg">${got.length?`새 장비 ${got.length}개 · <b>${got.join(', ')}</b>`:`<b>Lv.${lv}</b> 달성`}</p>`;
+  document.getElementById('lvup-body').innerHTML=`<div class="lvup-pair">${fig(seen)}<span aria-hidden="true">→</span>${fig(lv,true)}</div><p class="lvup-msg">${got.length?`새 장비 ${got.length}개 · <b>${got.join(', ')}</b>`:`<b>Lv.${lv}</b> 달성`}</p>`;
   document.getElementById('lvup-modal').classList.add('open');
 }
 function lvupClose(){document.getElementById('lvup-modal').classList.remove('open');avAck();renderHomeMe();}
@@ -2634,6 +2705,11 @@ function avStage(lv){return Math.min(Math.max(lv,0),24);}
 const TIER_GEAR={S:['스케이트','헬멧','장갑','스틱','스타킹','바지','유니폼'],G:['스케이트','마스크','블로커','캐처','스틱','레그 패드','유니폼']};
 function gearName(pid,lv){const gk=isGoalie(pid);return lv<=10?GEAR[gk?'G':'S'][lv-1]:`${lv<=17?'실버':'골드'} ${TIER_GEAR[gk?'G':'S'][lv<=17?lv-11:lv-18]}`;}
 // 그림 파일: avatar/s00~s24 (스케이터), avatar/g02~g24 (골리 · 0~1단계는 스케이터와 같은 그림). 11~17 실버, 18~24 골드
+// 움직이는 캐릭터 한 칸: 숨쉬기는 항상, Lv.0~1은 추위(떨기·눈·입김), 실버·골드는 몸 위로 빛이 스친다
+function avM(pid,lv,attr=''){
+  const s=avStage(lv),src=avSrc(pid,lv),t=s>=18?'gold':s>=11?'silver':'rookie',cold=s<=1;
+  return`<span class="avm t-${t}${cold?' cold':''}" style="--avm:url('${src}')" ${attr}><span class="avm-in"><img src="${src}" alt="${avAlt(pid,lv)}" width="400" height="560" decoding="async" onerror="this.closest('.avm').classList.add('err')"/><span class="avm-shine"></span>${t==='gold'?'<span class="avm-tw a"></span><span class="avm-tw b"></span><span class="avm-tw c"></span>':''}${cold?'<span class="avm-puff"></span><span class="avm-brr l"></span><span class="avm-brr r"></span>':''}</span>${cold?'<span class="avm-snow a"></span><span class="avm-snow b"></span><span class="avm-snow c"></span><span class="avm-snow d"></span>':''}</span>`;
+}
 function avSrc(pid,lv){const s=avStage(lv);return`avatar/${isGoalie(pid)&&s>=2?'g':'s'}${String(s).padStart(2,'0')}.png`;}
 function avAlt(pid,lv){const s=Math.min(Math.max(lv,0),10);return!s?'아바타: 내복 차림':lv<=10?`아바타: ${gearOf(pid).slice(0,s).join(', ')} 착용`:`아바타: 장비 모두 착용, ${lv<=17?`실버 장비 ${lv-10}개`:`실버 장비 ${24-lv}개 · 골드 장비 ${lv-17}개`}`;}
 function avBoxHtml(pid){
