@@ -678,6 +678,7 @@ button.it{font:inherit;color:inherit;cursor:pointer;width:100%;position:relative
   <label class="season-label" for="season-select">시즌</label>
   <select id="season-select" class="season-select" onchange="onSeasonChange()"><option value="">— 시즌 선택 —</option></select>
   <button class="btn-new-season admin-only" onclick="openSeasonModal()">+ 새 시즌</button>
+  <button class="btn-new-season admin-only" id="btn-color-season" style="display:none" onclick="openSeasonColor()">색</button>
   <button class="btn-new-season danger admin-only" id="btn-del-season" style="display:none" onclick="deleteSeason()">삭제</button>
 </div>
 
@@ -866,10 +867,18 @@ button.it{font:inherit;color:inherit;cursor:pointer;width:100%;position:relative
 <!-- ══ 모달들 ══ -->
 
 <!-- 시즌 생성 -->
+<div class="modal-bg" id="season-color-modal">
+  <div class="modal" style="max-width:380px">
+    <div class="modal-head"><h3>시즌 색 바꾸기</h3><button class="btn btn-sm btn-ghost" onclick="closeSeasonColor()">✕</button></div>
+    <div class="fg"><label for="season-color-pick">이 시즌의 선수 카드 바탕색</label><select id="season-color-pick" class="search-input"></select></div>
+    <div class="modal-foot"><button class="btn" onclick="closeSeasonColor()">취소</button><button class="btn btn-primary" onclick="saveSeasonColor()">저장</button></div>
+  </div>
+</div>
 <div class="modal-bg" id="season-modal">
   <div class="modal" style="max-width:380px">
     <div class="modal-head"><h3>새 시즌 만들기</h3><button class="btn btn-sm btn-ghost" onclick="closeSeasonModal()">✕</button></div>
     <div class="fg"><label>시즌 이름 *</label><input id="season-name-input" class="season-new-input" placeholder="예: 2025 봄 리그"/></div>
+    <div class="fg"><label for="season-color-input">시즌 색 (선수 카드 바탕)</label><select id="season-color-input" class="search-input"></select></div>
     <div class="modal-foot"><button class="btn" onclick="closeSeasonModal()">취소</button><button class="btn btn-primary" onclick="createSeason()">만들기</button></div>
   </div>
 </div>
@@ -1080,7 +1089,7 @@ document.addEventListener('db-ready',()=>{
   });
   window._onSnapshot(window._query(window._col(db,'seasons'),window._orderBy('createdAt','asc')),snap=>{
     seasons=snap.docs.map(d=>({id:d.id,...d.data()}));
-    renderSeasonSelect();
+    renderSeasonSelect();renderPlayers();
   });
   document.getElementById('loading').style.display='none';
   document.getElementById('dot').classList.add('on');
@@ -1105,7 +1114,7 @@ function renderSeasonSelect(){
 function onSeasonChange(){
   const val=document.getElementById('season-select').value;
   curSeasonId=val||null;
-  document.getElementById('btn-del-season').style.display=curSeasonId?'':'none';
+  document.getElementById('btn-del-season').style.display=curSeasonId?'':'none';document.getElementById('btn-color-season').style.display=curSeasonId?'':'none';
   unsubs.forEach(u=>u());unsubs=[];
   if(!curSeasonId){teams=[];games=[];updateGates();renderTeams();renderGameList();renderStats();renderPlayers();renderDash();afterData();return;}
   const db=window._db;
@@ -1134,12 +1143,12 @@ function updateGates(){
     if(c)c.style.display=has?'':'none';
   });
 }
-function openSeasonModal(){if(!isAdmin())return;document.getElementById('season-name-input').value='';document.getElementById('season-modal').classList.add('open');setTimeout(()=>document.getElementById('season-name-input').focus(),100);}
+function openSeasonModal(){if(!isAdmin())return;document.getElementById('season-name-input').value='';{const last=seasons.length?seasonSet(seasons[seasons.length-1].id).k:'';document.getElementById('season-color-input').innerHTML=seasonSetOptions((SEASON_SETS.find(x=>x.k!==last)||SEASON_SETS[0]).k);}document.getElementById('season-modal').classList.add('open');setTimeout(()=>document.getElementById('season-name-input').focus(),100);}
 function closeSeasonModal(){document.getElementById('season-modal').classList.remove('open');}
 async function createSeason(){if(!isAdmin())return;
   const name=document.getElementById('season-name-input').value.trim();
   if(!name){alert('시즌 이름을 입력해주세요');return;}
-  const ref=await window._addDoc(window._col(window._db,'seasons'),{name,createdAt:Date.now()});
+  const ref=await window._addDoc(window._col(window._db,'seasons'),{name,colorSet:document.getElementById('season-color-input').value||'teal',createdAt:Date.now()});
   closeSeasonModal();
   setTimeout(()=>{document.getElementById('season-select').value=ref.id;onSeasonChange();},500);
 }
@@ -1615,23 +1624,24 @@ function cvBrand(ctx,W,y,sub){
   cvText(ctx,'GLADIUS',140,y,{font:`italic 800 64px ${F_DISP}`,fill:'#fff'});
   if(sub)cvText(ctx,sub,W-60,y-4,{font:`600 30px ${F_TXT}`,align:'right',fill:'#C9CED3'});
 }
-function cardTier(n){return n>=15?'gold':n>=8?'silver':n>=3?'bronze':'plain';}
+function cardTier(n){return n>=15?'gold':n>=10?'silver':n>=5?'bronze':'plain';}
+function cardBadgeCount(sts){return sts.filter(x=>x.b.cat==='shot'||x.b.cat==='fun').length;} // 카드 테두리는 순간·재미 배지 31개로만 센다
 const CARD_TIER_KO={gold:'GOLD',silver:'SILVER',bronze:'BRONZE',plain:'ROOKIE'};
 // 선수 카드 1080×1440
 async function drawPlayerCard(pid,noSvg){
   await cvFonts();
   const p=players.find(x=>x.id===pid);if(!p)return null;
   const s=statsOf(pid,games),t=getPlayerTeam(pid),sts=badgeStates(pid,games).filter(x=>x.earned),st=streakOf(pid,games);
-  const tier=cardTier(sts.length),m=CV_METAL[tier],W=1080,H=1440,[c,ctx]=cvNew(W,H);
+  const tier=cardTier(cardBadgeCount(sts)),m=CV_METAL[tier],W=1080,H=1440,[c,ctx]=cvNew(W,H),sset=seasonSet();
   // 테두리
   const fg=ctx.createLinearGradient(0,0,W,H);fg.addColorStop(0,m[0]);fg.addColorStop(.5,m[1]);fg.addColorStop(1,m[0]);
   cvRR(ctx,0,0,W,H,56);ctx.fillStyle=fg;ctx.fill();
   cvRR(ctx,22,22,W-44,H-44,40);ctx.fillStyle=CV.ink;ctx.fill();
   // 바탕: 유니폼 곡선
   ctx.save();cvRR(ctx,32,32,W-64,H-64,32);ctx.clip();
-  ctx.fillStyle=CV.teal;ctx.fillRect(0,0,W,H);
+  ctx.fillStyle=sset.bg;ctx.fillRect(0,0,W,H);
   cvLogo(ctx,330,70,820,'#fff',.10);
-  ctx.beginPath();ctx.moveTo(0,1020);ctx.quadraticCurveTo(520,1420,W,930);ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.closePath();ctx.fillStyle=CV.org;ctx.fill();
+  ctx.beginPath();ctx.moveTo(0,1020);ctx.quadraticCurveTo(520,1420,W,930);ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.closePath();ctx.fillStyle=sset.cv;ctx.fill();
   ctx.beginPath();ctx.moveTo(0,1020);ctx.quadraticCurveTo(520,1420,W,930);ctx.lineWidth=46;ctx.strokeStyle='#fff';ctx.stroke();
   ctx.beginPath();ctx.moveTo(0,962);ctx.quadraticCurveTo(520,1362,W,872);ctx.lineWidth=14;ctx.strokeStyle=CV.grey;ctx.stroke();
   ctx.restore();
@@ -1783,7 +1793,7 @@ function rcImgFill(g,me){
 }
 // 프로필에 카드 미리보기
 const pcardCache={};
-function pcardKey(pid){const p=players.find(x=>x.id===pid),s=statsOf(pid,games);return JSON.stringify([p?.name,p?.number,p?.pos,p?.role,p?.ptype,getPlayerTeam(pid)?.name,s,earnedKeys(pid,games),streakOf(pid,games).cur,curSeasonId,lvOf(xpOf(pid,games).total).lv,cardItemsOf(pid)]);}
+function pcardKey(pid){const p=players.find(x=>x.id===pid),s=statsOf(pid,games);return JSON.stringify([p?.name,p?.number,p?.pos,p?.role,p?.ptype,getPlayerTeam(pid)?.name,s,earnedKeys(pid,games),streakOf(pid,games).cur,curSeasonId,lvOf(xpOf(pid,games).total).lv,cardItemsOf(pid),seasonSet().k]);}
 function pcardFill(pid,elId){
   elId=elId||'pcard-'+pid;
   const el=document.getElementById(elId);if(!el)return;
@@ -2368,9 +2378,19 @@ function lockerHtml(pid){
   const rows=lockerOpen?past.map(s=>{const r=lockerCalc(pid,s.id);
     if(!r)return`<div class="lk-row"><div class="lk-t"><b>${esc(s.name)}</b><span>불러오는 중…</span></div></div>`;
     if(!r.gp)return`<div class="lk-row"><div class="lk-t"><b>${esc(s.name)}</b><span>출석 기록이 없어요</span></div></div>`;
-    return`<div class="lk-row"><img src="${r.src}" alt="${r.alt}" width="400" height="560" loading="lazy" decoding="async" onerror="this.style.visibility='hidden'"/><div class="lk-t"><b>${esc(s.name)}</b><span>Lv.${r.lv} · ${r.xp} XP · ${r.gp}경기 출석</span>${r.items.length?`<div class="it-row" aria-label="아이템 ${r.items.length}개">${r.items.map(k=>itemImg(k)).join('')}</div>`:''}</div></div>`;}).join(''):'';
+    const st=seasonSet(s.id);return`<div class="lk-row"><img src="${r.src}" alt="${r.alt}" width="400" height="560" loading="lazy" decoding="async" style="border-color:${st.bg};background:${st.bg}26" onerror="this.style.visibility='hidden'"/><div class="lk-t"><b>${esc(s.name)}</b><span>Lv.${r.lv} · ${r.xp} XP · ${r.gp}경기 출석 · ${st.n}</span>${r.items.length?`<div class="it-row" aria-label="아이템 ${r.items.length}개">${r.items.map(k=>itemImg(k)).join('')}</div>`:''}</div></div>`;}).join(''):'';
   return`<details class="av-more"${lockerOpen?' open':''} ontoggle="if(this.open!==lockerOpen){lockerOpen=this.open;if(lockerOpen){lockerLoad();renderMeBox();}}"><summary>보관함 · 지난 시즌 ${past.length}개</summary><div class="av-in">${rows}
     <p class="av-note">시즌이 바뀌면 레벨은 새로 시작하고, 지난 시즌 모습은 여기에 남아요.</p></div></details>`;
+}
+// ── 시즌 색 세트 ── 시즌마다 선수 카드 바탕색이 달라서, 보관함에서 어느 시즌 카드인지 한눈에 구분된다
+const SEASON_SETS=[{k:'teal',n:'청록 · 주황',bg:'#187F84',cv:'#F03C1F'},{k:'navy',n:'네이비 · 금색',bg:'#1B2F5C',cv:'#F2A91E'},{k:'crimson',n:'진홍 · 검정',bg:'#A3122A',cv:'#14171A'},{k:'purple',n:'보라 · 은색',bg:'#4B2A7B',cv:'#8E99A6'},{k:'forest',n:'초록 · 금색',bg:'#17603A',cv:'#F2A91E'}];
+function seasonSet(sid){const s=seasons.find(x=>x.id===(sid||curSeasonId));return SEASON_SETS.find(x=>x.k===(s&&s.colorSet))||SEASON_SETS[0];}
+function seasonSetOptions(sel){return SEASON_SETS.map(x=>`<option value="${x.k}"${x.k===sel?' selected':''}>${x.n}</option>`).join('');}
+function openSeasonColor(){if(!isAdmin()||!curSeasonId)return;document.getElementById('season-color-pick').innerHTML=seasonSetOptions(seasonSet().k);document.getElementById('season-color-modal').classList.add('open');}
+function closeSeasonColor(){document.getElementById('season-color-modal').classList.remove('open');}
+async function saveSeasonColor(){if(!isAdmin()||!curSeasonId)return;
+  try{await window._updateDoc(window._doc(window._db,'seasons',curSeasonId),{colorSet:document.getElementById('season-color-pick').value});closeSeasonColor();}
+  catch(e){alert('저장에 실패했어요. 인터넷 연결을 확인하고 다시 시도해주세요.');}
 }
 // ── XP · 레벨 · 아바타 ── 참여하면 XP가 쌓이고, 레벨이 오를 때마다 아바타가 장비를 하나씩 입는다 (시즌마다 새로 시작)
 // 지금 앱에 기록이 남는 항목만 계산한다: 출석, 내 기록 입력(경기 다음 날까지), MVP 투표, 골·어시스트, 골리 5실점 이하.
