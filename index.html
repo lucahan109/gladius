@@ -1933,7 +1933,7 @@ function renderWeekTitles(){
   const el=document.getElementById('dash-hot');if(!el)return;
   let w=weekTitles(0),label='이번 주';
   if(!w.goal&&!w.ast&&!w.mvp){const p=weekTitles(-1);if(p.goal||p.ast||p.mvp){w=p;label='지난 주';}}
-  const h=document.getElementById('dash-hot-h');if(h)h.textContent=`${label} 타이틀`;
+  const h=document.getElementById('dash-hot-h');if(h)h.textContent=`${label} 1위`;
   // 공동 1위가 여럿이면 한 명만 쓰고 "외 N명" (눌러서 전체 보기)
   const one=pid=>{const p=players.find(x=>x.id===pid);return`#${esc(p.number)} ${esc(p.name)}`;};
   const sortN=ids=>[...ids].sort((a,b)=>(parseInt(players.find(x=>x.id===a)?.number)||999)-(parseInt(players.find(x=>x.id===b)?.number)||999));
