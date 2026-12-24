@@ -1377,7 +1377,6 @@ const BD=[
   {id:'gent',cat:'fun',name:'신사',art:'gent',label:'GENTLEMAN',desc:'출석 5경기 연속 반칙 0',t:x=>x.clean>=5},
   {id:'early',cat:'fun',name:'얼리버드',art:'early',label:'EARLY BIRD',desc:'경기 다음 날까지 내 기록 입력 6번',t:x=>x.early>=6},
   {id:'fairy',cat:'fun',name:'승리 요정',art:'fairy',label:'LUCKY',desc:'출석한 경기에서 우리 팀 3연승',t:x=>x.winRun>=3},
-  {id:'back',cat:'fun',name:'컴백',art:'back',label:'COMEBACK',desc:'3경기 이상 빠졌다가 복귀',t:x=>x.back},
   {id:'sun',cat:'fun',name:'일요일의 사나이',art:'sun',label:'SUNDAY',desc:'일요일 경기 5번 출석',t:x=>x.sun>=5},
   {id:'wed',cat:'fun',name:'수요일의 사나이',art:'wed',label:'WEDNESDAY',desc:'수요일 경기 5번 출석',t:x=>x.wed>=5},
   {id:'blow',cat:'fun',name:'대승의 주역',art:'blow',label:'BLOWOUT',desc:'5점 차 이상으로 이긴 경기에 출석',t:x=>x.blow},
@@ -2430,12 +2429,10 @@ function weekXpTop(){
   return null;
 }
 function feedOf(g){
-  const ev=[],upTo=gamesUpTo(g),prev=upTo.filter(x=>x.id!==g.id),who=players.filter(p=>attended(g,p.id));
+  const ev=[],who=players.filter(p=>attended(g,p.id));
   const m=mvpWinner(g);if(m&&players.some(p=>p.id===m))ev.push(`<b>MVP</b> ${esc(pLabel(m))}`);
   if(g.lucky&&players.some(p=>p.id===g.lucky))ev.push(`<b>행운의 퍽</b> ${esc(pLabel(g.lucky))} +${XP.lucky} XP`);
   const best=guessBest(g);if(best.length)ev.push(`<b>골 수 명중</b> ${best.map(pid=>esc(pLabel(pid))).join(', ')} · 실제 ${gTotal(g)}골`);
-  const ups=[];who.forEach(p=>{const a=lvOf(xpOf(p.id,prev).total).lv,b=lvOf(xpOf(p.id,upTo).total).lv;if(b>a)ups.push([b,`<b>Lv.${b}</b> ${esc(pLabel(p.id))} · ${b-a>1?`장비 ${b-a}개`:gearName(p.id,Math.min(b,24))} 획득`]);});
-  ups.sort((a,b)=>b[0]-a[0]).forEach(u=>ev.push(u[1]));
   who.forEach(p=>freshBadges(g,p.id).forEach(st=>ev.push(`<b>새 배지</b> ${esc(pLabel(p.id))} · ${st.b.name}${st.b.cat==='tier'?' '+BD_TIER_KO[st.tier]:''}`)));
   return ev;
 }
