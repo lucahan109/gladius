@@ -503,11 +503,19 @@ tr:last-child td{border-bottom:none}
 .sh-r{display:flex;align-items:center;gap:8px;padding:6px 4px;border-bottom:1px solid var(--border);font-size:17px}.sh-r b{font-family:var(--num);font-style:italic;width:24px;text-align:center;color:var(--muted);font-size:20px}.sh-r span{flex:1;min-width:0;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sh-r em{font-style:normal;font-family:var(--num);font-size:20px}.sh-r.me{background:#FFF6DA}
 .sh-map{display:block;width:100%;max-width:300px;margin:8px auto 4px;border-radius:8px}.sh-leg{display:flex;justify-content:center;gap:6px;align-items:center;font-size:14px;color:var(--muted);margin-bottom:6px}.sh-leg i{width:12px;height:12px;border-radius:50%;margin-left:8px}
 .sh-end{text-align:center;padding:10px 0}.sh-end b{display:block;font-family:var(--num);font-style:italic;font-size:64px;line-height:1}.sh-end span{font-size:16px;color:var(--muted)}
-.shoot-card{position:relative;overflow:hidden;margin:0 0 14px;padding:14px 14px 12px;border-radius:10px;background:linear-gradient(135deg,#0B1220,#1E3A66);color:#fff;border-bottom:5px solid var(--red)}
-.shoot-card .shoot-g{position:absolute;right:2px;top:2px;height:112px;width:auto;pointer-events:none}
-.shoot-card .shoot-t{min-height:98px;padding-right:112px}.shoot-card .shoot-t small{display:block;font-size:13px;font-weight:800;letter-spacing:.04em;color:#FFD23F}
-.shoot-card .shoot-t b{display:block;font-size:34px;font-weight:900;line-height:1.1;margin:2px 0 6px}.shoot-card .shoot-t span{display:block;font-size:15px;color:#D5DEEC;line-height:1.45}
-.shoot-card .btn{margin-top:10px;font-size:18px}
+.shoot-card{position:relative;overflow:hidden;margin:0 0 14px;padding:14px 14px 12px;border-radius:10px;background:linear-gradient(135deg,#0B1220,#1E3A66);color:#fff;border:3px solid #FFD23F;cursor:pointer;-webkit-tap-highlight-color:transparent;animation:shGlow 1.8s ease-in-out infinite}
+.shoot-card:active{transform:scale(.985)}
+.shoot-card .shoot-tag{position:absolute;left:0;top:0;background:#FFD23F;color:#14171A;font-size:12px;font-weight:900;letter-spacing:.08em;padding:2px 10px;border-radius:0 0 8px 0}
+.shoot-card .shoot-g{position:absolute;right:4px;top:6px;height:112px;width:auto;pointer-events:none;animation:shBob 1.1s ease-in-out infinite}
+.shoot-card .shoot-p{position:absolute;right:118px;top:98px;width:22px;height:11px;border-radius:50%;background:#14171A;box-shadow:0 0 0 2px rgba(255,255,255,.6);animation:shPuck 1.6s cubic-bezier(.3,0,.2,1) infinite}
+.shoot-card .shoot-t{min-height:102px;padding:14px 116px 0 0}.shoot-card .shoot-t small{display:block;font-size:13px;font-weight:800;letter-spacing:.04em;color:#FFD23F}
+.shoot-card .shoot-t b{display:block;font-size:36px;font-weight:900;line-height:1.1;margin:2px 0 6px}.shoot-card .shoot-t span{display:block;font-size:15px;color:#D5DEEC;line-height:1.45}
+.shoot-card .shoot-go{margin-top:10px;background:var(--red);color:#fff;font-size:20px;font-weight:900;text-align:center;padding:13px 8px;border-radius:8px;animation:shPulse 1.1s ease-in-out infinite}
+@keyframes shGlow{0%,100%{box-shadow:0 0 0 0 rgba(255,210,63,.0)}50%{box-shadow:0 0 0 5px rgba(255,210,63,.35)}}
+@keyframes shBob{0%,100%{transform:translateX(-6px)}50%{transform:translateX(6px)}}
+@keyframes shPuck{0%{transform:translate(-46px,16px) scale(1.25);opacity:0}15%{opacity:1}70%{transform:translate(58px,-34px) scale(.6);opacity:1}100%{transform:translate(58px,-34px) scale(.6);opacity:0}}
+@keyframes shPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.035)}}
+@media (prefers-reduced-motion:reduce){.shoot-card,.shoot-card .shoot-g,.shoot-card .shoot-p,.shoot-card .shoot-go{animation:none}.shoot-card .shoot-p{display:none}}
 /* 오늘의 투표 */
 .poll-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px}.poll-h b{font-size:15px;color:#B3000E}.poll-h span{font-size:14px;color:var(--muted)}
 .poll-q{font-size:21px;font-weight:800;line-height:1.3;margin:6px 0 12px}
@@ -1919,7 +1927,7 @@ async function drawReportImage(g){
   block('골리',d.gk.map(x=>[d.pn(x.pid),`실점 ${x.ga}`]));
   block('새 배지',fresh.map(x=>[`${d.pn(x.pid)} — ${x.list.map(b=>b.b.name+(b.b.cat==='tier'?' '+BD_TIER_KO[b.tier]:'')).join(', ')}`,'']));
   block('연속 출석',stx.map(x=>[d.pn(x.pid),`${x.n}경기`]));
-  block('한 줄 평',cms.map(x=>[`${x.nick}  ${x.text}`,'']));
+  block('한 줄 평',cms.map(x=>[`${x.text}  ${x.nick}`,'']));
   if(d.ref)block('판정',[[refLine(d.ref),''],...(d.ref.teams.length?[[refTeams(d.ref),'']]:[])]);
   rule();cvText(ctx,`출석 ${d.att.length}명 · 기록 입력 ${d.entered}명`,60,y+10,{font:`600 34px ${F_TXT}`,fill:'#C9CED3'});
   return c;
@@ -2298,7 +2306,7 @@ function openReport(gid){
     ${sec('골리',d.gk.map(x=>line(esc(d.pn(x.pid)),`실점 ${x.ga}`)).join(''))}
     ${sec('새 배지',d.fresh.map(x=>`<div class="rp-bd"><div class="rp-bd-n">${esc(d.pn(x.pid))}</div>${badgeRow(x.pid,x.list,58)}</div>`).join(''))}
     ${sec('연속 출석',d.streaks.map(x=>line(esc(d.pn(x.pid)),`${x.n}경기`)).join(''))}
-    ${sec('한 줄 평',d.cmts.map(x=>`<div class="rp-cmt"><i>${esc(x.nick)}</i><span>${esc(x.text)}</span></div>`).join(''))}
+    ${sec('한 줄 평',d.cmts.map(x=>`<div class="rp-cmt"><span>${esc(x.text)}</span><i>${esc(x.nick)}</i></div>`).join(''))}
     ${d.ref?sec('판정',line(refLine(d.ref),'')+(d.ref.teams.length?`<div class="rp-cmt"><span>${esc(refTeams(d.ref))}</span></div>`:'')):''}
     <div class="rp-foot">출석 ${d.att.length}명 · 기록 입력 ${d.entered}명${d.pimTop?` · 최다 반칙 ${esc(d.pn(d.pimTop.playerId))} ${d.pimTop.pim}회`:''}</div>
   </div>
@@ -2481,12 +2489,11 @@ function pollTop(v){
   Object.values(v).forEach(t=>c[t]=(c[t]||0)+1);
   return Object.entries(c).sort((a,b)=>b[1]-a[1]||num(a[0])-num(b[0])).map(([pid,n])=>({pid,n}));
 }
-// ══ 슛 연습 (미니게임) ══ 손가락으로 퍽을 밀어 쏜다. 방향=좌우, 민 길이=높이, 민 속도=슛 속도. 하루 3판 · 5발씩. XP 없음.
-// 골리는 우리 골리 회원 캐릭터(XP가 높을수록 어렵고 점수 배율이 높다). 내 레벨이 높으면 슛이 빠르고 정확하다.
-// 저장: seasons/{시즌} 문서의 shoot.dYYYYMMDD.{선수}={s:그날 최고 점수,n:한 판 수}. 순위는 날마다의 최고 점수를 더한다.
+// ══ 글라디우스 슛아웃 (미니게임) ══ 손가락으로 퍽을 밀어 쏜다. 방향=좌우, 민 길이=높이, 민 속도=슛 속도. 하루 3판 · 한 판 10발 · 슛마다 6초.
+// 골리는 한 명이고 뒤로 갈수록 · 연속으로 넣을수록 빨라진다. 점수는 시즌 문서의 shoot2에 날짜별로 쌓는다(오늘·주간·월간 순위).
 const SH={W:360,H:600,gl:55,gr:305,gt:118,gb:285,py:514,rounds:3,shots:10,clock:6}; // 세로 화면 · 골대는 실제 비율 6:4 (폭 250 · 높이 167) · 골리는 크로스바보다 크다 · 한 판 10발 // 골대를 가깝게: 폭 270 · 높이 170
 let sh=null,shView='pick',shTab='day',shImg={};
-function shootData(){const s=seasons.find(x=>x.id===curSeasonId);return(s&&s.shoot)||{};}
+function shootData(){const s=seasons.find(x=>x.id===curSeasonId);return(s&&s.shoot2)||{};}
 function shootDay(key,pid){const v=(shootData()[key]||{})[pid];return v&&typeof v==='object'?{s:+v.s||0,n:+v.n||0}:{s:0,n:0};}
 function shootKeys(mode){
   const now=new Date(nowMs()),y=now.getFullYear(),m=now.getMonth(),d=now.getDate(),ks=[];
@@ -2551,9 +2558,8 @@ function shootPlan(tx,ty,T,gx,d){
   const corner=Math.min(1,Math.abs(tx-SH.W/2)/125*.6+h/167*.4),r=out||(shootCovers(pose,flip,bx,tx,h)?'save':'goal');
   return{r,react,tm,pose,flip,bx,gx,great:corner>=.78,pts:r==='goal'?Math.round(100+100*corner):0};
 }
-// 판정 글자(비웃는 말투)와 골리가 다는 댓글
+// 판정 글자(비웃는 말투)
 const SH_MSG={great:['ㄹㅇ 미쳤다','구석 실화냐','이게 들어가네 ㅋㅋ','개추 드립니다'],good:['ㅇㅇ 골','들어가긴 함','운빨 ㅇㅈ?','골리 뭐함 ㅋㅋ'],save:['ㅋㅋㅋㅋ 막힘','그걸 슛이라고','골리한테 패스함?','읽혔죠?','비추 드립니다'],post:['골대 ㅋㅋㅋㅋ','골대가 MVP','아깝긴 뭐가 아까움'],over:['홈런 ㅋㅋㅋ','관중석에 기부함','야구하냐'],wide:['어디다 쏨?','골대는 저쪽인데요','눈 감고 쏨?'],time:['뜸 들이다 끝남','고민은 슛만 늦출 뿐','시간 초과 ㅋㅋ']};
-const SH_CMT={great:['...ㅇㅈ','이건 못 막지','개추','방금 건 반칙 아님?'],good:['운 좋았네','한 번은 봐줌','ㅇㅈ 안 함','방금 미끄러짐'],save:['막기 쉽네 ㅋㅋ','그게 최선임?','패스 고맙다','눈 감고도 막음','다음'],miss:['나 안 움직여도 됐네 ㅋㅋ','골대는 여깄는데요','관중 다친다','연습 좀 하고 와라']};
 function shootOpen(){authNeed(()=>{shootImgs();shView='pick';sh=null;document.getElementById('shoot-modal').classList.add('open');shootRender();});}
 function shootClose(){if(sh&&sh.raf)cancelAnimationFrame(sh.raf);sh=null;shView='pick';document.getElementById('shoot-modal').classList.remove('open');renderShoot();hmFlush();}
 const SH_END=['이 정도면 선출 의심','오늘 좀 치네 ㅇㅈ','평타는 침','골리 연습시켜 줌','골대는 저기 있어요'];
@@ -2600,13 +2606,14 @@ function shootGStep(g,want,maxSp,acc,dt){
 function shootStart(){
   const me=getMe(),g=SH_G;if(!me)return;
   if(shootDay(pollKey(new Date(nowMs())),me).n>=SH.rounds)return;
+  {const key=pollKey(new Date(nowMs())),prev=shootDay(key,me);window._updateDoc(window._doc(window._db,'seasons',curSeasonId),{[`shoot2.${key}.${me}`]:{s:prev.s,n:prev.n+1}}).catch(()=>{});}   // 시작하면 한 판을 쓴다
   shView='play';
   document.getElementById('shoot-body').innerHTML=`<canvas class="sh-cv" id="sh-cv" width="${SH.W*2}" height="${SH.H*2}" style="aspect-ratio:${SH.W}/${SH.H}" aria-label="슛 연습 화면. 퍽을 골대 쪽으로 밀어 쏘세요"></canvas>`;
   const cv=document.getElementById('sh-cv');
   // 화면 높이에 맞춰 줄인다
   const room=document.getElementById('shoot-body').clientHeight;if(room>200)cv.style.maxWidth=Math.min(420,Math.floor(room*SH.W/SH.H))+'px';
   shootImgs();
-  sh={num:String((players.find(p=>p.id===me)||{}).number||''),g,b:SH_B,i:0,score:0,streak:0,res:[],log:[],phase:'title',G:{x:SH.W/2,v:0},t:0,last:0,drag:null,shot:null,msg:'',cmt:'',sub:'',pts:0,raf:0,cv,ctx:cv.getContext('2d'),puck:'puck'};
+  sh={num:String((players.find(p=>p.id===me)||{}).number||''),g,b:SH_B,i:0,score:0,streak:0,res:[],log:[],phase:'title',G:{x:SH.W/2,v:0},t:0,last:0,drag:null,shot:null,msg:'',sub:'',pts:0,raf:0,cv,ctx:cv.getContext('2d'),puck:'puck'};
   const pos=e=>{const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*SH.W,y:(e.clientY-r.top)/r.height*SH.H,t:performance.now()};};
   // 조작은 하나: 퍽을 골대 쪽으로 민다
   cv.onpointerdown=e=>{if(!sh||sh.phase!=='aim')return;e.preventDefault();try{cv.setPointerCapture(e.pointerId);}catch(_){}const p=pos(e);sh.drag={a:p,c:p};};
@@ -2661,13 +2668,13 @@ function shootTitle(a){
 }
 function shootResult(a,j){
   const r=j.r;a.lastR=r;a.saved=r==='save';a.phase='show';a.tShow=a.t;
-  if(a.replay){a.msg='베스트 골';a.cmt=a.best.cmt;a.sub=`+${a.best.pts}`;a.cheer=true;return;}           // 다시 보기는 점수에 넣지 않는다
+  if(a.replay){a.msg='베스트 골';a.sub=`+${a.best.pts}`;a.cheer=true;return;}           // 다시 보기는 점수에 넣지 않는다
   a.res.push(r);a.log.push({x:a.shot.tx,y:a.shot.ty,r});
   const q=r==='goal'?(j.great?'great':'good'):r==='save'?'save':'miss';
   if(r==='goal'){a.pts=j.pts+a.streak*20;a.score+=a.pts;a.streak++;a.sub=`+${a.pts}${a.streak>1?` · ${a.streak}연속`:''}`;}else{a.pts=0;a.streak=0;a.sub='';}
-  a.msg=shPick(SH_MSG[r==='goal'?q:r]);a.cmt=shPick(SH_CMT[q]);a.cheer=r==='goal'&&(j.great||a.streak>=3);
+  a.msg=shPick(SH_MSG[r==='goal'?q:r]);a.cheer=r==='goal'&&(j.great||a.streak>=3);
   if(r==='goal'&&a.streak>=3)a.conf=Array.from({length:46},(_,i)=>({x:Math.random()*SH.W,y:30-Math.random()*90,vx:(Math.random()-.5)*60,vy:90+Math.random()*130,r:Math.random()*6,c:['#E8641B','#18A0A8','#FFD23F','#fff','#D8101E'][i%5],l:1.5+Math.random()*.6}));
-  if(r==='goal'&&(!a.best||a.pts>a.best.pts))a.best={pts:a.pts,cmt:a.cmt,gx:j.gx,edge:a.edge,shot:{tx:a.shot.tx,ty:a.shot.ty,T:a.shot.T,v:a.shot.v,x0:a.shot.x0}}; // 가장 좋았던 골
+  if(r==='goal'&&(!a.best||a.pts>a.best.pts))a.best={pts:a.pts,gx:j.gx,edge:a.edge,shot:{tx:a.shot.tx,ty:a.shot.ty,T:a.shot.T,v:a.shot.v,x0:a.shot.x0}}; // 가장 좋았던 골
 }
 function shootFrame(now){
   const a=sh;if(!a||shView!=='play')return;
@@ -2683,7 +2690,7 @@ function shootFrame(now){
     // 슛 전에 골리가 자리를 옮긴다: 1초 안팎마다 새 자리를 잡고(가끔 한쪽으로 치우친다) 그 주변에서 흔든다. 빈 곳이 매번 달라진다
     if(a.t>=(a.tMove||0)){a.tMove=a.t+.7+Math.random()*.9-Math.min(.3,a.edge*.2);a.gHome=SH.W/2+(Math.random()*2-1)*(34+30*Math.min(1,a.edge))*(Math.random()<.3?1.25:.7);}
     shootGStep(a.G,lim(a.gHome+Math.sin(a.t*(2.2+1.6*d))*(10+8*d)),150+70*d,800,dt);
-    if(a.t-a.tAim>SH.clock){a.lastR='time';a.res.push('time');a.streak=0;a.pts=0;a.sub='';a.msg=shPick(SH_MSG.time);a.cmt=shPick(SH_CMT.miss);a.cheer=false;a.drag=null;a.phase='show';a.tShow=a.t;shSnd('miss');} // 슛 시계
+    if(a.t-a.tAim>SH.clock){a.lastR='time';a.res.push('time');a.streak=0;a.pts=0;a.sub='';a.msg=shPick(SH_MSG.time);a.cheer=false;a.drag=null;a.phase='show';a.tShow=a.t;shSnd('miss');} // 슛 시계
   }
   else if(a.phase==='swing'){if(a.t-a.tSw>=.12){a.phase='hit';a.tHit=a.t;a.shake=1;a.zoom=1;a.zx=SH.W/2;a.zy=SH.py;shSnd('hit');
       a.chips=Array.from({length:22},()=>({x:SH.W/2+(Math.random()-.5)*30,y:SH.py+6,vx:(Math.random()-.5)*340,vy:-140-Math.random()*320,l:.3+Math.random()*.25}));}}   // 맞는 순간: 얼음 조각 · 흔들림 · 소리
@@ -2693,7 +2700,7 @@ function shootFrame(now){
     if(el>=a.shot.T){shootResult(a,a.shot.plan);const r=a.shot.plan.r;a.G.x=a.shot.plan.bx;shSnd(r==='goal'?'goal':r==='save'?'save':r==='post'?'post':'miss');a.shake=r==='goal'?.8:r==='save'||r==='post'?.75:0;if(r==='goal'||r==='save'){a.zoom=r==='goal'?.65:.5;a.zx=a.shot.tx;a.zy=Math.min(a.shot.ty,SH.gb);}}
   }else if(a.phase==='show'&&a.t-a.tShow>(a.replay?.75:1)){
     if(a.replay){shootEnd();return;}
-    a.i++;a.shot=null;a.msg='';a.cmt='';a.saved=false;a.cheer=false;a.G.v=0;a.tAim=0;
+    a.i++;a.shot=null;a.msg='';a.saved=false;a.cheer=false;a.G.v=0;a.tAim=0;
     if(a.i>=SH.shots){
       if(!a.best){shootEnd();return;}
       // 한 판이 끝나면 가장 좋았던 골을 느리게 한 번 다시 보여준다
@@ -2844,7 +2851,7 @@ async function shootEnd(){
   if(a.raf)cancelAnimationFrame(a.raf);
   const key=pollKey(new Date(nowMs())),prev=shootDay(key,me);
   shView='end';shootRender();
-  try{await window._updateDoc(window._doc(window._db,'seasons',curSeasonId),{[`shoot.${key}.${me}`]:{s:Math.max(prev.s,a.score),n:prev.n+1}});}
+  try{await window._updateDoc(window._doc(window._db,'seasons',curSeasonId),{[`shoot2.${key}.${me}`]:{s:Math.max(prev.s,a.score),n:Math.max(1,prev.n)}});}
   catch(e){alert('점수 저장에 실패했어요. 인터넷 연결을 확인해주세요.');}
   if(shView==='end')shootRender();
 }
@@ -2855,10 +2862,12 @@ function renderShoot(){
   if(document.getElementById('shoot-modal').classList.contains('open')&&shView!=='play')shootRender();
   const me=getMe(),rk=shootRank('day'),top=rk[0],today=me?shootDay(pollKey(new Date(nowMs())),me):{s:0,n:0},left=Math.max(0,SH.rounds-today.n),mi=rk.findIndex(r=>r.pid===me);
   // 눈에 띄게: 내 현황 바로 아래, 골리 그림이 있는 어두운 배너
-  el.innerHTML=`<div class="shoot-card"><img class="shoot-g" src="shoot/g_ready.png" alt="" loading="lazy"/><div class="shoot-t"><small>GLADIUS 미니게임</small><b>슛아웃</b>
+  el.innerHTML=`<div class="shoot-card" role="button" tabindex="0" onclick="shootOpen()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();shootOpen()}">
+    <span class="shoot-tag">GAME</span><i class="shoot-p" aria-hidden="true"></i><img class="shoot-g" src="shoot/g_ready.png" alt="" loading="lazy"/>
+    <div class="shoot-t"><small>GLADIUS 미니게임</small><b>슛아웃</b>
     <span>${top?`오늘의 슛왕 ${esc(pLabel(top.pid))} ${top.s}점`:'오늘의 슛왕 자리 비었음'}</span>
     <span>${me&&today.n?`내 오늘 최고 ${today.s}점${mi>=0?` · ${mi+1}위`:''}`:'골리 상대로 10발 쏘기'}</span></div>
-    <button type="button" class="btn btn-primary btn-block" onclick="shootOpen()">${me&&!left?'순위 보기':`슛 하러 가기${me?` · 남은 판 ${left}/${SH.rounds}`:''}`}</button></div>`;
+    <div class="shoot-go">${me&&!left?'순위 보기':`▶ 게임 시작${me?` · 남은 판 ${left}/${SH.rounds}`:''}`}</div></div>`;
 }
 function renderPoll(){
   const el=document.getElementById('home-poll');if(!el)return;
@@ -2873,7 +2882,7 @@ function renderPoll(){
     pick=teams.map(t=>grp(t.name,t.color,sorted((t.players||[]).map(pm=>pm.pid||pm)))).join('')+grp('골리 · 팀 미배정','',sorted(players.map(p=>p.id).filter(id=>!inT.includes(id))));
   }
   const top=pollTop(yv).slice(0,3);
-  const ybox=yn>=POLL_MIN?`<div class="poll-y"><div class="gt-h">어제 결과 · ${esc(pollQ(yd))}</div>${top.map((r,i)=>`<div class="poll-r"><b>${i+1}</b><span>${esc(pLabel(r.pid))}</span><em>${r.n}표</em></div>`).join('')}<div class="gt-c"><i>ㅇㅇ</i><span>${POLL_RE[pollDay(yd)%POLL_RE.length]} · ${yn}명 참여</span></div></div>`:yn?`<div class="poll-y"><div class="gt-h">어제 투표는 ${yn}명만 참여해서 결과를 열지 않았어요</div></div>`:'';
+  const ybox=yn>=POLL_MIN?`<div class="poll-y"><div class="gt-h">어제 결과 · ${esc(pollQ(yd))}</div>${top.map((r,i)=>`<div class="poll-r"><b>${i+1}</b><span>${esc(pLabel(r.pid))}</span><em>${r.n}표</em></div>`).join('')}<div class="gt-c"><span>${POLL_RE[pollDay(yd)%POLL_RE.length]} · ${yn}명 참여</span></div></div>`:yn?`<div class="poll-y"><div class="gt-h">어제 투표는 ${yn}명만 참여해서 결과를 열지 않았어요</div></div>`:'';
   el.innerHTML=`<div class="pre-box poll"><div class="poll-h"><b>오늘의 투표</b><span>${n}명 참여 · 결과는 내일 공개</span></div>
     <div class="poll-q">${esc(pollQ(now))}</div>
     ${mine?`<div class="poll-mine">내 픽 <b>${esc(pLabel(mine))}</b><button type="button" class="self-link" onclick="pollToggle()">${pollOpen?'닫기':'바꾸기'}</button></div>`:`<button type="button" class="btn ${pollOpen?'':'btn-me '}btn-block" onclick="pollToggle()">${pollOpen?'닫기':'한 명 찍기'}</button>`}
@@ -2898,7 +2907,7 @@ function gameTalkHtml(g){
   const cm=gameCmts(g),lk=g.lucky&&players.some(p=>p.id===g.lucky)?g.lucky:null;
   const rf=g.sched?null:refStat(g);
   if(!cm.length&&!lk&&!rf)return'';
-  return`<div class="gt-box">${cm.length?`<div class="gt-h">한 줄 평</div>${cm.slice(0,6).map(x=>`<div class="gt-c"><i>${esc(x.nick)}</i><span>${esc(x.text)}</span></div>`).join('')}${cm.length>6?`<div class="gt-more">외 ${cm.length-6}개는 경기 리포트에서</div>`:''}`:''}${rf?`<div class="gt-l gt-ref"><b>판정</b> ${refLine(rf)}${rf.teams.length?`<br>${esc(refTeams(rf))}`:''}</div>`:''}${lk?`<div class="gt-l"><b>행운의 퍽</b> ${esc(pLabel(lk))} +${XP.lucky} XP</div>`:''}</div>`;
+  return`<div class="gt-box">${cm.length?`<div class="gt-h">한 줄 평</div>${cm.slice(0,6).map(x=>`<div class="gt-c"><span>${esc(x.text)}</span><i>${esc(x.nick)}</i></div>`).join('')}${cm.length>6?`<div class="gt-more">외 ${cm.length-6}개는 경기 리포트에서</div>`:''}`:''}${rf?`<div class="gt-l gt-ref"><b>판정</b> ${refLine(rf)}${rf.teams.length?`<br>${esc(refTeams(rf))}`:''}</div>`:''}${lk?`<div class="gt-l"><b>행운의 퍽</b> ${esc(pLabel(lk))} +${XP.lucky} XP</div>`:''}</div>`;
 }
 function guessDist(g){const m={};Object.keys(g.guess||{}).forEach(pid=>{if(guessOk(g,pid)&&players.some(p=>p.id===pid)){const v=g.guess[pid];m[v]=(m[v]||0)+1;}});return Object.entries(m).map(([v,n])=>[+v,n]).sort((a,b)=>a[0]-b[0]);}
 function guessResHtml(g){ // 경기가 시작되면 모두의 답이 공개된다
