@@ -156,8 +156,9 @@ tr:last-child td{border-bottom:none}
 .b-F{background:#dbeafe;color:#1e40af}.b-D{background:#dcfce7;color:#166534}.b-G{background:#fef3c7;color:#92400e}
 .b-sel{background:#dbeafe;color:#1e40af}.b-non{background:#E6E9EC;color:#3F4852}
 .team-dot{width:12px;height:12px;border-radius:2px;display:inline-block;flex-shrink:0;transform:skewX(-10deg)}
-.sub-tabs{display:flex;gap:6px;margin-bottom:10px;padding:0 16px 2px;flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch}
-.sub-tab{min-height:46px;padding:0 16px;font-size:17px;font-weight:700;border-radius:6px;border:1.5px solid var(--border);cursor:pointer;background:var(--white);color:var(--muted);white-space:nowrap;flex-shrink:0}
+/* 통계 보기 버튼 8개: 옆으로 밀지 않고 4개씩 두 줄로 다 보이게 */
+.sub-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px;padding:0 16px 2px}
+.sub-tab{min-height:46px;padding:0 2px;font-size:clamp(14px,4.1vw,17px);font-weight:700;border-radius:6px;border:1.5px solid var(--border);cursor:pointer;background:var(--white);color:var(--muted);white-space:nowrap;min-width:0}
 .sub-tab.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 
 /* ── 숫자 박스 ── */
@@ -872,10 +873,10 @@ button.it{font:inherit;color:inherit;cursor:pointer;width:100%;position:relative
     <div class="sub-tabs">
       <button class="sub-tab on" onclick="switchSub('log')">경기 기록</button>
       <button class="sub-tab" onclick="switchSub('power')">파워 랭킹</button>
-      <button class="sub-tab" onclick="switchSub('badge')">배지 순위</button>
-      <button class="sub-tab" onclick="switchSub('attend')">출석 순위</button>
-      <button class="sub-tab" onclick="switchSub('scorers')">득점 순위</button>
-      <button class="sub-tab" onclick="switchSub('assists')">어시스트</button>
+      <button class="sub-tab" onclick="switchSub('badge')">배지</button>
+      <button class="sub-tab" onclick="switchSub('attend')">출석</button>
+      <button class="sub-tab" onclick="switchSub('scorers')">득점</button>
+      <button class="sub-tab" onclick="switchSub('assists')">어시</button>
       <button class="sub-tab" onclick="switchSub('goalie')">골리</button>
       <button class="sub-tab" onclick="switchSub('pim')">반칙</button>
     </div>
@@ -4079,7 +4080,7 @@ function switchTab(name){if((name==='register'||name==='teamreg')&&!isAdmin())re
     renderStats();
     const activeSub=document.querySelector('.sub-tab.on');
     if(activeSub){
-      const map={'팀 순위':'standings','득점 순위':'scorers','어시스트':'assists','반칙':'pim','경기 기록':'log','출석 순위':'attend','골리':'goalie','배지 순위':'badge','파워 랭킹':'power'};
+      const map={'팀 순위':'standings','득점':'scorers','어시':'assists','반칙':'pim','경기 기록':'log','출석':'attend','골리':'goalie','배지':'badge','파워 랭킹':'power'};
       const key=map[activeSub.textContent.trim()]||'log';
       ['standings','scorers','assists','pim','log','attend','goalie','badge','power'].forEach(n=>{document.getElementById('sub-'+n).style.display=n===key?'':'none';});
     }
@@ -4089,7 +4090,7 @@ function switchTab(name){if((name==='register'||name==='teamreg')&&!isAdmin())re
   if(name==='badges')renderBadges();
 }
 function switchSub(name){
-  const labels={standings:'팀 순위',scorers:'득점 순위',assists:'어시스트',pim:'반칙',log:'경기 기록',attend:'출석 순위',goalie:'골리',badge:'배지 순위',power:'파워 랭킹'};
+  const labels={standings:'팀 순위',scorers:'득점',assists:'어시',pim:'반칙',log:'경기 기록',attend:'출석',goalie:'골리',badge:'배지',power:'파워 랭킹'};
   document.querySelectorAll('.sub-tab').forEach(t=>{t.classList.toggle('on',t.textContent.trim()===labels[name]);});
   ['standings','scorers','assists','pim','log','attend','goalie','badge','power'].forEach(n=>{document.getElementById('sub-'+n).style.display=n===name?'':'none';});
 }
