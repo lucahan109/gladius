@@ -423,6 +423,14 @@ tr:last-child td{border-bottom:none}
 .ms-past{margin-top:10px;font-size:15px}.ms-past summary{cursor:pointer;font-weight:700;padding:8px 0;min-height:44px}
 .ms-past div{padding:5px 0;color:var(--muted)}.ms-past div b{color:var(--text)}
 .guess-res{margin-top:10px;font-size:15px;color:var(--muted)}.guess-res b{color:var(--text)}
+button.it{font:inherit;color:inherit;cursor:pointer;width:100%;position:relative}
+.it.pick{border-color:var(--red);box-shadow:inset 0 0 0 1.5px var(--red)}
+.it.pick::after{content:'카드';position:absolute;top:4px;right:4px;font-size:12px;font-weight:800;background:var(--red);color:#fff;border-radius:999px;padding:1px 7px}
+.it-msg{margin:10px 0 0;font-size:15px;color:#B3000E}
+.lk-row{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--border)}
+.lk-row>img{width:64px;height:auto;aspect-ratio:5/7;flex-shrink:0;border-radius:8px;border:1.5px solid var(--border);background:var(--ice)}
+.lk-t{min-width:0;flex:1}.lk-t b{display:block;font-size:17px}.lk-t span{display:block;font-size:15px;color:var(--muted)}
+.lk-t .it-row{margin:6px 0 0}.lk-t .it-row img{width:40px;height:40px}
 .it-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0}
 .it{border:1.5px solid var(--border);border-radius:8px;background:var(--white);padding:8px 4px;text-align:center;min-width:0}
 .it img{display:block;width:64px;height:64px;margin:0 auto 4px}
@@ -1662,7 +1670,7 @@ async function drawPlayerCard(pid,noSvg){
   cvText(ctx,'ICE HOCKEY CLUB · SINCE 2005',182,1388,{font:`italic 700 30px ${F_DISP}`,fill:'#fff'});
   const sn=seasons.find(x=>x.id===curSeasonId)?.name||'';
   if(sn)cvText(ctx,sn,W-84,1388,{font:`700 32px ${F_TXT}`,align:'right',fill:'#fff'});
-  const its=itemsOf(pid).slice(0,3);
+  const its=cardItemsOf(pid);
   for(let i=0;i<its.length;i++){try{const im=await cvImg(`items/${its[i]}.png`);ctx.drawImage(im,W-84-104*(its.length-i)+8,1236,96,96);}catch(e){}}
   return c;
 }
@@ -1775,7 +1783,7 @@ function rcImgFill(g,me){
 }
 // 프로필에 카드 미리보기
 const pcardCache={};
-function pcardKey(pid){const p=players.find(x=>x.id===pid),s=statsOf(pid,games);return JSON.stringify([p?.name,p?.number,p?.pos,p?.role,p?.ptype,getPlayerTeam(pid)?.name,s,earnedKeys(pid,games),streakOf(pid,games).cur,curSeasonId,lvOf(xpOf(pid,games).total).lv,itemsOf(pid)]);}
+function pcardKey(pid){const p=players.find(x=>x.id===pid),s=statsOf(pid,games);return JSON.stringify([p?.name,p?.number,p?.pos,p?.role,p?.ptype,getPlayerTeam(pid)?.name,s,earnedKeys(pid,games),streakOf(pid,games).cur,curSeasonId,lvOf(xpOf(pid,games).total).lv,cardItemsOf(pid)]);}
 function pcardFill(pid,elId){
   elId=elId||'pcard-'+pid;
   const el=document.getElementById(elId);if(!el)return;
@@ -2309,14 +2317,61 @@ function itemsOf(pid){ // 가진 아이템의 key 목록
   });
   return own;
 }
+const ITEM_RANK=['ring','gstick','gpuck','belt','gbag','crown','gmask','glad','firestick','starglove','board','comet','steel','cpatch','gate','brick','patch']; // 귀한 순서
+function cardPicks(pid,own){const p=players.find(x=>x.id===pid);return((p&&p.cardItems)||[]).filter(k=>own.includes(k)).slice(0,3);}
+function cardItemsOf(pid){const own=itemsOf(pid),ch=cardPicks(pid,own);return ch.length?ch:ITEM_RANK.filter(k=>own.includes(k)).slice(0,3);}
+let itMsg='';
+async function itemPick(k){
+  const me=getMe();if(!me)return;
+  const own=itemsOf(me);if(!own.includes(k))return;
+  let ch=cardPicks(me,own);
+  if(ch.includes(k))ch=ch.filter(x=>x!==k);
+  else if(ch.length>=3){itMsg='카드에는 3개까지 붙일 수 있어요. 붙어 있는 것 하나를 먼저 눌러 빼주세요.';renderMeBox();return;}
+  else ch=[...ch,k];
+  itMsg='';
+  try{await window._updateDoc(window._doc(window._db,'players',me),{cardItems:ch});}
+  catch(e){alert('저장에 실패했어요. 인터넷 연결을 확인하고 다시 시도해주세요.');}
+}
 function itemImg(k,cls){const it=ITEMS.find(x=>x.k===k);return`<img${cls?` class="${cls}"`:''} src="items/${k}.png" alt="${it?it.n:''}" width="192" height="192" loading="lazy" decoding="async" onerror="this.style.visibility='hidden'"/>`;}
 let itOpen=false;
 function itemShelfHtml(pid){
-  const own=itemsOf(pid);
-  return`<details class="av-more"${itOpen?' open':''} ontoggle="itOpen=this.open"><summary>특별 아이템 ${own.length}/${ITEMS.length}</summary><div class="av-in"><div class="it-grid">${ITEMS.map(it=>`<div class="it ${own.includes(it.k)?'on':'off'}">${itemImg(it.k)}<b>${it.n}</b><span>${it.how}</span></div>`).join('')}</div>
-    <p class="av-note">배지 골드 단계, 시즌 타이틀, 팀 컵 우승, 클럽 목표로 얻어요. 가진 아이템은 선수 카드에도 붙어요.</p></div></details>`;
+  const own=itemsOf(pid),onCard=cardItemsOf(pid);
+  return`<details class="av-more"${itOpen?' open':''} ontoggle="itOpen=this.open"><summary>특별 아이템 ${own.length}/${ITEMS.length}</summary><div class="av-in"><div class="it-grid">${ITEMS.map(it=>own.includes(it.k)?`<button type="button" class="it on${onCard.includes(it.k)?' pick':''}" aria-pressed="${onCard.includes(it.k)}" onclick="itemPick('${it.k}')">${itemImg(it.k)}<b>${it.n}</b><span>${it.how}</span></button>`:`<div class="it off">${itemImg(it.k)}<b>${it.n}</b><span>${it.how}</span></div>`).join('')}</div>
+    ${itMsg?`<p class="it-msg" role="status">${itMsg}</p>`:''}
+    <p class="av-note">배지 골드 단계, 시즌 타이틀, 팀 컵 우승, 클럽 목표로 얻어요. 가진 아이템을 누르면 선수 카드에 붙이거나 뺄 수 있어요(3개까지). 고르지 않으면 귀한 것부터 자동으로 붙어요.</p></div></details>`;
 }
 function itemRowHtml(pid){const own=itemsOf(pid);return own.length?`<div class="it-row" aria-label="특별 아이템 ${own.length}개">${own.map(k=>itemImg(k)).join('')}</div>`:'';}
+// ── 보관함 ── 지난 시즌에 입었던 장비와 얻은 아이템. 펼칠 때 그 시즌 기록을 한 번 불러와 계산한다
+let lockerData={},lockerOpen=false,lockerBusy=false;
+function lockerLoad(){
+  if(lockerBusy)return;
+  const need=seasons.filter(s=>s.id!==curSeasonId&&!lockerData[s.id]);if(!need.length)return;
+  lockerBusy=true;let left=need.length;
+  need.forEach(s=>{
+    const d={},got={};
+    const one=(key,q)=>{const un=window._onSnapshot(q,snap=>{
+      if(got[key])return;got[key]=true;d[key]=snap.docs.map(x=>({id:x.id,...x.data()}));setTimeout(()=>{try{un();}catch(e){}},0);
+      if(got.teams&&got.games){lockerData[s.id]=d;if(--left===0)lockerBusy=false;renderMeBox();}
+    });};
+    one('teams',window._query(window._col(window._db,`seasons/${s.id}/teams`),window._orderBy('createdAt','asc')));
+    one('games',window._query(window._col(window._db,`seasons/${s.id}/games`),window._orderBy('date','desc')));
+  });
+}
+function lockerCalc(pid,sid){ // 그 시즌의 경기·팀으로 잠깐 바꿔서 같은 계산을 돌린다
+  const d=lockerData[sid];if(!d)return null;
+  const G=games,T=teams,S=curSeasonId;games=d.games;teams=d.teams;curSeasonId=sid;
+  try{const x=xpOf(pid,games),L=lvOf(x.total);return{xp:x.total,lv:L.lv,gp:x.gp,items:itemsOf(pid),src:avSrc(pid,L.lv),alt:avAlt(pid,L.lv)};}
+  finally{games=G;teams=T;curSeasonId=S;}
+}
+function lockerHtml(pid){
+  const past=seasons.filter(s=>s.id!==curSeasonId).reverse();if(!past.length)return'';
+  const rows=lockerOpen?past.map(s=>{const r=lockerCalc(pid,s.id);
+    if(!r)return`<div class="lk-row"><div class="lk-t"><b>${esc(s.name)}</b><span>불러오는 중…</span></div></div>`;
+    if(!r.gp)return`<div class="lk-row"><div class="lk-t"><b>${esc(s.name)}</b><span>출석 기록이 없어요</span></div></div>`;
+    return`<div class="lk-row"><img src="${r.src}" alt="${r.alt}" width="400" height="560" loading="lazy" decoding="async" onerror="this.style.visibility='hidden'"/><div class="lk-t"><b>${esc(s.name)}</b><span>Lv.${r.lv} · ${r.xp} XP · ${r.gp}경기 출석</span>${r.items.length?`<div class="it-row" aria-label="아이템 ${r.items.length}개">${r.items.map(k=>itemImg(k)).join('')}</div>`:''}</div></div>`;}).join(''):'';
+  return`<details class="av-more"${lockerOpen?' open':''} ontoggle="if(this.open!==lockerOpen){lockerOpen=this.open;if(lockerOpen){lockerLoad();renderMeBox();}}"><summary>보관함 · 지난 시즌 ${past.length}개</summary><div class="av-in">${rows}
+    <p class="av-note">시즌이 바뀌면 레벨은 새로 시작하고, 지난 시즌 모습은 여기에 남아요.</p></div></details>`;
+}
 // ── XP · 레벨 · 아바타 ── 참여하면 XP가 쌓이고, 레벨이 오를 때마다 아바타가 장비를 하나씩 입는다 (시즌마다 새로 시작)
 // 지금 앱에 기록이 남는 항목만 계산한다: 출석, 내 기록 입력(경기 다음 날까지), MVP 투표, 골·어시스트, 골리 5실점 이하.
 const XP={att:50,self:30,vote:10,rsvp:5,guess:5,rsvpG:7,guessG:8,best:10,mis:30,pt:5,ptCap:20,gkMul:1.5,gkGa:10,gkGaMax:5};
@@ -2413,7 +2468,7 @@ function renderMeBox(){
   el.innerHTML=`<div class="me-card"><div class="me-head"><span class="team-dot" style="background:${t?t.color:'#c5cad1'}"></span><b>내 프로필</b><span class="me-name">#${esc(p.number)} ${esc(p.name)}</span><button type="button" class="self-link" onclick="authLogout()">로그아웃</button></div>
     ${curSeasonId?avNewHtml(p.id):''}
     <div class="pcard" id="mecard"><div class="pcard-ph">카드 만드는 중…</div></div>
-    ${curSeasonId?avBoxHtml(p.id)+avMoreHtml(p.id)+itemShelfHtml(p.id):''}
+    ${curSeasonId?avBoxHtml(p.id)+avMoreHtml(p.id)+itemShelfHtml(p.id)+lockerHtml(p.id):''}
     <div class="me-btns"><button class="btn btn-share" onclick="sharePlayerCard('${p.id}')">${IC.horn}카드 저장 · 공유</button><button class="btn" onclick="meJump('${p.id}')">내 기록 자세히</button></div></div>`;
   pcardFill(p.id,'mecard');
 }
