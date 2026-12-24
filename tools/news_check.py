@@ -18,7 +18,7 @@ for a in items:
     b = a.get("body")
     if not (isinstance(b, list) and b and all(isinstance(x, str) and x.strip() for x in b)): errs.append(f"{i}: body"); b = []
     n = sum(len(x) for x in b)
-    if not 150 <= n <= 1000: errs.append(f"{i}: 본문 {n}자")
+    if not 120 <= n <= 500: errs.append(f"{i}: 본문 {n}자")
     if any("<" in x or ">" in x for x in b + [a.get("title", ""), a.get("sub", "")]): errs.append(f"{i}: 꺾쇠 금지")
     if not all(isinstance(t, str) and re.fullmatch(r"\d{1,3}", t) for t in a.get("tags", [])): errs.append(f"{i}: tags")
     for w in ("선제골", "역전", "동점골", "막판", "선방률"):
