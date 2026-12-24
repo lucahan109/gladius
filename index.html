@@ -865,7 +865,7 @@ button.it{font:inherit;color:inherit;cursor:pointer;width:100%;position:relative
   <div id="home-no-season" class="empty" style="display:none">시즌을 먼저 선택해주세요</div>
   <div id="home-content" style="display:none">
     <div id="home-todo"></div>
-    <div id="home-news"></div>
+    <div id="home-gnews"></div>
     <div id="home-me"></div>
     <div id="home-shoot"></div>
     <div id="home-pre"></div>
@@ -1295,7 +1295,7 @@ document.addEventListener('db-ready',()=>{
   });
   window._onSnapshot(window._query(window._col(db,'seasons'),window._orderBy('createdAt','asc')),snap=>{
     seasons=snap.docs.map(d=>({id:d.id,...d.data()}));
-    renderSeasonSelect();renderPlayers();renderPoll();renderShoot();
+    renderSeasonSelect();renderPlayers();renderPoll();renderShoot();renderNews();
   });
   document.getElementById('loading').style.display='none';
   document.getElementById('dot').classList.add('on');
@@ -2444,7 +2444,7 @@ async function preWrite(gid,fn,okMsg){
   }catch(e){alert('저장에 실패했어요. 인터넷 연결을 확인하고 다시 시도해주세요.');return;}
   if(late)alert('경기가 시작돼서 더는 바꿀 수 없어요.');
   else preMsg[gid]=okMsg;
-  renderPre();renderPoll();renderShoot();
+  renderPre();renderPoll();renderShoot();renderNews();
 }
 function preRsvp(gid,v){
   if(!getMe()){authNeed(()=>preRsvp(gid,v));return;}
@@ -2887,7 +2887,7 @@ function newsMine(a){const n=newsMyNum();return!!n&&(a.tags||[]).map(String).inc
 function newsDay(at){const d=new Date(at);return isNaN(d)?'':`${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')}`;}
 const newsCat=a=>`<span class="news-cat ${esc(a.cat)}">${esc(NEWS_CAT[a.cat]||'NEWS')}</span>`;
 function renderNews(){
-  const el=document.getElementById('home-news');if(!el)return;
+  const el=document.getElementById('home-gnews');if(!el)return;   // (home-news는 예전 '홈 소식' 자리 이름이라 renderFeed가 비운다)
   if(!curSeasonId||!news.length){el.innerHTML='';return;}
   const seen=newsSeen(),nw=a=>seen.includes(a.id)?'':'<span class="news-new">NEW</span>',h=news[0],mine=news.filter(newsMine);
   el.innerHTML=`<div class="news-card"><div class="news-top"><b>GLADIUS NEWS</b><span>SPORTS DESK</span></div>
