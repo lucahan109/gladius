@@ -16,6 +16,7 @@
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import { getFirestore,collection,addDoc,deleteDoc,doc,onSnapshot,updateDoc,query,orderBy,runTransaction } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+import { getAuth,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 const firebaseConfig={
   apiKey:"AIzaSyD9kQJ35TDt4PtADW2PliDdKYJ-MbbjlnY",
   authDomain:"gladius-36a9a.firebaseapp.com",
@@ -29,6 +30,13 @@ const db=getFirestore(app);
 window._db=db;window._col=collection;window._addDoc=addDoc;window._deleteDoc=deleteDoc;
 window._doc=doc;window._onSnapshot=onSnapshot;window._updateDoc=updateDoc;
 window._query=query;window._orderBy=orderBy;window._runTx=runTransaction;
+// 로그인 (이름 + 숫자 6자리 암호). 로그인 상태는 이 기기에 계속 남는다.
+const auth=getAuth(app);
+window._authUser=null;window._authReady=false;
+window._authCreate=async(e,p)=>{const c=await createUserWithEmailAndPassword(auth,e,p);window._authUser=c.user;return c.user;};
+window._authIn=async(e,p)=>{const c=await signInWithEmailAndPassword(auth,e,p);window._authUser=c.user;return c.user;};
+window._authOut=async()=>{await signOut(auth);window._authUser=null;};
+onAuthStateChanged(auth,u=>{window._authUser=u||null;window._authReady=true;document.dispatchEvent(new Event("auth-changed"));});
 document.dispatchEvent(new Event("db-ready"));
 </script>
 
@@ -386,6 +394,18 @@ tr:last-child td{border-bottom:none}
 .me-head{display:flex;align-items:center;gap:8px;margin-bottom:12px;font-size:17px;min-width:0}.me-head b{flex-shrink:0}.me-name{font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.me-head .self-link{margin-left:auto;flex-shrink:0;font-size:14px}
 .me-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}.me-btns .btn{min-height:48px;font-size:16px;padding:8px 6px}
 .me-pick label{display:block;font-size:15px;color:var(--muted);margin-bottom:8px}
+.me-quick{width:100%;margin-bottom:12px;min-height:52px}
+#auth-modal{z-index:260;align-items:flex-start}
+#auth-modal .modal{border-radius:0 0 14px 14px;padding-top:calc(18px + env(safe-area-inset-top))}
+.auth-who{display:flex;align-items:center;gap:8px;font-size:20px;margin-bottom:10px;min-width:0}.auth-who b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.auth-who .self-link{margin-left:auto;color:var(--muted)}.me-head .self-link{color:var(--muted)}
+.auth-user{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.auth-lead{font-size:17px;font-weight:700;margin-bottom:12px}
+#auth-body .fg{margin-bottom:12px}
+#auth-body input.auth-pw{height:60px;font-family:var(--num);font-size:32px;font-weight:700;letter-spacing:10px;text-align:center}
+#auth-body input.auth-pw::placeholder{font-family:inherit;font-size:17px;font-weight:400;letter-spacing:0}
+.auth-err{min-height:24px;font-size:16px;font-weight:700;color:var(--red);margin-bottom:4px}
+.auth-hint{font-size:15px;color:var(--muted)}
+.ep-pw{display:flex;align-items:center;gap:10px;font-size:16px;color:var(--muted);margin-bottom:4px}.ep-pw span{flex:1;min-width:0}.ep-pw .btn{flex:0 0 auto;min-height:44px;font-size:15px}
 .rc-img{margin:10px auto}.rc-img img{display:block;width:100%;max-width:460px;margin:0 auto;height:auto;border-radius:14px;box-shadow:0 6px 16px rgba(0,0,0,.28)}
 #self-modal.full{align-items:stretch}#self-modal.full .modal{max-height:none;height:100%;border-radius:0}
 .pcard img{display:block;width:100%;height:auto;border-radius:14px;box-shadow:0 6px 16px rgba(0,0,0,.28)}
@@ -548,6 +568,7 @@ tr:last-child td{border-bottom:none}
   .team-layout{grid-template-columns:340px 1fr}
   .form-row.date-venue{grid-template-columns:1fr 1fr 2fr}.form-row.date-venue .fg:last-child{grid-column:auto}
   .modal-bg{align-items:center;padding:16px}.modal{border-radius:10px;padding:24px}
+  #auth-modal{align-items:center}#auth-modal .modal{border-radius:10px;padding-top:24px}
   .todo-banner{margin-bottom:14px}
   th:first-child,td:first-child{padding-left:22px}th:last-child,td:last-child{padding-right:22px}
 }
@@ -792,6 +813,7 @@ tr:last-child td{border-bottom:none}
         <select id="ep-type"><option value="선출">선출</option><option value="비선출">비선출</option></select>
       </div>
     </div>
+    <div class="ep-pw" id="ep-pw"></div>
     <div class="modal-foot"><button class="btn" onclick="closeEditPlayerModal()">취소</button><button class="btn btn-primary" onclick="saveEditPlayer()">저장</button></div>
   </div>
 </div>
@@ -922,6 +944,14 @@ tr:last-child td{border-bottom:none}
   </div>
 </div>
 
+<!-- 로그인: 암호 만들기 / 암호 입력 -->
+<div class="modal-bg" id="auth-modal">
+  <div class="modal" style="max-width:420px">
+    <div class="modal-head"><h3 id="auth-title">로그인</h3><button class="btn btn-sm btn-ghost" onclick="closeAuthModal()" aria-label="닫기">✕</button></div>
+    <div id="auth-body"></div>
+  </div>
+</div>
+
 <script>
 // ── State ──
 let players=[],seasons=[],teams=[],games=[];
@@ -959,12 +989,15 @@ const _qs=new URLSearchParams(location.search);
 let pendingLink=_qs.get('g')?{s:_qs.get('s'),g:_qs.get('g'),applied:false}:null;
 
 // ── Firebase init ──
+document.addEventListener('auth-changed',()=>{authSync();afterLogin();});
 document.addEventListener('db-ready',()=>{
   const db=window._db;
   window._onSnapshot(window._query(window._col(db,'players'),window._orderBy('createdAt','asc')),snap=>{
     players=snap.docs.map(d=>({id:d.id,...d.data()}));
     document.getElementById('cnt-p').textContent=players.length;
+    authSync();
     renderPlayers();renderRegList();renderStats();renderDash();
+    if(editPlayerId)renderEpPw();
     afterData();
   });
   window._onSnapshot(window._query(window._col(db,'seasons'),window._orderBy('createdAt','asc')),snap=>{
@@ -1090,7 +1123,20 @@ function openEditPlayerModal(id){if(!isAdmin())return;
   document.getElementById('ep-pos').value=p.pos;
   document.getElementById('ep-role').value=p.role||'Player';
   document.getElementById('ep-type').value=p.ptype||'선출';
+  renderEpPw();
   document.getElementById('edit-player-modal').classList.add('open');
+}
+// 운영자: 선수의 로그인 암호 상태 보기 + 초기화
+function renderEpPw(){
+  const el=document.getElementById('ep-pw'),p=players.find(x=>x.id===editPlayerId);if(!el)return;
+  if(!p){el.innerHTML='';return;}
+  el.innerHTML=p.pwSet?`<span>로그인 암호: 만들어져 있음</span><button type="button" class="btn btn-danger" onclick="resetPlayerPw()">암호 초기화</button>`:'<span>로그인 암호: 아직 없음 (본인이 처음 들어올 때 만들어요)</span>';
+}
+async function resetPlayerPw(){if(!isAdmin())return;
+  const p=players.find(x=>x.id===editPlayerId);if(!p)return;
+  if(!confirm(`#${p.number} ${p.name} 선수의 암호를 초기화할까요?\n지금 암호는 더 못 쓰게 되고, 본인이 다음에 들어올 때 새로 만들어요.`))return;
+  try{await window._updateDoc(window._doc(window._db,'players',p.id),{pwSet:false,pwv:pwVer(p)+1});}
+  catch(e){alert('초기화에 실패했어요. 인터넷 연결을 확인하고 다시 시도해주세요.');}
 }
 function closeEditPlayerModal(){document.getElementById('edit-player-modal').classList.remove('open');editPlayerId=null;}
 async function saveEditPlayer(){if(!isAdmin())return;
@@ -2012,11 +2058,11 @@ function renderMeBox(){
   const el=document.getElementById('me-box');if(!el)return;
   const me=getMe(),p=me&&players.find(x=>x.id===me);
   if(!p){
-    el.innerHTML=players.length?`<div class="me-card"><div class="me-head"><b>내 프로필</b></div><div class="me-pick"><label for="me-sel">내 이름을 고르면 내 선수 카드가 여기 떠요</label><select id="me-sel" class="search-input" onchange="if(this.value){setMe(this.value);renderPlayers();}"><option value="">— 내 이름 고르기 —</option>${[...players].sort((a,b)=>(parseInt(a.number)||999)-(parseInt(b.number)||999)).map(x=>`<option value="${x.id}">#${esc(x.number)} ${esc(x.name)}</option>`).join('')}</select></div></div>`:'';
+    el.innerHTML=players.length?`<div class="me-card"><div class="me-head"><b>내 프로필</b></div><div class="me-pick">${meQuickHtml()}<label for="me-sel">이름을 고르고 암호를 넣으면 내 선수 카드가 여기 떠요</label><select id="me-sel" class="search-input" onchange="if(this.value)authStart(this.value,()=>renderPlayers())"><option value="">— 내 이름 고르기 —</option>${[...players].sort((a,b)=>(parseInt(a.number)||999)-(parseInt(b.number)||999)).map(x=>`<option value="${x.id}">#${esc(x.number)} ${esc(x.name)}</option>`).join('')}</select></div></div>`:'';
     return;
   }
   const t=getPlayerTeam(p.id),st=statsOf(p.id,games);
-  el.innerHTML=`<div class="me-card"><div class="me-head"><span class="team-dot" style="background:${t?t.color:'#c5cad1'}"></span><b>내 프로필</b><span class="me-name">#${esc(p.number)} ${esc(p.name)}</span><button type="button" class="self-link" onclick="setMe('');renderPlayers()">다른 사람이에요</button></div>
+  el.innerHTML=`<div class="me-card"><div class="me-head"><span class="team-dot" style="background:${t?t.color:'#c5cad1'}"></span><b>내 프로필</b><span class="me-name">#${esc(p.number)} ${esc(p.name)}</span><button type="button" class="self-link" onclick="authLogout()">로그아웃</button></div>
     <div class="pcard" id="mecard"><div class="pcard-ph">카드 만드는 중…</div></div>
     <div class="me-btns"><button class="btn btn-share" onclick="sharePlayerCard('${p.id}')">${IC.horn}카드 저장 · 공유</button><button class="btn" onclick="meJump('${p.id}')">내 기록 자세히</button></div></div>`;
   pcardFill(p.id,'mecard');
@@ -2561,7 +2607,21 @@ function renderRecList(){
 
 // ══ 선수 본인 기록 입력 ══
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-function getMe(){
+// ══ 로그인: 이름 + 숫자 6자리 암호 (Firebase Authentication) ══
+// 계정 주소는 선수 id와 암호 버전(pwv)으로 만든다. 운영자가 초기화하면 pwv가 올라가서 예전 암호로는 못 들어온다.
+const AUTH_HOST='gladius-36a9a.firebaseapp.com';
+function pwVer(p){return Math.max(1,parseInt(p&&p.pwv)||1);}
+function authEmail(p){return`p-${String(p.id).toLowerCase()}-v${pwVer(p)}@${AUTH_HOST}`;}
+function authPid(){
+  const u=window._authUser;if(!u||!u.email)return null;
+  const m=/^p-(.+)-v(\d+)@/.exec(String(u.email).toLowerCase());if(!m)return null;
+  const p=players.find(x=>String(x.id).toLowerCase()===m[1]);
+  return p&&pwVer(p)===+m[2]?p.id:null;
+}
+// 나 = 로그인한 선수. 로그인하지 않았으면 null.
+function getMe(){return authPid();}
+// 이 휴대폰에서 마지막으로 고른 이름. 로그인 화면에 이름을 미리 채워줄 뿐, 본인 확인은 아니다.
+function rememberedMe(){
   let v=_meMem;
   try{v=localStorage.getItem('gladius_me')||_meMem;}catch(e){}
   return v&&players.some(p=>p.id===v)?v:null;
@@ -2571,6 +2631,133 @@ function setMe(pid){
   try{if(pid)localStorage.setItem('gladius_me',pid);else localStorage.removeItem('gladius_me');}catch(e){}
 }
 function pLabel(pid){const p=players.find(x=>x.id===pid);return p?`#${p.number} ${p.name}`:'?';}
+let authTarget=null,authMode='login',authCb=null,authBusy=false,authErr='',authNote='';
+const AUTH_MSG={
+  'auth/invalid-credential':'암호가 맞지 않아요. 다시 입력해주세요.',
+  'auth/wrong-password':'암호가 맞지 않아요. 다시 입력해주세요.',
+  'auth/user-not-found':'암호가 맞지 않아요. 다시 입력해주세요.',
+  'auth/invalid-login-credentials':'암호가 맞지 않아요. 다시 입력해주세요.',
+  'auth/too-many-requests':'여러 번 틀려서 잠시 막혔어요. 조금 뒤에 다시 해주세요.',
+  'auth/network-request-failed':'인터넷 연결을 확인하고 다시 해주세요.',
+  'auth/weak-password':'암호는 숫자 6자리여야 해요.',
+  'auth/operation-not-allowed':'로그인 기능이 아직 켜지지 않았어요. 운영자에게 알려주세요.',
+  'auth/configuration-not-found':'로그인 기능이 아직 켜지지 않았어요. 운영자에게 알려주세요.'
+};
+// 운영자가 암호를 초기화했거나 선수가 지워졌으면 이 기기에 남아 있던 예전 로그인을 끊는다
+function authSync(){
+  if(window._authUser&&players.length&&!authPid()&&window._authOut)window._authOut().catch(()=>{});
+}
+// 로그인 상태가 바뀌면 '나'에 따라 달라지는 화면을 다시 그린다
+function afterLogin(){
+  renderPlayers();
+  if(curMvpGameId)renderMvpCandidates();
+  afterData();
+}
+function closeAuthModal(){
+  if(authBusy)return;
+  document.getElementById('auth-modal').classList.remove('open');
+  authTarget=null;authCb=null;
+  renderMeBox();
+}
+function authFocus(){setTimeout(()=>{const i=document.getElementById('auth-pw');if(i)i.focus();},60);}
+// 이름을 골랐을 때: 이미 그 이름으로 로그인돼 있으면 바로 진행, 아니면 암호를 만들거나 묻는다
+function authStart(pid,cb){
+  const p=players.find(x=>x.id===pid);if(!p)return;
+  if(getMe()===pid){setMe(pid);if(cb)cb();return;}
+  authTarget=pid;authCb=cb||null;authMode=p.pwSet?'login':'new';authErr='';authNote='';authBusy=false;
+  renderAuth();document.getElementById('auth-modal').classList.add('open');authFocus();
+}
+// 이름을 아직 모르는 채 로그인이 필요할 때 (예: MVP 투표)
+function authNeed(cb){
+  if(getMe()){if(cb)cb();return;}
+  const r=rememberedMe();
+  if(r){authStart(r,cb);return;}
+  authTarget=null;authCb=cb||null;authMode='pick';authErr='';authNote='';authBusy=false;
+  renderAuth();document.getElementById('auth-modal').classList.add('open');
+}
+function authPickName(pid){if(pid)authStart(pid,authCb);}
+function authOther(){if(authBusy)return;authTarget=null;authMode='pick';authErr='';authNote='';renderAuth();}
+function authInput(el){el.value=el.value.replace(/\D/g,'').slice(0,6);}
+function authShowErr(msg){authErr=msg;const e=document.getElementById('auth-err');if(e)e.textContent=msg;}
+function authSetBusy(b){
+  authBusy=b;
+  const go=document.getElementById('auth-go'),no=document.getElementById('auth-no');
+  if(go){go.disabled=b;go.textContent=b?'확인 중…':(authMode==='new'?'암호 만들기':'로그인');}
+  if(no)no.disabled=b;
+}
+function renderAuth(){
+  const body=document.getElementById('auth-body'),title=document.getElementById('auth-title');if(!body)return;
+  if(authMode==='pick'){
+    title.textContent='로그인';
+    const opts=[...players].sort((a,b)=>(parseInt(a.number)||999)-(parseInt(b.number)||999)).map(x=>`<option value="${x.id}">#${esc(x.number)} ${esc(x.name)}</option>`).join('');
+    body.innerHTML=`<div class="auth-lead">본인 이름을 골라주세요</div><div class="fg"><label for="auth-sel">이름</label><select id="auth-sel" onchange="authPickName(this.value)"><option value="">— 내 이름 고르기 —</option>${opts}</select></div><div class="modal-foot"><button class="btn" onclick="closeAuthModal()">닫기</button></div>`;
+    return;
+  }
+  const p=players.find(x=>x.id===authTarget);
+  if(!p){authBusy=false;closeAuthModal();return;}
+  const isNew=authMode==='new';
+  title.textContent=isNew?'암호 만들기':'로그인';
+  const inp=(id,label,ac)=>`<div class="fg"><label for="${id}">${label}</label><input id="${id}" class="auth-pw" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="${ac}" placeholder="숫자 6자리" oninput="authInput(this)"/></div>`;
+  body.innerHTML=`<form id="auth-form" onsubmit="authSubmit();return false">
+    <input class="auth-user" type="text" name="username" autocomplete="username" value="${esc(p.number)} ${esc(p.name)}" readonly tabindex="-1" aria-hidden="true"/>
+    <div class="auth-who"><b>#${esc(p.number)} ${esc(p.name)}</b><button type="button" class="self-link" onclick="authOther()">다른 이름이에요</button></div>
+    ${authNote?`<div class="self-note ok">${esc(authNote)}</div>`:''}
+    <div class="auth-lead">${isNew?'처음이시네요. 앞으로 쓸 암호를 만들어주세요.':'암호를 입력해주세요.'}</div>
+    ${inp('auth-pw',isNew?'새 암호 (숫자 6자리)':'암호 (숫자 6자리)',isNew?'new-password':'current-password')}
+    ${isNew?inp('auth-pw2','한 번 더 입력','new-password'):''}
+    <div class="auth-err" id="auth-err" role="alert">${esc(authErr)}</div>
+    <div class="auth-hint">${isNew?'은행이나 휴대폰 잠금에 쓰는 번호는 피해주세요. 이 휴대폰에서는 다음부터 묻지 않아요.':'암호를 잊었으면 운영자에게 초기화를 부탁하세요.'}</div>
+    <div class="modal-foot"><button type="button" class="btn" id="auth-no" onclick="closeAuthModal()">취소</button><button type="submit" class="btn btn-primary" style="flex:2" id="auth-go">${isNew?'암호 만들기':'로그인'}</button></div></form>`;
+}
+async function authSubmit(){
+  if(authBusy||!authTarget)return;
+  const p=players.find(x=>x.id===authTarget);if(!p)return;
+  const pid=p.id,isNew=authMode==='new';
+  const pw=(document.getElementById('auth-pw')?.value||'').trim();
+  if(!/^\d{6}$/.test(pw)){authShowErr('숫자 6자리로 입력해주세요.');return;}
+  if(isNew){
+    const pw2=(document.getElementById('auth-pw2')?.value||'').trim();
+    if(pw!==pw2){authShowErr('두 번 입력한 암호가 서로 달라요.');return;}
+    if(/^(\d)\1{5}$/.test(pw)||pw==='123456'||pw==='654321'){authShowErr('너무 쉬운 번호예요. 다른 번호로 해주세요.');return;}
+  }
+  authShowErr('');authSetBusy(true);
+  try{
+    if(isNew){
+      await window._authCreate(authEmail(p),pw);
+      // 이 이름에 암호가 생겼다는 표시. 다음부터는 '암호 입력' 화면이 뜬다.
+      try{await window._updateDoc(window._doc(window._db,'players',pid),{pwSet:true,pwv:pwVer(p)});}catch(e){}
+    }else{
+      await window._authIn(authEmail(p),pw);
+    }
+  }catch(e){
+    const c=(e&&e.code)||'';
+    authSetBusy(false);
+    if(isNew&&c==='auth/email-already-in-use'){
+      // 암호는 이미 있는데 표시만 빠져 있던 경우: 표시를 바로잡고 암호 입력 화면으로
+      try{window._updateDoc(window._doc(window._db,'players',pid),{pwSet:true,pwv:pwVer(p)}).catch(()=>{});}catch(_){}
+      authMode='login';authErr='';authNote='이 이름에는 이미 암호가 있어요. 암호를 입력해주세요.';renderAuth();authFocus();return;
+    }
+    authShowErr(AUTH_MSG[c]||'잘 안 됐어요. 잠시 뒤에 다시 해주세요.');
+    return;
+  }
+  const cb=authCb;
+  setMe(pid);
+  authBusy=false;authTarget=null;authCb=null;
+  document.getElementById('auth-modal').classList.remove('open');
+  afterLogin();
+  if(cb)cb();
+}
+async function authLogout(){
+  if(!confirm('로그아웃할까요?\n다음에 들어올 때 암호를 다시 넣어야 해요.'))return;
+  try{await window._authOut();}catch(e){}
+  setMe('');
+  afterLogin();
+}
+// 선수 탭 '내 프로필': 이 휴대폰에 이름이 남아 있으면 그 이름으로 바로 로그인하는 버튼
+function meQuickHtml(){
+  const r=rememberedMe(),p=r&&players.find(x=>x.id===r);
+  return p?`<button type="button" class="btn btn-primary me-quick" onclick="authStart('${p.id}',()=>renderPlayers())">#${esc(p.number)} ${esc(p.name)} ${p.pwSet?'로그인':'암호 만들기'}</button>`:'';
+}
 // 이 경기 양 팀에 배정된 선수 id
 function gameRoster(g){
   const tA=teams.find(t=>t.id===g.teamAId),tB=teams.find(t=>t.id===g.teamBId);
@@ -2664,11 +2851,17 @@ function openSelfModal(gid){
   loadSelfVals(g,me);
   renderSelf();
   document.getElementById('self-modal').classList.add('open');
+  // 로그인 전인데 이 휴대폰에 이름이 남아 있으면 그 이름의 암호부터 묻는다
+  const r=!me&&rememberedMe();
+  if(r&&selfCandidates(g).includes(r))selfPick(r);
 }
 function closeSelfModal(){document.getElementById('self-modal').classList.remove('open','full');selfGameId=null;}
 function selfPick(pid){
-  const g=games.find(x=>x.id===selfGameId);if(!g)return;
-  setMe(pid);loadSelfVals(g,pid);selfView='form';renderSelf();renderTodo();
+  if(!games.some(x=>x.id===selfGameId))return;
+  authStart(pid,()=>{
+    const g=games.find(x=>x.id===selfGameId);if(!g)return;
+    loadSelfVals(g,pid);selfMvp=mvpVotedPid(selfGameId);selfMvpOpen=false;selfMvpErr=false;selfView='form';renderSelf();renderTodo();
+  });
 }
 function selfChangeMe(){selfView='pick';renderSelf();}
 function isGoalie(pid){return players.find(p=>p.id===pid)?.pos==='G';}
@@ -2703,17 +2896,17 @@ function renderSelf(){
       const pids=(t?.players||[]).map(pm=>pm.pid||pm);
       const ps=pids.map(pid=>players.find(x=>x.id===pid)).filter(Boolean).sort((a,b)=>(parseInt(a.number)||999)-(parseInt(b.number)||999));
       if(!ps.length)return'';
-      return`<div style="width:100%;font-size:15px;font-weight:700;color:var(--muted);margin:8px 0 2px;display:flex;align-items:center;gap:5px"><span class="team-dot" style="background:${esc(t.color)}"></span>${esc(t.name)}</div>`+ps.map(p=>`<button class="pill ${me===p.id?'on':''}" onclick="selfPick('${p.id}')">#${esc(p.number)} ${esc(p.name)}</button>`).join('');
+      return`<div style="width:100%;font-size:15px;font-weight:700;color:var(--muted);margin:8px 0 2px;display:flex;align-items:center;gap:5px"><span class="team-dot" style="background:${esc(t.color)}"></span>${esc(t.name)}</div>`+ps.map(p=>`<button class="pill ${(me||rememberedMe())===p.id?'on':''}" onclick="selfPick('${p.id}')">#${esc(p.number)} ${esc(p.name)}</button>`).join('');
     };
     const inAB=[...(tA?.players||[]),...(tB?.players||[])].map(pm=>pm.pid||pm);
     const others=roster.filter(pid=>!inAB.includes(pid)).map(pid=>players.find(x=>x.id===pid)).filter(Boolean).sort((a,b)=>(parseInt(a.number)||999)-(parseInt(b.number)||999));
-    const otherBlock=others.length?`<div style="width:100%;font-size:15px;font-weight:700;color:var(--muted);margin:8px 0 2px">골리 · 팀 미배정</div>`+others.map(p=>`<button class="pill ${me===p.id?'on':''}" onclick="selfPick('${p.id}')">#${esc(p.number)} ${esc(p.name)}</button>`).join(''):'';
+    const otherBlock=others.length?`<div style="width:100%;font-size:15px;font-weight:700;color:var(--muted);margin:8px 0 2px">골리 · 팀 미배정</div>`+others.map(p=>`<button class="pill ${(me||rememberedMe())===p.id?'on':''}" onclick="selfPick('${p.id}')">#${esc(p.number)} ${esc(p.name)}</button>`).join(''):'';
     const pills=block(tA)+block(tB)+otherBlock;
     const meP=me?players.find(p=>p.id===me):null;
     body.innerHTML=`
-      ${meP&&!roster.includes(me)?`<div class="self-note">저장된 이름(${esc(meP.name)})이 이 경기의 팀 명단에 없어요. 아래에서 다시 선택해주세요.</div>`:''}
+      ${meP&&!roster.includes(me)?`<div class="self-note">로그인한 이름(${esc(meP.name)})이 이 경기의 팀 명단에 없어요. 아래에서 다시 선택해주세요.</div>`:''}
       <div style="font-size:17px;font-weight:700;margin-bottom:2px">본인 이름을 선택해주세요</div>
-      <div style="font-size:16px;color:var(--muted)">한 번 선택하면 이 휴대폰에 저장돼서 다음부터는 묻지 않아요</div>
+      <div style="font-size:16px;color:var(--muted)">이름을 누르고 암호를 넣으면 이 휴대폰에서는 다음부터 묻지 않아요</div>
       <div class="pill-wrap self-pick">${pills||'<span style="font-size:16px;color:var(--muted)">이 경기의 팀에 배정된 선수가 없습니다</span>'}</div>
       <div class="modal-foot"><button class="btn" onclick="closeSelfModal()">닫기</button></div>`;
     return;
@@ -2753,7 +2946,15 @@ function renderSelf(){
 }
 // ── 내 기록 입력 화면에서 MVP도 같이 투표 ──
 let selfMvp='';
-function mvpVotedPid(gid){try{return localStorage.getItem(getMvpVoteKey(gid))||'';}catch(e){return'';}}
+// 내가 이 경기에서 뽑은 사람. 로그인한 이름으로 남긴 표가 있으면 그것, 없으면 이 휴대폰에 남은 예전 기록.
+function mvpVotedPid(gid){
+  const me=getMe(),g=games.find(x=>x.id===gid);
+  if(me&&g&&g.mvpBy&&g.mvpBy[me])return g.mvpBy[me];
+  let v='';try{v=localStorage.getItem(getMvpVoteKey(gid))||'';}catch(e){}
+  // '누가:누구를' 형식이면 그 사람의 표일 때만 내 표로 본다 (휴대폰을 같이 쓰는 경우)
+  if(v.includes(':')){const i=v.indexOf(':');return v.slice(0,i)===me?v.slice(i+1):'';}
+  return v; // 로그인이 생기기 전에 이 휴대폰에서 한 투표
+}
 let selfMvpOpen=false,selfMvpErr=false;
 // MVP로 뽑을 수 있는 사람(본인 제외)이 있는 경기인지
 function mvpCandidates(g,me){const ids=t=>(t?.players||[]).map(pm=>pm.pid||pm);const tA=teams.find(t=>t.id===g.teamAId),tB=teams.find(t=>t.id===g.teamBId);return[...new Set([...ids(tA),...ids(tB),...(g.lineup||[]),...(g.records||[]).map(r=>r.playerId)])].filter(pid=>pid!==me&&players.some(p=>p.id===pid));}
@@ -2819,7 +3020,7 @@ async function selfSave(){
         const by={...(d.mvpBy||{})};if(mvp)by[me]=mvp;else delete by[me];out.mvpBy=by;}
       return out;
     });
-    try{if(mvp)localStorage.setItem(getMvpVoteKey(gid),mvp);else localStorage.removeItem(getMvpVoteKey(gid));}catch(e){}
+    try{if(mvp)localStorage.setItem(getMvpVoteKey(gid),me+':'+mvp);else localStorage.removeItem(getMvpVoteKey(gid));}catch(e){}
     selfDoneMsg=`${isGoalie(me)?`실점 ${v.ga||0} · `:''}${v.pkg?`${v.g}골 + PK ${v.pkg}골`:`${v.g}골`} · ${v.a}어시스트${v.pim?` · 반칙 ${v.pim}`:''} 저장됐어요${mvp?` · MVP ${pLabel(mvp)}`:(prevMvp?' · MVP 투표 취소':'')}`;
     selfView='done';
   }catch(e){
@@ -2910,7 +3111,7 @@ function openMvpModal(gid){
 function closeMvpModal(){document.getElementById('mvp-modal').classList.remove('open');curMvpGameId=null;}
 function renderMvpCandidates(){
   const g=games.find(x=>x.id===curMvpGameId);if(!g)return;
-  const voted=localStorage.getItem(getMvpVoteKey(g.id));
+  const voted=mvpVotedPid(g.id);
   const votes=g.mvpVotes||{};
   const lineup=g.lineup||[];
   // 출전 선수만 후보로
@@ -2938,12 +3139,23 @@ function renderMvpCandidates(){
 }
 async function voteMvp(pid){
   const g=games.find(x=>x.id===curMvpGameId);if(!g)return;
+  const me=getMe();
+  if(!me){authNeed(()=>{if(curMvpGameId===g.id)voteMvp(pid);});return;}
+  if(mvpVotedPid(g.id)){alert('이미 투표했습니다');renderMvpCandidates();return;}
+  if(pid===me){alert('본인에게는 투표할 수 없어요');return;}
   const key=getMvpVoteKey(g.id);
-  if(localStorage.getItem(key)){alert('이미 투표했습니다');return;}
-  const votes={...(g.mvpVotes||{})};
-  votes[pid]=(votes[pid]||0)+1;
-  await window._updateDoc(window._doc(window._db,`seasons/${curSeasonId}/games`,g.id),{mvpVotes:votes});
-  localStorage.setItem(key,pid);
+  let dup=false;
+  try{
+    await txGame(g.id,d=>{
+      const by={...(d.mvpBy||{})};
+      if(by[me]){dup=true;return{mvpBy:by};}
+      const votes={...(d.mvpVotes||{})};
+      votes[pid]=(votes[pid]||0)+1;by[me]=pid;
+      return{mvpVotes:votes,mvpBy:by};
+    });
+  }catch(e){alert('투표에 실패했어요. 인터넷 연결을 확인하고 다시 시도해주세요.');return;}
+  if(dup)alert('이미 투표했습니다');
+  else{try{localStorage.setItem(key,me+':'+pid);}catch(e){}}
   renderMvpCandidates();
 }
 
