@@ -493,6 +493,15 @@ tr:last-child td{border-bottom:none}
 .avm[data-mood=win] .avm-in{animation:avwin 2.8s cubic-bezier(.3,.7,.4,1) infinite}
 @keyframes avwin{0%,58%,100%{transform:translateY(0) scale(1,1)}64%{transform:translateY(0) scale(1.07,.9)}76%{transform:translateY(-12%) scale(.96,1.05)}88%{transform:translateY(0) scale(1.05,.93)}29%{transform:translateY(-1.6%) scale(.992,1.018)}}
 .avm.jump .avm-in{animation:avjump .62s cubic-bezier(.3,.7,.4,1) 1 !important}
+/* 오늘의 투표 */
+.poll-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px}.poll-h b{font-size:15px;color:#B3000E}.poll-h span{font-size:14px;color:var(--muted)}
+.poll-q{font-size:21px;font-weight:800;line-height:1.3;margin:6px 0 12px}
+.poll-mine{font-size:17px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.poll-mine b{font-size:19px}
+.poll-g{font-size:15px;font-weight:700;color:var(--muted);margin:12px 0 0;display:flex;align-items:center;gap:5px}
+.poll-pills .pill{min-height:44px;font-size:17px;padding:0 10px}
+.poll-note{font-size:14px;color:var(--muted)}
+.poll-y{margin-top:12px;padding-top:10px;border-top:1px solid var(--border)}
+.poll-r{display:flex;align-items:center;gap:10px;font-size:18px;padding:4px 0}.poll-r b{font-family:var(--num);font-style:italic;font-size:22px;width:20px;text-align:center;color:var(--muted)}.poll-r:nth-child(2) b{color:var(--red)}.poll-r span{flex:1;min-width:0;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.poll-r em{font-style:normal;font-family:var(--num);font-size:19px}
 /* 팀 컵 줄다리기 */
 .tug{position:relative;height:34px;border-radius:8px;overflow:hidden;margin:2px 0 10px;background:#D9DEE4}
 .tug-a{position:absolute;left:0;top:0;bottom:0;width:var(--p);animation:tuga 1.3s cubic-bezier(.3,1.4,.5,1) 1 both}
@@ -540,7 +549,7 @@ tr:last-child td{border-bottom:none}
 .ms-past div{padding:5px 0;color:var(--muted)}.ms-past div b{color:var(--text)}
 .gt-box{margin:0 0 12px;padding:10px 12px;border-radius:8px;background:var(--bg);border:1.5px solid var(--border)}
 .gt-h{font-size:14px;font-weight:800;color:var(--muted);margin-bottom:4px}
-.gt-c{display:flex;align-items:baseline;gap:8px;padding:5px 0;font-size:16px;line-height:1.4}.gt-c span{flex:1;min-width:0}.gt-c b{flex-shrink:0;max-width:45%;text-align:right;font-family:var(--num);font-size:16px;color:var(--muted)}
+.gt-c{display:flex;align-items:baseline;gap:8px;padding:5px 0;font-size:16px;line-height:1.4}.gt-c i{font-style:normal;flex-shrink:0;font-size:13px;font-weight:700;color:var(--muted)}.gt-c span{flex:1;min-width:0}.gt-c b{flex-shrink:0;max-width:45%;text-align:right;font-family:var(--num);font-size:16px;color:var(--muted)}
 .gt-more{font-size:14px;color:var(--muted);padding-top:4px}
 .gt-l{font-size:15px;color:var(--muted);padding-top:6px}.gt-c+.gt-l,.gt-more+.gt-l{border-top:1px solid var(--border);margin-top:6px}.gt-l b{color:var(--text)}.gt-l+.gt-l{border-top:1px solid var(--border);margin-top:6px}
 .guess-res{margin-top:10px;font-size:15px;color:var(--muted)}.guess-res b{color:var(--text)}
@@ -821,6 +830,7 @@ button.it{font:inherit;color:inherit;cursor:pointer;width:100%;position:relative
     <div id="home-todo"></div>
     <div id="home-me"></div>
     <div id="home-pre"></div>
+    <div id="home-poll"></div>
     <div id="home-mlink"></div>
   </div>
 </section>
@@ -1234,7 +1244,7 @@ document.addEventListener('db-ready',()=>{
   });
   window._onSnapshot(window._query(window._col(db,'seasons'),window._orderBy('createdAt','asc')),snap=>{
     seasons=snap.docs.map(d=>({id:d.id,...d.data()}));
-    renderSeasonSelect();renderPlayers();
+    renderSeasonSelect();renderPlayers();renderPoll();
   });
   document.getElementById('loading').style.display='none';
   document.getElementById('dot').classList.add('on');
@@ -1887,7 +1897,7 @@ async function drawReportImage(g){
   block('골리',d.gk.map(x=>[d.pn(x.pid),`실점 ${x.ga}`]));
   block('새 배지',fresh.map(x=>[`${d.pn(x.pid)} — ${x.list.map(b=>b.b.name+(b.b.cat==='tier'?' '+BD_TIER_KO[b.tier]:'')).join(', ')}`,'']));
   block('연속 출석',stx.map(x=>[d.pn(x.pid),`${x.n}경기`]));
-  block('한 줄 평',cms.map(x=>[x.text,x.nums]));
+  block('한 줄 평',cms.map(x=>[`${x.nick}  ${x.text}`,'']));
   if(d.ref)block('판정',[[refLine(d.ref),''],...(d.ref.teams.length?[[refTeams(d.ref),'']]:[])]);
   rule();cvText(ctx,`출석 ${d.att.length}명 · 기록 입력 ${d.entered}명`,60,y+10,{font:`600 34px ${F_TXT}`,fill:'#C9CED3'});
   return c;
@@ -2103,7 +2113,27 @@ const CMT=[
 ['n04','오늘은 수비에 집중함 (핑계)','nogoal'],['n05','다음 경기 첫 골 예약','nogoal'],['n06','공격 포인트 0 마음의 포인트 100','nogoal'],
 ['s01','패스는 내가 했다 기억해라','ast'],['s02','어시도 골이다 ㅇㅈ?','ast'],['s03','떠먹여 줬다','ast'],
 ['k01','수비 어디 갔냐 진짜','gk'],['k02','막을 건 다 막았음','gk'],['k03','오늘 퍽 수박만 하게 보임','gk'],['k04','골리 수당 주세요','gk'],
-['p01','반칙 아님 열정임','pim'],['p02','페널티 박스 뷰 맛집','pim'],['p03','심판이랑 눈 마주침','pim']
+['p01','반칙 아님 열정임','pim'],['p02','페널티 박스 뷰 맛집','pim'],['p03','심판이랑 눈 마주침','pim'],
+// 2차 추가: 이긴 팀 · 진 팀에게 다른 문구가 더 많이 나온다
+['a22','ㄹㅇ 오늘 빙판이 나를 거부함','any'],['a23','개추 박고 갑니다','any'],['a24','이 경기 하이라이트 어디서 봄?','any'],['a25','하키 접을까 고민 중 (안 접음)','any'],
+['a26','체력 실화냐 3분 뛰고 사망','any'],['a27','물 2리터 마심 ㅇㅈ?','any'],['a28','오늘 MVP는 정수기','any'],['a29','장비 가방 들다가 이미 지침','any'],
+['a30','다음 경기까지 요양함','any'],['a31','스틱 탓 좀 하겠습니다','any'],['a32','오늘도 넘어진 사람 손','any'],['a33','패스 좀 줘라 제발','any'],
+['a34','라인 체인지 좀 하자 ㄹㅇ','any'],['a35','코치님 표정 봄? ㅋㅋㅋ','any'],['a36','뛰는 건 내가 뛰고 골은 남이 넣음','any'],['a37','링크장 추운 거 실화냐','any'],
+['a38','끝나고 라면 먹을 사람','any'],['a39','오늘 경기 평점 3.5 드립니다','any'],['a40','반박 시 니 말이 맞음','any'],
+['w07','ㅋㅋㅋㅋ 이걸 이기네','win'],['w08','상대 팀 수고~ 다음에도 부탁','win'],['w09','오늘 우리 팀 개추','win'],['w10','승점 맛있다','win'],
+['w11','이긴 팀 우리 팀','win'],['w12','진 팀 반응 궁금하면 개추','win'],['w13','이 조합 그대로 갑시다','win'],['w14','캐리 받고 숟가락 얹음 ㅇㅈ','win'],
+['w15','승리의 맥주는 못 참지','win'],['w16','상대 골리 수고했다 ㄹㅇ','win'],['w17','팀 컵 냄새 난다','win'],['w18','오늘 경기 박제해라','win'],
+['w19','이기는 게 제일 쉬웠어요','win'],['w20','우리 팀 코인 탑승 감사','win'],
+['l07','ㅋㅋㅋㅋ 이걸 지네','lose'],['l08','오늘 경기 삭제 요청','lose'],['l09','비추 누르고 간다','lose'],['l10','진 건 내 탓 아님 암튼 아님','lose'],
+['l11','상대 팀 운 좋았다 ㄹㅇ','lose'],['l12','심판 탓 좀 하겠습니다','lose'],['l13','팀 리빌딩 시급','lose'],['l14','다음 경기 때 보자 진짜','lose'],
+['l15','멘탈 나감 치킨으로 복구 중','lose'],['l16','우리 팀 수비 실종 신고','lose'],['l17','졌지만 내 플레이는 좋았음 ㅇㅈ?','lose'],['l18','패배의 맥주도 맛은 있음','lose'],
+['l19','이긴 팀 너무 좋아하지 마라','lose'],['l20','오늘은 연습 경기였음 (아님)','lose'],
+['t04','둘 다 못 이긴 경기','tie'],['t05','승부차기 하자 ㄹㅇ','tie'],['t06','비겼는데 진 기분','tie'],['t07','비겼는데 이긴 기분','tie'],['t08','무승부 개추','tie'],
+['g07','골 넣은 사람 댓글 단다','goal'],['g08','오늘 골 영상 있으면 제보 바람','goal'],['g09','한 골로 일주일 버팀','goal'],['g10','득점왕 레이스 참전','goal'],
+['n07','골대 맞은 것도 골로 쳐줘라','nogoal'],['n08','어시도 없고 골도 없고 체력도 없음','nogoal'],['n09','오늘 기록지 깨끗함 ㅋㅋ','nogoal'],['n10','다음엔 넣는다 박제해라','nogoal'],
+['s04','패스 장인 등판','ast'],['s05','받아먹은 사람 밥 사라','ast'],['s06','어시 왕 노린다','ast'],
+['k05','수비진 면담 좀 하자','gk'],['k06','오늘 퍽 탁구공만 하게 보임','gk'],['k07','세이브 영상 없냐','gk'],['k08','골리는 죄가 없다','gk'],
+['p04','억울해서 잠 못 잠','pim'],['p05','박스에서 반성 중 (안 함)','pim'],['p06','그게 왜 반칙임 ㄹㅇ','pim']
 ];
 const CMT_TXT=Object.fromEntries(CMT.map(c=>[c[0],c[1]]));
 let selfCmt='',selfCmtSet=null,selfCmtTagKey='';
@@ -2120,17 +2150,19 @@ function cmtTags(g,me){
 function cmtDraw(g,me){
   const sh=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
   const tags=cmtTags(g,me),prevSet=selfCmtSet||[];selfCmtTagKey=tags.join();
-  let sit=sh(CMT.filter(c=>tags.includes(c[2])).map(c=>c[0])),any=sh(CMT.filter(c=>c[2]==='any').map(c=>c[0]));
+  const RES=['win','lose','tie'];
+  let res=sh(CMT.filter(c=>RES.includes(c[2])&&tags.includes(c[2])).map(c=>c[0])),sit=sh(CMT.filter(c=>!RES.includes(c[2])&&tags.includes(c[2])).map(c=>c[0])),any=sh(CMT.filter(c=>c[2]==='any').map(c=>c[0]));
   // 다시 뽑을 때는 방금 본 문구를 뒤로 보낸다
   const fresh=l=>[...l.filter(id=>!prevSet.includes(id)),...l.filter(id=>prevSet.includes(id))];
-  sit=fresh(sit);any=fresh(any);
-  let set=[...sit.slice(0,4)];set=[...set,...any.slice(0,8-set.length)];
+  res=fresh(res);sit=fresh(sit);any=fresh(any);
+  // 이겼는지 졌는지에 맞는 문구 3개 + 내 기록에 맞는 문구 2개 + 아무 때나 쓰는 문구
+  let set=[...res.slice(0,3),...sit.slice(0,2)];set=[...set,...any.slice(0,8-set.length)];
   if(selfCmt&&CMT_TXT[selfCmt]&&!set.includes(selfCmt))set[set.length-1]=selfCmt;
   selfCmtSet=sh(set);
 }
 function selfCmtHtml(g,me){
   if(!selfCmtSet)cmtDraw(g,me);
-  return`<div class="self-cmt" id="self-cmt-box"><div class="cmt-head"><b>오늘 한 줄</b><span>골라서 누르면 경기 결과 아래에 내 등번호와 함께 올라가요 (선택)</span></div>
+  return`<div class="self-cmt" id="self-cmt-box"><div class="cmt-head"><b>오늘 한 줄</b><span>골라서 누르면 경기 결과 아래에 댓글로 달려요 · ㅇㅇ(내 등번호) (선택)</span></div>
     <div class="cmt-chips">${selfCmtSet.map(id=>`<button type="button" class="cmt-chip ${selfCmt===id?'on':''}" data-cid="${id}" aria-pressed="${selfCmt===id}" onclick="selfPickCmt('${id}')">${esc(CMT_TXT[id])}</button>`).join('')}</div>
     <button type="button" class="self-link cmt-re" onclick="selfCmtReroll()">다른 문구 보기</button></div>`;
 }
@@ -2158,7 +2190,7 @@ function selfPickRef(k){selfRef=selfRef===k?'':k;const box=document.getElementBy
 function gameCmts(g){
   const cnt={},who={};Object.entries(g.cmt||{}).forEach(([pid,id])=>{const p=players.find(x=>x.id===pid);if(CMT_TXT[id]&&p){cnt[id]=(cnt[id]||0)+1;(who[id]=who[id]||[]).push(p.number);}});
   // nums: 고른 사람의 등번호만 (이름은 보여주지 않는다)
-  return Object.entries(cnt).map(([id,n])=>({id,text:CMT_TXT[id],n,nums:who[id].sort((a,b)=>(parseInt(a)||999)-(parseInt(b)||999)).map(x=>'#'+x).join(' ')})).sort((a,b)=>b.n-a.n||a.id.localeCompare(b.id));
+  return Object.entries(cnt).map(([id,n])=>{const ns=who[id].sort((a,b)=>(parseInt(a)||999)-(parseInt(b)||999));return{id,text:CMT_TXT[id],n,nums:ns.map(x=>'#'+x).join(' '),nick:`ㅇㅇ(${ns.join('·')})`};}).sort((a,b)=>b.n-a.n||a.id.localeCompare(b.id));
 }
 // ══ 월간 시상 ══
 let monthOff=null;
@@ -2244,7 +2276,7 @@ function openReport(gid){
     ${sec('골리',d.gk.map(x=>line(esc(d.pn(x.pid)),`실점 ${x.ga}`)).join(''))}
     ${sec('새 배지',d.fresh.map(x=>`<div class="rp-bd"><div class="rp-bd-n">${esc(d.pn(x.pid))}</div>${badgeRow(x.pid,x.list,58)}</div>`).join(''))}
     ${sec('연속 출석',d.streaks.map(x=>line(esc(d.pn(x.pid)),`${x.n}경기`)).join(''))}
-    ${sec('한 줄 평',d.cmts.map(x=>`<div class="rp-cmt"><span>${esc(x.text)}</span><b>${esc(x.nums)}</b></div>`).join(''))}
+    ${sec('한 줄 평',d.cmts.map(x=>`<div class="rp-cmt"><i>${esc(x.nick)}</i><span>${esc(x.text)}</span></div>`).join(''))}
     ${d.ref?sec('판정',line(refLine(d.ref),'')+(d.ref.teams.length?`<div class="rp-cmt"><span>${esc(refTeams(d.ref))}</span></div>`:'')):''}
     <div class="rp-foot">출석 ${d.att.length}명 · 기록 입력 ${d.entered}명${d.pimTop?` · 최다 반칙 ${esc(d.pn(d.pimTop.playerId))} ${d.pimTop.pim}회`:''}</div>
   </div>
@@ -2361,7 +2393,7 @@ async function preWrite(gid,fn,okMsg){
   }catch(e){alert('저장에 실패했어요. 인터넷 연결을 확인하고 다시 시도해주세요.');return;}
   if(late)alert('경기가 시작돼서 더는 바꿀 수 없어요.');
   else preMsg[gid]=okMsg;
-  renderPre();
+  renderPre();renderPoll();
 }
 function preRsvp(gid,v){
   if(!getMe()){authNeed(()=>preRsvp(gid,v));return;}
@@ -2399,6 +2431,61 @@ function preNudge(gid){
     if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(full).then(()=>alert('문구와 링크가 복사됐어요.\n단톡방에 붙여넣어 주세요!')).catch(manual);else manual();};
   if(navigator.share)navigator.share({title:'GLADIUS 참석 응답',text,url}).catch(e=>{if(e&&e.name!=='AbortError')fallback();});else fallback();
 }
+// ══ 오늘의 투표 ══ 매일 질문 하나, 회원 한 명을 찍는다. 결과는 다음 날 공개하고 누가 찍었는지는 보여주지 않는다. XP 없음.
+// 저장: seasons/{시즌} 문서의 polls.dYYYYMMDD.{찍은 사람}=찍힌 사람
+const POLL_Q=['패스 제일 안 주는 사람 누구냐 ㅋㅋ','라커룸에서 제일 늦게 나오는 사람','입으로는 NHL인 사람','벤치에서 감독 빙의하는 사람','장비는 국가대표급인 사람',
+'끝나고 치킨 제일 먼저 외치는 사람','넘어지는 폼이 제일 예술인 사람','교체 안 나오고 버티는 사람 누구냐','슛은 쏘는데 골대는 안 보는 사람','단톡방 답장 제일 느린 사람',
+'경기 전에 몸 제일 오래 푸는 사람','세리머니만큼은 프로인 사람','심판한테 제일 많이 따지는 사람','오프사이드 단골 손님','스케이트 날 안 간 지 제일 오래된 것 같은 사람',
+'링크장에 제일 일찍 오는 사람','지각 단골 누구냐 ㅇㅈ?','물 제일 많이 마시는 사람','숨소리가 제일 큰 사람','수비는 안 내려오는 공격수',
+'공격만 올라가는 수비수','퍽 말고 사람한테 먼저 가는 사람','스틱 테이핑에 제일 진심인 사람','경기 끝나고 분석 제일 길게 하는 사람','"한 판만 더"를 제일 많이 외치는 사람',
+'올해 실력 제일 많이 는 사람','같은 팀 하고 싶은 사람 1순위','상대 팀으로 만나기 싫은 사람','목소리가 제일 큰 사람','빙판 위 분위기 메이커',
+'장비 제일 자주 바꾸는 사람','골 넣으면 일주일 내내 얘기하는 사람','패스 달라고 스틱 제일 많이 두드리는 사람','페널티 박스가 집 같은 사람','백체킹은 다음 생에 하는 사람',
+'혼자 1대5 돌파 시도하는 사람','골리한테 제일 미안해해야 하는 사람','벤치 문 여는 속도 1등','끝나고 샤워 제일 오래 하는 사람','장비 가방이 제일 큰 사람',
+'경기 중에 제일 많이 웃는 사람','숨은 실력자 누구냐','운동 끝나고 뒤풀이 MVP','경기 영상 찍어달라고 제일 많이 하는 사람','슬랩샷 폼만 보면 프로인 사람',
+'넘어져도 제일 빨리 일어나는 사람','하키 얘기만 나오면 말 많아지는 사람','스케이팅 제일 예쁜 사람','몸싸움 제일 센 사람','페이스오프 장인',
+'준비운동 건너뛰는 사람','골 넣고 제일 쿨한 척하는 사람','실수하고 제일 크게 웃는 사람','라인 짤 때 제일 말 많은 사람','새 장비 사면 바로 자랑하는 사람',
+'링크장 간식 담당','다음 시즌 주장감','이번 시즌 MVP 줄 사람','앱 제일 열심히 하는 사람 ㅋㅋ','오늘 제일 보고 싶은 사람'];
+const POLL_RE=['ㄹㅇ 반박불가','이건 ㅇㅈ','본인 등판해라 ㅋㅋ','억울하면 오늘 투표로 복수해라','투표는 과학이다','개추 드립니다'];
+const POLL_MIN=3;let pollOpen=false,pollBusy=false;
+function pollDay(d){return Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5);}
+function pollKey(d){return'd'+ymdLocal(d).replace(/-/g,'');}
+function pollQ(d){return POLL_Q[pollDay(d)%POLL_Q.length];}
+function pollVotes(key){
+  const s=seasons.find(x=>x.id===curSeasonId),has=id=>players.some(p=>p.id===id);
+  return Object.fromEntries(Object.entries(((s&&s.polls)||{})[key]||{}).filter(([v,t])=>has(v)&&has(t)&&v!==t));
+}
+function pollTop(v){
+  const c={},num=id=>parseInt((players.find(p=>p.id===id)||{}).number)||999;
+  Object.values(v).forEach(t=>c[t]=(c[t]||0)+1);
+  return Object.entries(c).sort((a,b)=>b[1]-a[1]||num(a[0])-num(b[0])).map(([pid,n])=>({pid,n}));
+}
+function renderPoll(){
+  const el=document.getElementById('home-poll');if(!el)return;
+  if(!curSeasonId||!players.length){el.innerHTML='';return;}
+  const now=new Date(nowMs()),yd=new Date(now.getFullYear(),now.getMonth(),now.getDate()-1),me=getMe();
+  const tv=pollVotes(pollKey(now)),yv=pollVotes(pollKey(yd)),mine=me?tv[me]:null,n=Object.keys(tv).length,yn=Object.keys(yv).length;
+  let pick='';
+  if(pollOpen){
+    const sorted=l=>l.map(pid=>players.find(x=>x.id===pid)).filter(p=>p&&p.id!==me).sort((a,b)=>(parseInt(a.number)||999)-(parseInt(b.number)||999));
+    const inT=teams.flatMap(t=>(t.players||[]).map(pm=>pm.pid||pm));
+    const grp=(name,color,ps)=>ps.length?`<div class="poll-g">${color?`<span class="team-dot" style="background:${esc(color)}"></span>`:''}${esc(name)}</div><div class="pill-wrap poll-pills">${ps.map(p=>`<button type="button" class="pill ${mine===p.id?'on':''}" ${pollBusy?'disabled':''} onclick="pollVote('${p.id}')">#${esc(p.number)} ${esc(p.name)}</button>`).join('')}</div>`:'';
+    pick=teams.map(t=>grp(t.name,t.color,sorted((t.players||[]).map(pm=>pm.pid||pm)))).join('')+grp('골리 · 팀 미배정','',sorted(players.map(p=>p.id).filter(id=>!inT.includes(id))));
+  }
+  const top=pollTop(yv).slice(0,3);
+  const ybox=yn>=POLL_MIN?`<div class="poll-y"><div class="gt-h">어제 결과 · ${esc(pollQ(yd))}</div>${top.map((r,i)=>`<div class="poll-r"><b>${i+1}</b><span>${esc(pLabel(r.pid))}</span><em>${r.n}표</em></div>`).join('')}<div class="gt-c"><i>ㅇㅇ</i><span>${POLL_RE[pollDay(yd)%POLL_RE.length]} · ${yn}명 참여</span></div></div>`:yn?`<div class="poll-y"><div class="gt-h">어제 투표는 ${yn}명만 참여해서 결과를 열지 않았어요</div></div>`:'';
+  el.innerHTML=`<div class="pre-box poll"><div class="poll-h"><b>오늘의 투표</b><span>${n}명 참여 · 결과는 내일 공개</span></div>
+    <div class="poll-q">${esc(pollQ(now))}</div>
+    ${mine?`<div class="poll-mine">내 픽 <b>${esc(pLabel(mine))}</b><button type="button" class="self-link" onclick="pollToggle()">${pollOpen?'닫기':'바꾸기'}</button></div>`:`<button type="button" class="btn ${pollOpen?'':'btn-me '}btn-block" onclick="pollToggle()">${pollOpen?'닫기':'한 명 찍기'}</button>`}
+    ${pick}${pollOpen?'<div class="poll-note">누가 누구를 찍었는지는 안 보여요. 자정 전까지 바꿀 수 있어요.</div>':''}${ybox}</div>`;
+}
+function pollToggle(){if(!pollOpen&&!getMe()){authNeed(()=>{pollOpen=true;renderPoll();});return;}pollOpen=!pollOpen;renderPoll();}
+async function pollVote(pid){
+  const me=getMe();if(!me||pollBusy||pid===me||!players.some(p=>p.id===pid)||!curSeasonId)return;
+  pollBusy=true;renderPoll();
+  try{await window._updateDoc(window._doc(window._db,'seasons',curSeasonId),{[`polls.${pollKey(new Date(nowMs()))}.${me}`]:pid});pollOpen=false;}
+  catch(e){alert('저장에 실패했어요. 인터넷 연결을 확인하고 다시 시도해주세요.');}
+  pollBusy=false;renderPoll();
+}
 function renderPre(){
   const g=curSeasonId?preGames()[0]:null,html=g?preHtml(g):'';
   const el=document.getElementById('home-pre');if(el)el.innerHTML=html;
@@ -2410,7 +2497,7 @@ function gameTalkHtml(g){
   const cm=gameCmts(g),lk=g.lucky&&players.some(p=>p.id===g.lucky)?g.lucky:null;
   const rf=g.sched?null:refStat(g);
   if(!cm.length&&!lk&&!rf)return'';
-  return`<div class="gt-box">${cm.length?`<div class="gt-h">한 줄 평</div>${cm.slice(0,6).map(x=>`<div class="gt-c"><span>${esc(x.text)}</span><b>${esc(x.nums)}</b></div>`).join('')}${cm.length>6?`<div class="gt-more">외 ${cm.length-6}개는 경기 리포트에서</div>`:''}`:''}${rf?`<div class="gt-l gt-ref"><b>판정</b> ${refLine(rf)}${rf.teams.length?`<br>${esc(refTeams(rf))}`:''}</div>`:''}${lk?`<div class="gt-l"><b>행운의 퍽</b> ${esc(pLabel(lk))} +${XP.lucky} XP</div>`:''}</div>`;
+  return`<div class="gt-box">${cm.length?`<div class="gt-h">한 줄 평</div>${cm.slice(0,6).map(x=>`<div class="gt-c"><i>${esc(x.nick)}</i><span>${esc(x.text)}</span></div>`).join('')}${cm.length>6?`<div class="gt-more">외 ${cm.length-6}개는 경기 리포트에서</div>`:''}`:''}${rf?`<div class="gt-l gt-ref"><b>판정</b> ${refLine(rf)}${rf.teams.length?`<br>${esc(refTeams(rf))}`:''}</div>`:''}${lk?`<div class="gt-l"><b>행운의 퍽</b> ${esc(pLabel(lk))} +${XP.lucky} XP</div>`:''}</div>`;
 }
 function guessDist(g){const m={};Object.keys(g.guess||{}).forEach(pid=>{if(guessOk(g,pid)&&players.some(p=>p.id===pid)){const v=g.guess[pid];m[v]=(m[v]||0)+1;}});return Object.entries(m).map(([v,n])=>[+v,n]).sort((a,b)=>a[0]-b[0]);}
 function guessResHtml(g){ // 경기가 시작되면 모두의 답이 공개된다
@@ -3505,7 +3592,7 @@ function authSync(){
   if(window._authUser&&players.length&&!authPid()&&window._authOut)window._authOut().catch(()=>{});
 }
 // 로그인 상태가 바뀌면 '나'에 따라 달라지는 화면을 다시 그린다
-function afterLogin(){renderHomeMe();renderPre();renderFeed();
+function afterLogin(){renderHomeMe();renderPre();renderPoll();renderFeed();
   renderPlayers();
   renderGameList(); // '내 기록 입력/수정' 버튼이 로그인한 사람에 따라 달라진다
   if(curMvpGameId)renderMvpCandidates();
@@ -3693,7 +3780,7 @@ function tryOpenPending(){
   if(!games.some(x=>x.id===gid)){alert('해당 경기를 찾을 수 없어요. 삭제되었을 수 있습니다.');return;}
   switchTab('games');openSelfModal(gid);
 }
-function afterData(){renderTodo();renderHomeMe();renderPre();renderMission();renderCup();renderFeed();luckyRun();lvupCheck();if(selfGameId)renderSelf();autoPrompt();updateBadgeDot();if(document.getElementById('tab-badges')?.classList.contains('active'))renderBadges();}
+function afterData(){renderTodo();renderHomeMe();renderPre();renderPoll();renderMission();renderCup();renderFeed();luckyRun();lvupCheck();if(selfGameId)renderSelf();autoPrompt();updateBadgeDot();if(document.getElementById('tab-badges')?.classList.contains('active'))renderBadges();}
 
 // ── 내 기록 입력 모달 ──
 function loadSelfVals(g,me){
@@ -3957,7 +4044,7 @@ function autoPrompt(){
   else{try{if(localStorage.getItem(key))return;localStorage.setItem(key,'1');}catch(e){return;}}
   openSelfModal(g.id);
 }
-setInterval(()=>{renderTodo();renderHomeMe();renderPre();renderMission();renderCup();renderFeed();luckyRun();lvupCheck();autoPrompt();},60000);
+setInterval(()=>{renderTodo();renderHomeMe();renderPre();renderPoll();renderMission();renderCup();renderFeed();luckyRun();lvupCheck();autoPrompt();},60000);
 
 // ── MVP 투표 ──
 let curMvpGameId=null;
