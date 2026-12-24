@@ -436,7 +436,7 @@ tr:last-child td{border-bottom:none}
 .avm-in{position:absolute;inset:0;transform-origin:50% 97%;animation:avbreathe 2.6s ease-in-out infinite}
 .avm-in img{display:block;width:100%;height:100%;object-fit:contain}
 .avm.err img{visibility:hidden}.avm.err .avm-shine{display:none}
-@keyframes avbreathe{0%,100%{transform:translateY(0) scale(1,1)}50%{transform:translateY(-1.6%) scale(.992,1.018)}}
+@keyframes avbreathe{0%,100%{transform:translateY(0) scale(1,1)}50%{transform:translateY(-3.2%) scale(.978,1.04)}}
 .avm.jump .avm-in{animation:avjump .62s cubic-bezier(.3,.7,.4,1) 1}
 @keyframes avjump{0%{transform:translateY(0) scale(1,1)}14%{transform:translateY(0) scale(1.07,.9)}45%{transform:translateY(-13%) scale(.96,1.05)}78%{transform:translateY(0) scale(1.06,.92)}100%{transform:translateY(0) scale(1,1)}}
 .avm-shine{position:absolute;inset:0;overflow:hidden;display:none;pointer-events:none;-webkit-mask:var(--avm) center/100% 100% no-repeat;mask:var(--avm) center/100% 100% no-repeat}
@@ -493,7 +493,30 @@ tr:last-child td{border-bottom:none}
 .avm[data-mood=win] .avm-in{animation:avwin 2.8s cubic-bezier(.3,.7,.4,1) infinite}
 @keyframes avwin{0%,58%,100%{transform:translateY(0) scale(1,1)}64%{transform:translateY(0) scale(1.07,.9)}76%{transform:translateY(-12%) scale(.96,1.05)}88%{transform:translateY(0) scale(1.05,.93)}29%{transform:translateY(-1.6%) scale(.992,1.018)}}
 .avm.jump .avm-in{animation:avjump .62s cubic-bezier(.3,.7,.4,1) 1 !important}
-@media(prefers-reduced-motion:reduce){.avm *,.avm::after,.avm-shine::before,.lv-spark,#hm-lv,.av-bar,.hm-it.new,.hm-it.new i,.av-say{animation:none !important}}
+/* 팀 컵 줄다리기 */
+.tug{position:relative;height:34px;border-radius:8px;overflow:hidden;margin:2px 0 10px;background:#D9DEE4}
+.tug-a{position:absolute;left:0;top:0;bottom:0;width:var(--p);animation:tuga 1.3s cubic-bezier(.3,1.4,.5,1) 1 both}
+.tug-b{position:absolute;right:0;top:0;bottom:0;left:var(--p);animation:tugb 1.3s cubic-bezier(.3,1.4,.5,1) 1 both}
+.tug-knot{position:absolute;top:50%;left:var(--p);width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:#fff;border:3px solid #14171A;box-sizing:border-box;animation:tugk 1.3s cubic-bezier(.3,1.4,.5,1) 1 both,tugw 1.6s 1.3s ease-in-out infinite}
+.tug-n{position:absolute;top:0;line-height:34px;font-family:var(--num);font-style:italic;font-size:22px;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.45)}.tug-n.l{left:10px}.tug-n.r{right:10px}
+.tug.still .tug-a,.tug.still .tug-b{animation:none}.tug.still .tug-knot{animation:tugw 1.6s ease-in-out infinite}
+@keyframes tuga{0%{width:50%}100%{width:var(--p)}}@keyframes tugb{0%{left:50%}100%{left:var(--p)}}@keyframes tugk{0%{left:50%}100%{left:var(--p)}}
+@keyframes tugw{0%,100%{transform:translateX(0)}30%{transform:translateX(-4px)}65%{transform:translateX(3px)}}
+/* 새 배지: 뒤집히며 번쩍 */
+.bd-cell.fresh{position:relative}
+.bd-cell.fresh svg{animation:bdflip 1.2s cubic-bezier(.2,.8,.3,1) .25s 1 both}
+@keyframes bdflip{0%{transform:perspective(500px) rotateY(-540deg) scale(.3);opacity:0}60%{transform:perspective(500px) rotateY(20deg) scale(1.18);opacity:1}80%{transform:perspective(500px) rotateY(-8deg) scale(.97)}100%{transform:perspective(500px) rotateY(0) scale(1)}}
+.bd-cell.fresh::after{content:"";position:absolute;left:50%;top:38%;width:120px;height:120px;margin:-60px;border-radius:50%;background:radial-gradient(circle,rgba(255,220,90,.95) 0,rgba(255,220,90,.5) 35%,rgba(255,220,90,0) 70%);opacity:0;pointer-events:none;animation:bdglow .9s .85s ease-out 1}
+@keyframes bdglow{0%{opacity:0;transform:scale(.4)}25%{opacity:1}100%{opacity:0;transform:scale(1.5)}}
+/* 입장: 앱을 열면 스케이트를 타고 미끄러져 들어와 멈춘다 (내복 단계는 비틀거리며 들어온다) */
+.avm[data-enter] .avm-in{animation:aventer 1.25s cubic-bezier(.2,.75,.3,1) var(--ed,0s) 1 both !important}
+@keyframes aventer{0%{transform:translateX(-135%) rotate(9deg)}55%{transform:translateX(9%) rotate(-7deg)}74%{transform:translateX(-3%) rotate(3deg) scale(1.03,.97)}88%{transform:translateX(1%) rotate(-1deg)}100%{transform:translateX(0) rotate(0)}}
+.avm[data-enter].cold .avm-in{animation-name:aventercold !important;animation-timing-function:linear !important}
+@keyframes aventercold{0%{transform:translateX(-135%) rotate(0)}18%{transform:translateX(-95%) rotate(-7deg)}36%{transform:translateX(-62%) rotate(7deg)}54%{transform:translateX(-34%) rotate(-7deg)}72%{transform:translateX(-12%) rotate(8deg)}86%{transform:translateX(2%) rotate(-11deg)}100%{transform:translateX(0) rotate(0)}}
+.avm[data-enter]::before{content:"";position:absolute;left:0;right:38%;bottom:6.5%;height:3px;border-radius:2px;background:linear-gradient(90deg,rgba(255,255,255,0),#fff);transform-origin:0 50%;animation:avtrail 1.25s ease-out var(--ed,0s) 1 both;pointer-events:none;z-index:1}
+.avm[data-enter].cold::before{display:none}
+@keyframes avtrail{0%{transform:scaleX(0);opacity:0}45%{transform:scaleX(1);opacity:.95}100%{transform:scaleX(1);opacity:0}}
+@media(prefers-reduced-motion:reduce){.avm *,.avm::after,.avm-shine::before,.lv-spark,#hm-lv,.av-bar,.hm-it.new,.hm-it.new i,.av-say,.avm[data-enter]::before,.tug *,.bd-cell.fresh svg,.bd-cell.fresh::after{animation:none !important}}
 
 .tt-pick{margin:0 0 12px}.tt-pick label{display:block;font-size:15px;color:var(--muted);margin-bottom:6px}
 .pre-box,.ms-box{background:var(--white);border:1.5px solid var(--border);border-radius:8px;padding:14px;margin:0 0 12px}
@@ -1615,6 +1638,14 @@ function bdUnseen(pid){if(!pid||!curSeasonId||!players.length)return[];const see
 function bdMarkSeen(){const me=getMe();if(!me||!curSeasonId||!players.some(p=>p.id===me))return;try{localStorage.setItem(bdSeenKey(me),JSON.stringify(earnedKeys(me,games)));}catch(e){}updateBadgeDot();}
 function updateBadgeDot(){const t=document.querySelector('.nav-tab[data-tab="badges"]');if(t)t.classList.toggle('has-new',bdUnseen(getMe()).length>0);}
 let bdWho=null;
+// 새 배지 획득 모션: 새로 딴 배지는 뒤집히며 번쩍 한다 (앱을 열고 배지마다 한 번, 배지 탭이 보일 때만)
+const bdFxDone=new Set();
+function bdFresh(unseen,key){
+  if(!unseen.includes(key)||bdFxDone.has(key)||fxOff())return false;
+  const el=document.getElementById('tab-badges')||document.getElementById('badge-list');
+  if(document.hidden||(el&&!el.offsetParent))return false;
+  bdFxDone.add(key);return true;
+}
 function renderBadges(){
   const el=document.getElementById('badge-body');if(!el)return;
   if(!curSeasonId||!players.length){el.innerHTML='<div class="empty">시즌과 선수가 있어야 배지가 보여요</div>';return;}
@@ -1624,7 +1655,7 @@ function renderBadges(){
   const unseen=bdWho===me?bdUnseen(me):[];
   const got=sts.filter(s=>s.earned).length;
   const opts=[...players].sort((a,b)=>(parseInt(a.number)||999)-(parseInt(b.number)||999)).map(p=>`<option value="${p.id}" ${p.id===bdWho?'selected':''}>#${esc(p.number)} ${esc(p.name)}${p.id===me?' (나)':''}</option>`).join('');
-  const sec=cat=>{const list=sts.filter(s=>s.b.cat===cat);return`<div class="bd-sec"><div class="bd-sec-t">${BD_CAT[cat][0]}<span>${list.filter(s=>s.earned).length}/${list.length}${BD_CAT[cat][1]?' · '+BD_CAT[cat][1]:''}</span></div><div class="bd-grid${cat==='title'?' dark':''}">${list.map(s=>`<button class="bd-cell${s.earned?'':' locked'}" onclick="openBadge('${s.b.id}')">${badgeDraw(s,{isNew:unseen.includes(s.key)})}<span class="bd-n">${esc(s.b.name)}</span><span class="bd-s">${badgeSub(s)}</span></button>`).join('')}</div></div>`;};
+  const sec=cat=>{const list=sts.filter(s=>s.b.cat===cat);return`<div class="bd-sec"><div class="bd-sec-t">${BD_CAT[cat][0]}<span>${list.filter(s=>s.earned).length}/${list.length}${BD_CAT[cat][1]?' · '+BD_CAT[cat][1]:''}</span></div><div class="bd-grid${cat==='title'?' dark':''}">${list.map(s=>`<button class="bd-cell${s.earned?'':' locked'}${bdFresh(unseen,s.key)?' fresh':''}" onclick="openBadge('${s.b.id}')">${badgeDraw(s,{isNew:unseen.includes(s.key)})}<span class="bd-n">${esc(s.b.name)}</span><span class="bd-s">${badgeSub(s)}</span></button>`).join('')}</div></div>`;};
   const rank=badgeRanking().slice(0,5);
   el.innerHTML=`<div class="bd-who"><label for="bd-who">누구 배지</label><select id="bd-who" onchange="bdWho=this.value;renderBadges()">${opts}</select></div>
     ${me&&players.some(p=>p.id===me)?'':'<div class="hint-box" style="margin:0 16px 10px">경기 탭에서 “내 기록 입력”으로 이름을 한 번 고르면, 내 배지가 먼저 보이고 새 배지에 NEW가 붙어요.</div>'}
@@ -2469,6 +2500,15 @@ function cupTable(){
 }
 function clubAtt(){return attGames(games).filter(g=>gStarted(g)).reduce((n,g)=>n+players.filter(p=>attended(g,p.id)).length,0);}
 let cupOpen=true,rankOpen=true; // 미션 탭에서는 펼친 채로 시작
+// 팀 컵 줄다리기: 두 팀 승점 비율만큼 밀고 당긴다. 점수가 바뀌었을 때만 가운데에서부터 다시 밀린다
+let cupTugSeen='';
+function cupTugHtml(tb){
+  if(tb.length!==2)return'';
+  const [a,b]=teams[0]&&tb[1].t.id===teams[0].id?[tb[1],tb[0]]:[tb[0],tb[1]],sum=a.pts+b.pts,p=sum?Math.max(12,Math.min(88,Math.round(a.pts/sum*100))):50;
+  const key=a.pts+':'+b.pts,box=document.getElementById('home-cup'),vis=box&&box.offsetParent&&!document.hidden,still=cupTugSeen===key||!vis||!cupOpen;
+  if(!still)cupTugSeen=key;
+  return`<div class="tug${still?' still':''}" style="--p:${p}%" role="img" aria-label="${esc(a.t.name)} ${a.pts}점 대 ${esc(b.t.name)} ${b.pts}점"><i class="tug-a" style="background:${a.t.color}"></i><i class="tug-b" style="background:${b.t.color}"></i><span class="tug-knot"></span><b class="tug-n l">${a.pts}</b><b class="tug-n r">${b.pts}</b></div>`;
+}
 function renderCup(){
   const el=document.getElementById('home-cup');if(!el)return;
   if(!curSeasonId||!teams.length||!games.length){el.innerHTML='';return;}
@@ -2477,6 +2517,7 @@ function renderCup(){
   if(done&&!tie){const n=teamPids(top.t).filter(pid=>statsOf(pid,games).gp>=CUP_RING_MIN).length;ring=`<div class="pre-ok">우승 ${esc(top.t.name)} · ${CUP_RING_MIN}경기 넘게 나온 ${n}명이 우승 반지를 받아요</div>`;}
   const att=clubAtt(),max=Math.round(CLUB_GOALS[CLUB_GOALS.length-1][0]*1.12),nextG=CLUB_GOALS.find(g=>att<g[0]);
   el.innerHTML=`<details class="home-fold"${cupOpen?' open':''} ontoggle="cupOpen=this.open"><summary>팀 컵 · 클럽 목표<span>${tb.map(r=>`${esc(r.t.name)} ${r.pts}`).join(' : ')} · 출석 ${att}명</span></summary><div class="hf-in"><div class="ms-box"><div class="ms-t">팀 컵</div><div class="ms-d" style="margin:2px 0 8px">승 2 · 무 1 · 미션 달성 +1 · 시즌 마지막 두 경기는 승점 2배</div>
+    ${cupTugHtml(tb)}
     ${tb.map(r=>`<div class="cup-row"><span class="team-dot" style="background:${r.t.color}"></span><b>${esc(r.t.name)}</b><span>${r.w}승 ${r.d}무 ${r.l}패 · 미션 ${r.mis}</span><strong>${r.pts}</strong></div>`).join('')}${ring}</div>
     <div class="ms-box"><div class="ms-t">클럽 공동 목표</div><div class="ms-n">시즌 출석 ${att}명</div><div class="ms-d" style="margin-bottom:0">${nextG?`${nextG[1]} 기념 패치까지 ${nextG[0]-att}명 남았어요`:'골드 기념 패치 달성!'} · 모든 경기의 출석 인원을 더한 수예요. 400 브론즈 · 440 실버 · 480 골드</div>
     <div class="club-bar" role="progressbar" aria-label="클럽 출석 목표" aria-valuemin="0" aria-valuemax="${max}" aria-valuenow="${Math.min(att,max)}"><i style="width:${Math.min(100,att/max*100).toFixed(1)}%"></i>${CLUB_GOALS.map(g=>`<em class="${att>=g[0]?'on':''}" style="left:${g[0]/max*100}%" title="${g[1]} ${g[0]}"></em>`).join('')}</div></div></div></details>`;
@@ -2648,14 +2689,24 @@ function renderHomeMe(){
   const gap=i>0?`바로 위 ${esc(grp[i-1].p.name)}와 <b>${grp[i-1].xp-x.total} XP</b> 차 · ${gk?'골리 ':''}${i+1}위`:i===0?`지금 ${gk?'골리 ':''}1위예요`:'첫 경기에 나오면 순위에 올라요';
   const cl=myChecklist(me),todo=cl.flatMap(c=>c.it).filter(t=>!t.na),done=todo.filter(t=>t.ok).length;
   const dx=xpDisp(me,x.total,x),D=lvOf(dx),mood=avMood(me); // 막대는 지난번 본 XP에서 지금 XP까지 차오른다
-  el.innerHTML=`<div class="ms-box"><div class="hm-top">${avM(me,L.lv,`${mood?`data-mood="${mood.k}" `:''}onclick="this.classList.add('jump')" onanimationend="if(event.animationName==='avjump')this.classList.remove('jump')"`)}
+  el.innerHTML=`<div class="ms-box"><div class="hm-top">${avM(me,L.lv,`${avEnterAttr(me)}${mood?`data-mood="${mood.k}" `:''}onclick="this.classList.add('jump')" onanimationend="if(event.animationName==='avjump')this.classList.remove('jump');if(event.animationName.indexOf('aventer')===0)this.removeAttribute('data-enter')"`)}
     <div class="av-info">${mood?`<div class="av-say m-${mood.k}">${mood.t}</div>`:''}<div class="av-lv"><b id="hm-lv">${hmLv(D)}</b><span class="av-tot" id="hm-tot">${dx} XP</span></div>
       <div class="av-bar" id="hm-bar" role="progressbar" aria-label="다음 레벨까지 진행" aria-valuemin="0" aria-valuemax="${L.step}" aria-valuenow="${L.into}"><i style="width:${Math.round(D.into/D.step*100)}%"></i></div>
       <div class="av-xp" id="hm-left">${hmLeft(me,D)}</div>
       <div class="hm-gap">${gap}</div></div></div>
     ${cl.length?`<div class="hm-g" style="color:var(--text);font-size:16px">이번 경기 체크 ${done}/${todo.length}</div>`:''}
     ${cl.map(c=>`<div class="hm-g">${esc(c.h)}</div><div class="hm-list">${c.it.map(t=>t.ok?`<div class="hm-it ok" data-k="${t.k}"><i aria-hidden="true">✓</i><span>${t.t}</span><em>+${t.xp}</em></div>`:t.na?`<div class="hm-it na"><i aria-hidden="true">–</i><span>${t.t}</span><em>+0</em></div>`:`<button type="button" class="hm-it" onclick="${t.go}"><i aria-hidden="true"></i><span>${t.t}</span><em>+${t.xp}</em></button>`).join('')}</div>`).join('')}</div>`;
+  const en=el.querySelector('.avm[data-enter]');if(en)en.style.setProperty('--ed',`-${en.dataset.enter}ms`);
   hmCheckFx(me,cl);
+}
+// ── 입장: 앱을 열고 홈에서 캐릭터를 처음 볼 때 한 번. 도중에 화면이 다시 그려져도 이어서 재생한다 ──
+const AV_ENTER_MS=1250;let avEnter={who:'',t:0};
+function avEnterAttr(me){
+  if(fxOff())return'';
+  const who=curSeasonId+'|'+me,box=document.getElementById('home-me');
+  if(avEnter.who!==who){if(document.hidden||!box||!box.offsetParent||document.querySelector('.modal-bg.open'))return'';avEnter={who,t:performance.now()};}
+  const el=performance.now()-avEnter.t;
+  return el<AV_ENTER_MS?`data-enter="${Math.round(el)}" `:'';
 }
 // ── 화면 위를 날아가는 XP 조각 (정산 · 체크 완료가 같이 쓴다) ──
 const fxOff=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -2722,6 +2773,7 @@ function xpTick(t){
   const a=xpA;if(!a)return;
   if(getMe()!==a.me||curSeasonId!==a.sid){xpA=null;return;}
   if(document.hidden||document.querySelector('.modal-bg.open')||!document.getElementById('hm-lv')?.offsetParent){a.t0=0;setTimeout(()=>requestAnimationFrame(xpTick),300);return;} // 안 보이는 동안은 기다린다
+  if(!a.t0&&performance.now()-avEnter.t<AV_ENTER_MS){setTimeout(()=>requestAnimationFrame(xpTick),150);return;} // 캐릭터가 들어온 다음에 정산
   if(!a.t0){
     a.t0=t+450;
     const av=document.querySelector('#home-me .hm-top .avm'),bar=document.getElementById('hm-bar');
