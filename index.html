@@ -423,6 +423,13 @@ tr:last-child td{border-bottom:none}
 .ms-past{margin-top:10px;font-size:15px}.ms-past summary{cursor:pointer;font-weight:700;padding:8px 0;min-height:44px}
 .ms-past div{padding:5px 0;color:var(--muted)}.ms-past div b{color:var(--text)}
 .guess-res{margin-top:10px;font-size:15px;color:var(--muted)}.guess-res b{color:var(--text)}
+.it-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0}
+.it{border:1.5px solid var(--border);border-radius:8px;background:var(--white);padding:8px 4px;text-align:center;min-width:0}
+.it img{display:block;width:64px;height:64px;margin:0 auto 4px}
+.it b{display:block;font-size:14px;line-height:1.25}.it span{display:block;font-size:13px;color:var(--muted);line-height:1.3;margin-top:2px}
+.it.off img{filter:grayscale(1);opacity:.3}.it.off b{color:var(--muted)}
+.it.on{border-color:var(--ink)}
+.it-row{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}.it-row img{width:52px;height:52px;background:var(--white);border:1.5px solid var(--border);border-radius:8px;padding:3px}
 .av-box{display:flex;gap:14px;align-items:center;margin:0 0 12px}
 .av-fig{flex:0 0 112px;aspect-ratio:5/7;border-radius:10px;border:2px solid var(--border);background:linear-gradient(180deg,#F5F9FD 0%,var(--ice) 70%,#D3DFEE 70%,#E1EAF5 100%);overflow:hidden}
 .av-fig img{display:block;width:100%;height:100%;object-fit:contain}
@@ -1655,6 +1662,8 @@ async function drawPlayerCard(pid,noSvg){
   cvText(ctx,'ICE HOCKEY CLUB · SINCE 2005',182,1388,{font:`italic 700 30px ${F_DISP}`,fill:'#fff'});
   const sn=seasons.find(x=>x.id===curSeasonId)?.name||'';
   if(sn)cvText(ctx,sn,W-84,1388,{font:`700 32px ${F_TXT}`,align:'right',fill:'#fff'});
+  const its=itemsOf(pid).slice(0,3);
+  for(let i=0;i<its.length;i++){try{const im=await cvImg(`items/${its[i]}.png`);ctx.drawImage(im,W-84-104*(its.length-i)+8,1236,96,96);}catch(e){}}
   return c;
 }
 // 결과 카드 1080×(가변)
@@ -1766,7 +1775,7 @@ function rcImgFill(g,me){
 }
 // 프로필에 카드 미리보기
 const pcardCache={};
-function pcardKey(pid){const p=players.find(x=>x.id===pid),s=statsOf(pid,games);return JSON.stringify([p?.name,p?.number,p?.pos,p?.role,p?.ptype,getPlayerTeam(pid)?.name,s,earnedKeys(pid,games),streakOf(pid,games).cur,curSeasonId,lvOf(xpOf(pid,games).total).lv]);}
+function pcardKey(pid){const p=players.find(x=>x.id===pid),s=statsOf(pid,games);return JSON.stringify([p?.name,p?.number,p?.pos,p?.role,p?.ptype,getPlayerTeam(pid)?.name,s,earnedKeys(pid,games),streakOf(pid,games).cur,curSeasonId,lvOf(xpOf(pid,games).total).lv,itemsOf(pid)]);}
 function pcardFill(pid,elId){
   elId=elId||'pcard-'+pid;
   const el=document.getElementById(elId);if(!el)return;
@@ -2275,6 +2284,39 @@ function renderCup(){
     <div class="ms-box"><div class="ms-t">클럽 공동 목표</div><div class="ms-n">시즌 출석 ${att}명</div><div class="ms-d" style="margin-bottom:0">${nextG?`${nextG[1]} 기념 패치까지 ${nextG[0]-att}명 남았어요`:'골드 기념 패치 달성!'} · 모든 경기의 출석 인원을 더한 수예요. 400 브론즈 · 500 실버 · 600 골드</div>
     <div class="club-bar" role="progressbar" aria-label="클럽 출석 목표" aria-valuemin="0" aria-valuemax="${max}" aria-valuenow="${Math.min(att,max)}"><i style="width:${Math.min(100,att/max*100).toFixed(1)}%"></i>${CLUB_GOALS.map(g=>`<em class="${att>=g[0]?'on':''}" style="left:${g[0]/max*100}%" title="${g[1]}">${g[0]}</em>`).join('')}</div></div>`;
 }
+// ── 특별 아이템 ── 장비와 달리 캐릭터에 입히지 않고, 카드와 내 장비 칸에 아이콘으로 붙는다
+const ITEMS=[
+  {k:'glad',n:'검투사 투구',how:'Lv.24 달성'},
+  {k:'firestick',n:'불꽃 스틱',how:'스나이퍼 골드',bd:'sniper'},{k:'starglove',n:'별빛 장갑',how:'플레이메이커 골드',bd:'play'},
+  {k:'board',n:'전광판',how:'포인트 머신 골드',bd:'points'},{k:'comet',n:'혜성 스케이트',how:'개근왕 골드',bd:'streak'},
+  {k:'steel',n:'강철 헬멧',how:'철인 골드',bd:'iron'},{k:'cpatch',n:'주장 C 패치',how:'MVP 골드',bd:'mvp'},
+  {k:'gate',n:'성문 레그 패드',how:'수문장 골드',bd:'keeper'},{k:'brick',n:'벽돌 마스크',how:'철벽 골드',bd:'wall'},
+  {k:'gstick',n:'황금 스틱',how:'시즌 득점왕',ti:'goal'},{k:'gpuck',n:'황금 퍽',how:'시즌 도움왕',ti:'ast'},
+  {k:'belt',n:'챔피언 벨트',how:'시즌 포인트왕',ti:'pts'},{k:'gbag',n:'황금 하키 가방',how:'시즌 개근',ti:'att'},
+  {k:'crown',n:'왕관',how:'시즌 MVP왕',ti:'mvp'},{k:'gmask',n:'황금 마스크',how:'시즌 최소 실점',ti:'gk'},
+  {k:'ring',n:'우승 반지',how:'팀 컵 우승 · 11경기 출석'},{k:'patch',n:'시즌 기념 패치',how:'클럽 출석 400명'}];
+function itemsOf(pid){ // 가진 아이템의 key 목록
+  if(!curSeasonId)return[];
+  const sts=badgeStates(pid,games),done=seasonDone(games),ti=done?seasonTitles(games):null,own=[];
+  ITEMS.forEach(it=>{
+    let ok=false;
+    if(it.k==='glad')ok=lvOf(xpOf(pid,games).total).lv>=24;
+    else if(it.bd)ok=sts.some(s=>s.b.id===it.bd&&s.tier>=3);
+    else if(it.ti)ok=!!ti&&(ti[it.ti]||[]).includes(pid);
+    else if(it.k==='ring'){if(done&&!isGoalie(pid)){const tb=cupTable(),t=getPlayerTeam(pid);ok=!!t&&tb.length>0&&tb[0].t.id===t.id&&!(tb.length>1&&tb[1].pts===tb[0].pts)&&statsOf(pid,games).gp>=CUP_RING_MIN;}}
+    else if(it.k==='patch')ok=clubAtt()>=CLUB_GOALS[0][0]&&statsOf(pid,games).gp>0;
+    if(ok)own.push(it.k);
+  });
+  return own;
+}
+function itemImg(k,cls){const it=ITEMS.find(x=>x.k===k);return`<img${cls?` class="${cls}"`:''} src="items/${k}.png" alt="${it?it.n:''}" width="192" height="192" loading="lazy" decoding="async" onerror="this.style.visibility='hidden'"/>`;}
+let itOpen=false;
+function itemShelfHtml(pid){
+  const own=itemsOf(pid);
+  return`<details class="av-more"${itOpen?' open':''} ontoggle="itOpen=this.open"><summary>특별 아이템 ${own.length}/${ITEMS.length}</summary><div class="av-in"><div class="it-grid">${ITEMS.map(it=>`<div class="it ${own.includes(it.k)?'on':'off'}">${itemImg(it.k)}<b>${it.n}</b><span>${it.how}</span></div>`).join('')}</div>
+    <p class="av-note">배지 골드 단계, 시즌 타이틀, 팀 컵 우승, 클럽 목표로 얻어요. 가진 아이템은 선수 카드에도 붙어요.</p></div></details>`;
+}
+function itemRowHtml(pid){const own=itemsOf(pid);return own.length?`<div class="it-row" aria-label="특별 아이템 ${own.length}개">${own.map(k=>itemImg(k)).join('')}</div>`:'';}
 // ── XP · 레벨 · 아바타 ── 참여하면 XP가 쌓이고, 레벨이 오를 때마다 아바타가 장비를 하나씩 입는다 (시즌마다 새로 시작)
 // 지금 앱에 기록이 남는 항목만 계산한다: 출석, 내 기록 입력(경기 다음 날까지), MVP 투표, 골·어시스트, 골리 5실점 이하.
 const XP={att:50,self:30,vote:10,rsvp:5,guess:5,rsvpG:7,guessG:8,best:10,mis:30,pt:5,ptCap:20,gkMul:1.5,gkGa:10,gkGaMax:5};
@@ -2371,7 +2413,7 @@ function renderMeBox(){
   el.innerHTML=`<div class="me-card"><div class="me-head"><span class="team-dot" style="background:${t?t.color:'#c5cad1'}"></span><b>내 프로필</b><span class="me-name">#${esc(p.number)} ${esc(p.name)}</span><button type="button" class="self-link" onclick="authLogout()">로그아웃</button></div>
     ${curSeasonId?avNewHtml(p.id):''}
     <div class="pcard" id="mecard"><div class="pcard-ph">카드 만드는 중…</div></div>
-    ${curSeasonId?avBoxHtml(p.id)+avMoreHtml(p.id):''}
+    ${curSeasonId?avBoxHtml(p.id)+avMoreHtml(p.id)+itemShelfHtml(p.id):''}
     <div class="me-btns"><button class="btn btn-share" onclick="sharePlayerCard('${p.id}')">${IC.horn}카드 저장 · 공유</button><button class="btn" onclick="meJump('${p.id}')">내 기록 자세히</button></div></div>`;
   pcardFill(p.id,'mecard');
 }
@@ -2409,7 +2451,7 @@ function renderPlayers(){
       detail=`<div class="p-detail">
         <div class="p-meta"><span>${t?`<span class="team-dot" style="background:${t.color}"></span>${t.name}`:'팀 미배정'}</span><span>${POS[p.pos]||p.pos}</span><span>${non?'비선출':'선출'}</span>${role!=='Player'?`<span>${role}</span>`:''}</div>
         <div class="pcard" id="pcard-${p.id}"><div class="pcard-ph">카드 만드는 중…</div></div><button class="btn btn-block btn-share" style="margin-bottom:14px" onclick="sharePlayerCard('${p.id}')">${IC.horn}카드 저장 · 공유</button>
-        ${curSeasonId?avBoxHtml(p.id):''}
+        ${curSeasonId?avBoxHtml(p.id)+itemRowHtml(p.id):''}
         ${statsBlock}${(()=>{const st=streakOf(p.id,games),bl=badgeStates(p.id,games).filter(x=>x.earned);return(st.cur>=2||bl.length)?`<div class="p-badges">${st.cur>=2?`<div>${streakChip(st.cur)}</div>`:''}${bl.length?`<div class="log-title" style="margin:0">배지 ${bl.length}개</div>${badgeRow(p.id,bl,64)}`:''}</div>`:'';})()}${nextBadgesHtml(p.id)}${relationsHtml(p.id)}${gameLogHtml}<div class="p-actions"><button class="btn admin-only" onclick="openEditPlayerModal('${p.id}')">정보 수정</button><button class="btn btn-danger admin-only" onclick="removePlayer('${p.id}')">선수 삭제</button></div></div>`;
     }
     return`<div class="p-row ${isExp?'open':''}" id="prow-${p.id}">
