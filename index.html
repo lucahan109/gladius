@@ -2257,7 +2257,7 @@ function renderMission(){
 }
 // ── 팀 컵 · 클럽 공동 목표 ──
 // 팀 컵: 승 2 · 무 1 · 패 0 (시즌 첫 경기부터), 팀 미션 달성 +1, 시즌 마지막 두 경기(21·22번째)는 승점 2배
-const SEASON_GAMES=22,CUP_RING_MIN=11,CLUB_GOALS=[[400,'브론즈'],[500,'실버'],[600,'골드']];
+const SEASON_GAMES=22,CUP_RING_MIN=11,CLUB_GOALS=[[400,'브론즈'],[440,'실버'],[480,'골드']];
 function cupTable(){
   const order=[...games].sort((a,b)=>gStart(a)-gStart(b)),ws=missionWindows();
   return teams.map(t=>{
@@ -2281,7 +2281,7 @@ function renderCup(){
   const att=clubAtt(),max=Math.round(CLUB_GOALS[CLUB_GOALS.length-1][0]*1.12),nextG=CLUB_GOALS.find(g=>att<g[0]);
   el.innerHTML=`<div class="ms-box"><div class="ms-t">팀 컵</div><div class="ms-d" style="margin:2px 0 8px">승 2 · 무 1 · 미션 달성 +1 · 시즌 마지막 두 경기는 승점 2배</div>
     ${tb.map(r=>`<div class="cup-row"><span class="team-dot" style="background:${r.t.color}"></span><b>${esc(r.t.name)}</b><span>${r.w}승 ${r.d}무 ${r.l}패 · 미션 ${r.mis}</span><strong>${r.pts}</strong></div>`).join('')}${ring}</div>
-    <div class="ms-box"><div class="ms-t">클럽 공동 목표</div><div class="ms-n">시즌 출석 ${att}명</div><div class="ms-d" style="margin-bottom:0">${nextG?`${nextG[1]} 기념 패치까지 ${nextG[0]-att}명 남았어요`:'골드 기념 패치 달성!'} · 모든 경기의 출석 인원을 더한 수예요. 400 브론즈 · 500 실버 · 600 골드</div>
+    <div class="ms-box"><div class="ms-t">클럽 공동 목표</div><div class="ms-n">시즌 출석 ${att}명</div><div class="ms-d" style="margin-bottom:0">${nextG?`${nextG[1]} 기념 패치까지 ${nextG[0]-att}명 남았어요`:'골드 기념 패치 달성!'} · 모든 경기의 출석 인원을 더한 수예요. 400 브론즈 · 440 실버 · 480 골드</div>
     <div class="club-bar" role="progressbar" aria-label="클럽 출석 목표" aria-valuemin="0" aria-valuemax="${max}" aria-valuenow="${Math.min(att,max)}"><i style="width:${Math.min(100,att/max*100).toFixed(1)}%"></i>${CLUB_GOALS.map(g=>`<em class="${att>=g[0]?'on':''}" style="left:${g[0]/max*100}%" title="${g[1]}">${g[0]}</em>`).join('')}</div></div>`;
 }
 // ── 특별 아이템 ── 장비와 달리 캐릭터에 입히지 않고, 카드와 내 장비 칸에 아이콘으로 붙는다
