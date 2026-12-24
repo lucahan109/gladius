@@ -811,7 +811,7 @@ button.it{font:inherit;color:inherit;cursor:pointer;width:100%;position:relative
       <div class="stat-box"><div class="num txt" id="h-hot">-</div><div class="lbl">이번 주 핫</div></div>
     </div>
     <div class="dash-grid">
-      <div class="dash-card wk-card"><h3 id="dash-hot-h">이번 주 타이틀</h3><div id="dash-hot"></div></div>
+      <div class="dash-card wk-card"><h3 id="dash-hot-h">이번 주 1위</h3><div id="dash-hot"></div></div>
       <div class="dash-card wk-card"><h3 id="dash-month-h">월간 시상</h3><div id="dash-month"></div></div>
       <div class="dash-card"><h3>득점 TOP 5</h3><div id="dash-scorers"></div></div>
       <div class="dash-card"><h3>어시스트 TOP 5</h3><div id="dash-assists"></div></div>
@@ -2258,7 +2258,7 @@ function preHtml(g){
   const known=Object.keys(r).filter(pid=>players.some(p=>p.id===pid));
   const nIn=known.filter(pid=>r[pid]==='in').length,nOut=known.length-nIn,nG=Object.keys(g.guess||{}).filter(pid=>players.some(p=>p.id===pid)).length;
   const cur=preCur(g),dirty=my==null||cur!==my;
-  const myT=me?getPlayerTeam(me):null,no=myT?teamPids(myT).filter(pid=>!r[pid]):[];
+  const myT=me?getPlayerTeam(me):null,no=myT?teamActive(myT).filter(pid=>!r[pid]):[];
   const nudge=myT&&no.length?`<div class="pre-q" style="margin-top:14px">우리 팀 미응답 ${no.length}명</div><div class="pre-cnt" style="margin:0 0 8px">${no.slice(0,10).map(pid=>esc(players.find(p=>p.id===pid)?.name||'?')).join(', ')}${no.length>10?` 외 ${no.length-10}명`:''}</div><button type="button" class="btn btn-block" onclick="preNudge('${g.id}')">${IC.horn}단톡방에 응답 부탁하기</button>`:'';
   return`<div class="pre-box"><div class="pre-h"><b>다음 경기</b>${esc(fmtWhen(g))} · ${esc(g.teamAName)} vs ${esc(g.teamBName)}</div>
     <div class="pre-q">참석하나요?<span>답한 대로 하면 +${me&&isGoalie(me)?XP.rsvpG:XP.rsvp} XP</span></div>
@@ -2272,7 +2272,7 @@ function preHtml(g){
 }
 function preNudge(gid){
   const g=games.find(x=>x.id===gid),me=getMe(),t=me?getPlayerTeam(me):null;if(!g||!t)return;
-  const no=teamPids(t).filter(pid=>!(g.rsvp||{})[pid]).map(pid=>players.find(p=>p.id===pid)?.name||'?');
+  const no=teamActive(t).filter(pid=>!(g.rsvp||{})[pid]).map(pid=>players.find(p=>p.id===pid)?.name||'?');
   const text=`🏒 GLADIUS ${fmtWhen(g)} 경기\n참석 응답과 골 수 맞히기가 열렸어요. 경기 전에 답하면 XP를 받아요!${no.length?`\n${t.name} 아직 응답 전: ${no.join(', ')}`:''}`,url=`${location.origin}${location.pathname}`;
   const fallback=()=>{const full=`${text}\n${url}`,manual=()=>prompt('아래 내용을 복사해서 단톡방에 붙여넣어 주세요',full);
     if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(full).then(()=>alert('문구와 링크가 복사됐어요.\n단톡방에 붙여넣어 주세요!')).catch(manual);else manual();};
@@ -2295,28 +2295,27 @@ function guessResHtml(g){ // 경기가 시작되면 모두의 답이 공개된�
   const tot=gTotal(g),best=guessBest(g),me=getMe(),mine=me&&guessOk(g,me)?g.guess[me]:null;
   return`<div class="guess-res">골 수 맞히기 · ${d.map(([v,n])=>`<b>${v}골</b> ${n}명`).join(' · ')}${tot!=null?`<br/>실제 <b>${tot}골</b> · 가장 가까운 사람 <b>${best.map(pid=>`${esc(pLabel(pid))}(${g.guess[pid]})`).join(', ')}</b>`:''}${mine!=null?`<br/>내 답 <b>${mine}골</b>${tot!=null?(mine===tot?' · 명중':` · ${Math.abs(mine-tot)}골 차`):''}`:''}</div>`;
 }
-// ── 팀 미션 ── 두 경기마다 하나. 달성한 팀에서 그 두 경기 중 한 번이라도 나온 스케이터에게 +30 XP (골리는 팀이 없어 제외)
+// ── 팀 미션 ── 두 경기마다 하나, 8가지가 차례로 돌아온다. 달성한 팀에서 그 두 경기 중 한 번이라도 나온 스케이터에게 +30 XP (골리는 팀이 없어 제외)
 const MS_START='2026-12-24'; // 이 날짜 이후 경기부터 미션을 센다
 const MISSIONS=[
-  {k:'rsvp',n:'참석 응답 80%',d:'두 경기의 참석 응답을 팀원 80%가 경기 전에 남기고 그대로 지키기'},
+  {k:'rsvp',n:'참석 응답 80%',d:'이번 시즌에 나온 적 있는 팀원의 80%가 두 경기 참석 응답을 남기고 그대로 지키기'},
   {k:'self',n:'기록 입력 80%',d:'나온 사람의 80%가 다음 날까지 내 기록 입력하기'},
   {k:'vote',n:'MVP 투표 80%',d:'나온 사람의 80%가 MVP 투표하기'},
   {k:'scorers',n:'득점자 5명',d:'두 경기에서 서로 다른 5명이 골 넣기'},
   {k:'assists',n:'팀 어시스트 8개',d:'두 경기에서 팀 어시스트 8개 만들기'},
   {k:'gent',n:'신사 주간',d:'두 경기 동안 팀 반칙 2회 이하로 끝내기'},
   {k:'non',n:'비선출 3골',d:'두 경기에서 비선출 선수들이 3골 넣기'},
-  {k:'back',n:'돌아온 동료',d:'세 경기 넘게 쉬었던 팀원이 다시 나오기'},
-  {k:'first',n:'첫 포인트',d:'이번 시즌 포인트가 없던 팀원이 첫 포인트 올리기'},
-  {k:'allin',n:'올인 90%',d:'참석 응답 · 기록 입력 · MVP 투표를 모두 90% 넘기기'},
-  {k:'all',n:'전원 집합',d:'두 번째 경기에 팀원 90%가 출석하기'}];
+  {k:'all',n:'전원 집합',d:'두 번째 경기에 이번 시즌 나온 적 있는 팀원의 90%가 출석하기'}];
 function missionWindows(){
   const gs=games.filter(g=>g.date>=MS_START).sort((a,b)=>gStart(a)-gStart(b)),w=[];
-  for(let i=0;i<gs.length&&w.length<MISSIONS.length;i+=2){const s=gs.slice(i,i+2);w.push({i:w.length,m:MISSIONS[w.length],gs:s,final:s.length===2&&s.every(g=>!g.sched)});}
+  for(let i=0;i<gs.length;i+=2){const s=gs.slice(i,i+2);w.push({i:w.length,m:MISSIONS[w.length%MISSIONS.length],gs:s,final:s.length===2&&s.every(g=>!g.sched)});}
   return w;
 }
 function teamPids(t){return(t.players||[]).map(pm=>pm.pid||pm).filter(pid=>players.some(p=>p.id===pid)&&!isGoalie(pid));}
+// 미션 기준 인원: 이번 시즌에 한 번이라도 나온 팀원 (아무도 없으면 명단 전체)
+function teamActive(t){const all=teamPids(t),gs=games.filter(g=>gStarted(g)),a=all.filter(pid=>gs.some(g=>attended(g,pid)));return a.length?a:all;}
 function missionEval(w,t){
-  const M=teamPids(t),gs=w.gs.filter(g=>gStarted(g)),rec=(g,pid)=>(g.records||[]).find(r=>r.playerId===pid);
+  const M=teamActive(t),gs=w.gs.filter(g=>gStarted(g)),rec=(g,pid)=>(g.records||[]).find(r=>r.playerId===pid);
   const att=g=>M.filter(pid=>attended(g,pid)),sum=f=>gs.reduce((n,g)=>n+M.reduce((k,pid)=>{const r=rec(g,pid);return k+(r?f(r,pid):0);},0),0);
   const pct=(a,b)=>b?Math.round(a/b*100):0;
   const pR=pct(w.gs.reduce((n,g)=>n+M.filter(pid=>rsvpOk(g,pid)).length,0),M.length*2);
@@ -2351,12 +2350,12 @@ function renderMission(){
   const ws=curSeasonId&&teams.length?missionWindows():[],ml=document.getElementById('home-mlink');
   if(!ws.length){el.innerHTML=curSeasonId?'<div class="empty">아직 미션이 없어요. 다음 경기가 등록되면 시작돼요.</div>':'<div class="empty">시즌을 먼저 선택해주세요</div>';if(ml)ml.innerHTML='';return;}
   {const c=ws.find(w=>!w.final),me=getMe(),t=me?getPlayerTeam(me):null,e=c&&t?missionEval(c,t):null;
-    if(ml)ml.innerHTML=c?`<button type="button" class="btn btn-block" style="margin:0 0 12px;justify-content:space-between;white-space:normal;text-align:left;min-height:54px" onclick="switchTab('mission')"><span><b>팀 미션 ${c.i+1}/${MISSIONS.length}</b> · ${c.m.n}${e?` · 우리 팀 ${e.txt}`:''}</span><span aria-hidden="true">›</span></button>`:'';}
+    if(ml)ml.innerHTML=c?`<button type="button" class="btn btn-block" style="margin:0 0 12px;justify-content:space-between;white-space:normal;text-align:left;min-height:54px" onclick="switchTab('mission')"><span><b>팀 미션 ${c.i+1}</b> · ${c.m.n}${e?` · 우리 팀 ${e.txt}`:''}</span><span aria-hidden="true">›</span></button>`:'';}
   const cur=ws.find(w=>!w.final)||null,past=ws.filter(w=>w.final);
   const when=w=>w.gs.map(g=>esc(fmtWhen(g).slice(5,10))).join(' · ')+(w.gs.length<2?' · 다음 경기 미정':'');
   const gkRows=w=>{const gs=players.filter(p=>p.pos==='G').map(p=>[p,gkMission(w,p.id)]).filter(x=>x[1].n>0);return`<div class="ms-team"><b>골리 미션</b><span>나온 경기 평균 5실점 이하</span></div>`+gs.map(([p,m])=>`<div class="ms-team"><b>#${esc(p.number)} ${esc(p.name)}</b><span>${m.ga}실점 / ${m.n}경기</span>${m.ok?'<span class="ok">조건 충족</span>':''}</div>`).join('');};
   const row=(w,t)=>{const e=missionEval(w,t);return`<div class="ms-team"><span class="team-dot" style="background:${t.color}"></span><b>${esc(t.name)}</b><span>${e.txt}</span>${w.final?`<span class="${e.done?'ok':'no'}">${e.done?'달성':'실패'}</span>`:e.sofar&&w.m.k!=='gent'?'<span class="ok">조건 충족</span>':''}</div>`;};
-  el.innerHTML=`<div class="ms-box">${cur?`<div class="ms-t">팀 미션 ${cur.i+1}/${MISSIONS.length} · ${when(cur)}</div><div class="ms-n">${cur.m.n}</div><div class="ms-d">${cur.m.d}. 두 경기가 끝나면 달성한 팀에 +${XP.mis} XP</div>${teams.map(t=>row(cur,t)).join('')}${gkRows(cur)}`:`<div class="ms-t">팀 미션</div><div class="ms-n">이번 시즌 미션이 모두 끝났어요</div>`}
+  el.innerHTML=`<div class="ms-box">${cur?`<div class="ms-t">팀 미션 ${cur.i+1} · ${when(cur)}</div><div class="ms-n">${cur.m.n}</div><div class="ms-d">${cur.m.d}. 두 경기가 끝나면 달성한 팀에 +${XP.mis} XP</div>${teams.map(t=>row(cur,t)).join('')}${gkRows(cur)}`:`<div class="ms-t">팀 미션</div><div class="ms-n">이번 시즌 미션이 모두 끝났어요</div>`}
     ${past.length?`<details class="ms-past"><summary>지난 미션 ${past.length}개</summary>${past.map(w=>`<div><b>${w.i+1}. ${w.m.n}</b> · ${teams.map(t=>`${esc(t.name)} ${missionEval(w,t).done?'달성':'실패'}`).join(' · ')}</div>`).join('')}</details>`:''}</div>`;
 }
 // ── 팀 컵 · 클럽 공동 목표 ──
@@ -2556,7 +2555,7 @@ function renderHomeMe(){
   const gap=i>0?`바로 위 ${esc(grp[i-1].p.name)}와 <b>${grp[i-1].xp-x.total} XP</b> 차 · ${gk?'골리 ':''}${i+1}위`:i===0?`지금 ${gk?'골리 ':''}1위예요`:'첫 경기에 나오면 순위에 올라요';
   const cl=myChecklist(me),todo=cl.flatMap(c=>c.it).filter(t=>!t.na),done=todo.filter(t=>t.ok).length;
   el.innerHTML=`<div class="ms-box"><div class="hm-top"><img src="${avSrc(me,L.lv)}" alt="${avAlt(me,L.lv)}" width="400" height="560" decoding="async" onerror="this.style.visibility='hidden'"/>
-    <div class="av-info"><div class="av-lv"><b>Lv.${L.lv}${L.star?` ★${L.star}`:''}</b><span class="av-tier t-${L.tier}">${AV_TIER_KO[L.tier]}</span><span class="av-tot">${x.total} XP</span></div>
+    <div class="av-info"><div class="av-lv"><b>Lv.${L.lv}${L.star?` ★${L.star}`:''}</b><span class="av-tot">${x.total} XP</span></div>
       <div class="av-bar" role="progressbar" aria-label="다음 레벨까지 진행" aria-valuemin="0" aria-valuemax="${L.step}" aria-valuenow="${L.into}"><i style="width:${Math.round(L.into/L.step*100)}%"></i></div>
       <div class="av-xp">${L.lv<24?`다음 장비 <b>${gearName(me,L.lv+1)}</b>까지`:'다음 별까지'} <b>${L.left} XP</b></div>
       <div class="hm-gap">${gap}</div></div></div>
@@ -2643,7 +2642,7 @@ function avBoxHtml(pid){
   const pct=L.step?Math.round(L.into/L.step*100):100;
   return`<div class="av-box">
     <div class="av-info">
-      <div class="av-lv"><b>Lv.${L.lv}${L.star?` ★${L.star}`:''}</b><span class="av-tier t-${L.tier}">${AV_TIER_KO[L.tier]}</span><span class="av-tot">${x.total} XP</span></div>
+      <div class="av-lv"><b>Lv.${L.lv}${L.star?` ★${L.star}`:''}</b><span class="av-tot">${x.total} XP</span></div>
       <div class="av-bar" role="progressbar" aria-label="다음 레벨까지 진행" aria-valuemin="0" aria-valuemax="${L.step||1}" aria-valuenow="${L.step?L.into:1}"><i style="width:${pct}%"></i></div>
       <div class="av-xp">${L.lv<24?'다음 레벨까지':'다음 별까지'} <b>${L.left} XP</b></div>
       <div class="av-next">${next}</div>
@@ -2684,7 +2683,7 @@ function renderMeBox(){
   el.innerHTML=`<div class="me-card"><div class="me-head"><span class="team-dot" style="background:${t?t.color:'#c5cad1'}"></span><b>내 프로필</b><span class="me-name">#${esc(p.number)} ${esc(p.name)}</span><button type="button" class="self-link" onclick="authLogout()">로그아웃</button></div>
     ${curSeasonId?avNewHtml(p.id):''}
     <div class="pcard" id="mecard"><div class="pcard-ph">카드 만드는 중…</div></div>
-    ${curSeasonId?avBoxHtml(p.id)+titleSelHtml(p.id)+avMoreHtml(p.id)+itemShelfHtml(p.id)+lockerHtml(p.id):''}
+    ${curSeasonId?titleSelHtml(p.id)+avMoreHtml(p.id)+itemShelfHtml(p.id)+lockerHtml(p.id):''}
     <div class="me-btns"><button class="btn btn-share" onclick="sharePlayerCard('${p.id}')">${IC.horn}카드 저장 · 공유</button><button class="btn" onclick="meJump('${p.id}')">내 기록 자세히</button></div></div>`;
   pcardFill(p.id,'mecard');
 }
