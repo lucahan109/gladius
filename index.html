@@ -447,6 +447,11 @@ tr:last-child td{border-bottom:none}
 .ms-team .ok{color:#0E5C2F;font-weight:800}.ms-team .no{color:var(--muted);font-weight:700}
 .ms-past{margin-top:10px;font-size:15px}.ms-past summary{cursor:pointer;font-weight:700;padding:8px 0;min-height:44px}
 .ms-past div{padding:5px 0;color:var(--muted)}.ms-past div b{color:var(--text)}
+.gt-box{margin:0 0 12px;padding:10px 12px;border-radius:8px;background:var(--bg);border:1.5px solid var(--border)}
+.gt-h{font-size:14px;font-weight:800;color:var(--muted);margin-bottom:4px}
+.gt-c{display:flex;align-items:baseline;gap:8px;padding:5px 0;font-size:16px;line-height:1.4}.gt-c span{flex:1;min-width:0}.gt-c b{flex-shrink:0;font-size:13px;color:#B3000E;white-space:nowrap}
+.gt-more{font-size:14px;color:var(--muted);padding-top:4px}
+.gt-l{font-size:15px;color:var(--muted);padding-top:6px}.gt-c+.gt-l,.gt-more+.gt-l{border-top:1px solid var(--border);margin-top:6px}.gt-l b{color:var(--text)}
 .guess-res{margin-top:10px;font-size:15px;color:var(--muted)}.guess-res b{color:var(--text)}
 button.it{font:inherit;color:inherit;cursor:pointer;width:100%;position:relative}
 .it.pick{border-color:var(--red);box-shadow:inset 0 0 0 1.5px var(--red)}
@@ -726,7 +731,6 @@ button.it{font:inherit;color:inherit;cursor:pointer;width:100%;position:relative
     <div id="home-me"></div>
     <div id="home-pre"></div>
     <div id="home-mlink"></div>
-    <div id="home-news"></div>
   </div>
 </section>
 
@@ -2278,6 +2282,12 @@ function renderPre(){
   const g=curSeasonId?preGames()[0]:null,html=g?preHtml(g):'';
   const el=document.getElementById('home-pre');if(el)el.innerHTML=html;
 }
+// 경기 카드, 결과 바로 아래: 한 줄 평(익명)과 행운의 퍽
+function gameTalkHtml(g){
+  const cm=gameCmts(g),lk=g.lucky&&players.some(p=>p.id===g.lucky)?g.lucky:null;
+  if(!cm.length&&!lk)return'';
+  return`<div class="gt-box">${cm.length?`<div class="gt-h">한 줄 평</div>${cm.slice(0,6).map(x=>`<div class="gt-c"><span>${esc(x.text)}</span>${x.n>1?`<b>개추 ${x.n}</b>`:''}</div>`).join('')}${cm.length>6?`<div class="gt-more">외 ${cm.length-6}개는 경기 리포트에서</div>`:''}`:''}${lk?`<div class="gt-l"><b>행운의 퍽</b> ${esc(pLabel(lk))} +${XP.lucky} XP</div>`:''}</div>`;
+}
 function guessDist(g){const m={};Object.keys(g.guess||{}).forEach(pid=>{if(guessOk(g,pid)&&players.some(p=>p.id===pid)){const v=g.guess[pid];m[v]=(m[v]||0)+1;}});return Object.entries(m).map(([v,n])=>[+v,n]).sort((a,b)=>a[0]-b[0]);}
 function guessResHtml(g){ // 경기가 시작되면 모두의 답이 공개된다
   if(!gStarted(g))return'';
@@ -2516,7 +2526,7 @@ function renderFeed(){
   let html=all.length?`<details class="home-fold"${rankOpen?' open':''} ontoggle="rankOpen=this.open"><summary>XP 순위<span>${mine>=0?`내 순위 ${meGk?'골리 ':''}${mine+1}위 · ${grp[mine].xp} XP`:top[0]?`1위 ${esc(top[0].p.name)} ${top[0].xp} XP`:''}</span></summary><div class="hf-in"><div class="ms-d" style="margin:0 0 8px">골 수가 아니라 참여로 쌓는 점수예요${wk?` · ${wk.off?'지난':'이번'} 주 XP 왕 <b style="color:var(--text)">${wk.top.map(r=>esc(pLabel(r.p.id))).join(', ')}</b> +${wk.xp}`:''}</div>
     <div class="ms-t">스케이터</div>${top.map(line).join('')}${!meGk&&mine>=5?line(rk[mine],mine):''}${gkR.length?`<div class="ms-t" style="margin-top:12px">골리</div>${gkR.slice(0,4).map(line).join('')}`:''}${me&&mine<0?'<div class="pre-cnt">아직 XP가 없어요. 다음 경기에 나오면 순위에 올라요.</div>':''}</div></details>`:'';
   let news='';
-  const g=attGames(games).filter(x=>gStarted(x)).pop();
+  const g=null; // 홈 소식은 없앴다: 한 줄 평과 행운의 퍽은 경기 카드에서 보여준다
   if(g){const ev=feedOf(g);if(ev.length){const row=t=>`<div class="ms-team" style="display:block">${t}</div>`;news=`<div class="ms-box"><div class="ms-t">소식 · ${esc(fmtWhen(g).slice(5,14))} 경기</div>${ev.slice(0,6).map(row).join('')}${ev.length>6?`<details class="ms-past"><summary>더 보기 ${ev.length-6}개</summary>${ev.slice(6).map(row).join('')}</details>`:''}</div>`;}}
   feedMemo={key:key+rankOpen,html,news};el.innerHTML=html;if(nel)nel.innerHTML=news;el.dataset.k=feedMemo.key;
 }
@@ -3083,6 +3093,7 @@ function renderGameList(){
         ${mvpP?`<div class="sb-mvp"><span class="tag-mvp">MVP</span>#${mvpP.number} ${mvpP.name}</div>`:''}
       </div>
       <div class="game-body">
+        ${gameTalkHtml(g)}
         <button class="btn btn-me btn-block" onclick="openSelfModal('${g.id}')">내 기록 입력</button>
         ${g.sched?`<button class="btn btn-primary btn-block admin-only" style="margin-top:8px" onclick="openScoreModal('${g.id}')">경기 점수 입력</button>`:`<button class="btn btn-block" style="margin-top:8px" onclick="openReport('${g.id}')">${IC.trophy}경기 리포트</button>`}
         <div class="game-btns">
