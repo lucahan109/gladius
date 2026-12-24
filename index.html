@@ -501,7 +501,7 @@ tr:last-child td{border-bottom:none}
 .gt-h{font-size:14px;font-weight:800;color:var(--muted);margin-bottom:4px}
 .gt-c{display:flex;align-items:baseline;gap:8px;padding:5px 0;font-size:16px;line-height:1.4}.gt-c span{flex:1;min-width:0}.gt-c b{flex-shrink:0;max-width:45%;text-align:right;font-family:var(--num);font-size:16px;color:var(--muted)}
 .gt-more{font-size:14px;color:var(--muted);padding-top:4px}
-.gt-l{font-size:15px;color:var(--muted);padding-top:6px}.gt-c+.gt-l,.gt-more+.gt-l{border-top:1px solid var(--border);margin-top:6px}.gt-l b{color:var(--text)}
+.gt-l{font-size:15px;color:var(--muted);padding-top:6px}.gt-c+.gt-l,.gt-more+.gt-l{border-top:1px solid var(--border);margin-top:6px}.gt-l b{color:var(--text)}.gt-l+.gt-l{border-top:1px solid var(--border);margin-top:6px}
 .guess-res{margin-top:10px;font-size:15px;color:var(--muted)}.guess-res b{color:var(--text)}
 button.it{font:inherit;color:inherit;cursor:pointer;width:100%;position:relative}
 .it.pick{border-color:var(--red);box-shadow:inset 0 0 0 1.5px var(--red)}
@@ -1818,7 +1818,7 @@ async function drawReportImage(g){
   await cvFonts();
   const d=reportData(g),W=1080,pts=d.pts.slice(0,12),fresh=d.fresh.slice(0,8),stx=d.streaks.slice(0,6),cms=d.cmts.slice(0,8);
   const sec=n=>n?80+n*62:0;
-  const H=560+(d.mvpId?110:0)+sec(pts.length)+sec(d.gk.length)+sec(fresh.length)+sec(stx.length)+sec(cms.length)+120,[c,ctx]=cvNew(W,H);
+  const H=560+(d.mvpId?110:0)+sec(pts.length)+sec(d.gk.length)+sec(fresh.length)+sec(stx.length)+sec(cms.length)+sec(d.ref?1+(d.ref.teams.length?1:0):0)+120,[c,ctx]=cvNew(W,H);
   ctx.fillStyle=CV.ink;ctx.fillRect(0,0,W,H);ctx.fillStyle=CV.org;ctx.fillRect(0,0,20,H);
   cvLogo(ctx,600,60,560,'#fff',.05);
   cvBrand(ctx,W,120,'경기 리포트');
@@ -1839,6 +1839,7 @@ async function drawReportImage(g){
   block('새 배지',fresh.map(x=>[`${d.pn(x.pid)} — ${x.list.map(b=>b.b.name+(b.b.cat==='tier'?' '+BD_TIER_KO[b.tier]:'')).join(', ')}`,'']));
   block('연속 출석',stx.map(x=>[d.pn(x.pid),`${x.n}경기`]));
   block('한 줄 평',cms.map(x=>[x.text,x.nums]));
+  if(d.ref)block('판정',[[refLine(d.ref),''],...(d.ref.teams.length?[[refTeams(d.ref),'']]:[])]);
   rule();cvText(ctx,`출석 ${d.att.length}명 · 기록 입력 ${d.entered}명`,60,y+10,{font:`600 34px ${F_TXT}`,fill:'#C9CED3'});
   return c;
 }
@@ -2080,13 +2081,31 @@ function cmtDraw(g,me){
 }
 function selfCmtHtml(g,me){
   if(!selfCmtSet)cmtDraw(g,me);
-  return`<div class="self-cmt" id="self-cmt-box"><div class="cmt-head"><b>오늘 한 줄</b><span>골라서 누르면 경기 리포트에 익명으로 올라가요 (선택)</span></div>
+  return`<div class="self-cmt" id="self-cmt-box"><div class="cmt-head"><b>오늘 한 줄</b><span>골라서 누르면 경기 결과 아래에 내 등번호와 함께 올라가요 (선택)</span></div>
     <div class="cmt-chips">${selfCmtSet.map(id=>`<button type="button" class="cmt-chip ${selfCmt===id?'on':''}" data-cid="${id}" aria-pressed="${selfCmt===id}" onclick="selfPickCmt('${id}')">${esc(CMT_TXT[id])}</button>`).join('')}</div>
     <button type="button" class="self-link cmt-re" onclick="selfCmtReroll()">다른 문구 보기</button></div>`;
 }
 function selfCmtRefresh(){const g=games.find(x=>x.id===selfGameId),box=document.getElementById('self-cmt-box');if(g&&box)box.outerHTML=selfCmtHtml(g,getMe());}
 function selfPickCmt(id){selfCmt=selfCmt===id?'':id;selfCmtRefresh();}
 function selfCmtReroll(){const g=games.find(x=>x.id===selfGameId);if(!g)return;cmtDraw(g,getMe());selfCmtRefresh();}
+// ── 판정 투표 (재미용): g.ref={pid:'f'|'u'} · 공정/불공정 비율만 보여주고 누가 눌렀는지는 보여주지 않는다. XP 없음 ──
+const REF_MIN=3; // 이만큼 눌러야 비율을 보여준다
+let selfRef='';
+function refStat(g){
+  const v=Object.entries(g.ref||{}).filter(([pid,x])=>(x==='f'||x==='u')&&players.some(p=>p.id===pid));
+  if(v.length<REF_MIN)return null;
+  const pct=a=>Math.round(a.filter(([,x])=>x==='u').length/a.length*100);
+  const side=(id,name)=>{const t=teams.find(t=>t.id===id);if(!t)return null;const ids=(t.players||[]).map(pm=>pm.pid||pm),tv=v.filter(([pid])=>ids.includes(pid));return tv.length?{name:name||t.name,n:tv.length,u:pct(tv)}:null;};
+  const u=pct(v);
+  return{n:v.length,u,f:100-u,teams:[side(g.teamAId,g.teamAName),side(g.teamBId,g.teamBName)].filter(Boolean)};
+}
+const refLine=r=>`공정 ${r.f}% : 불공정 ${r.u}% · ${r.n}명`;
+const refTeams=r=>r.teams.map(t=>`${t.name} 불공정 ${t.u}%`).join(' · ');
+function selfRefHtml(){
+  const b=(k,t)=>`<button type="button" class="cmt-chip ${selfRef===k?'on':''}" data-ref="${k}" aria-pressed="${selfRef===k}" onclick="selfPickRef('${k}')">${t}</button>`;
+  return`<div class="self-cmt" id="self-ref-box"><div class="cmt-head"><b>오늘 판정은?</b><span>비율만 나와요. 누가 눌렀는지는 안 보여요 (선택)</span></div><div class="cmt-chips">${b('f','공정')}${b('u','불공정')}</div></div>`;
+}
+function selfPickRef(k){selfRef=selfRef===k?'':k;const box=document.getElementById('self-ref-box');if(box)box.outerHTML=selfRefHtml();}
 function gameCmts(g){
   const cnt={},who={};Object.entries(g.cmt||{}).forEach(([pid,id])=>{const p=players.find(x=>x.id===pid);if(CMT_TXT[id]&&p){cnt[id]=(cnt[id]||0)+1;(who[id]=who[id]||[]).push(p.number);}});
   // nums: 고른 사람의 등번호만 (이름은 보여주지 않는다)
@@ -2160,7 +2179,7 @@ function reportData(g){
   const fresh=att.map(pid=>({pid,list:freshBadges(g,pid)})).filter(x=>x.list.length);
   const streaks=isLastGame(g)?att.map(pid=>({pid,n:streakOf(pid,games).cur})).filter(x=>x.n>=3).sort((a,b)=>b.n-a.n):[];
   const pimTop=recs.filter(r=>r.pim>0).sort((a,b)=>b.pim-a.pim)[0];
-  return{pn,pts,gk,att,mvpId,mvpVotes,fresh,streaks,pimTop,entered:recs.length,cmts:gameCmts(g)};
+  return{pn,pts,gk,att,mvpId,mvpVotes,fresh,streaks,pimTop,entered:recs.length,cmts:gameCmts(g),ref:refStat(g)};
 }
 function openReport(gid){
   const g=games.find(x=>x.id===gid);if(!g)return;
@@ -2177,6 +2196,7 @@ function openReport(gid){
     ${sec('새 배지',d.fresh.map(x=>`<div class="rp-bd"><div class="rp-bd-n">${esc(d.pn(x.pid))}</div>${badgeRow(x.pid,x.list,58)}</div>`).join(''))}
     ${sec('연속 출석',d.streaks.map(x=>line(esc(d.pn(x.pid)),`${x.n}경기`)).join(''))}
     ${sec('한 줄 평',d.cmts.map(x=>`<div class="rp-cmt"><span>${esc(x.text)}</span><b>${esc(x.nums)}</b></div>`).join(''))}
+    ${d.ref?sec('판정',line(refLine(d.ref),'')+(d.ref.teams.length?`<div class="rp-cmt"><span>${esc(refTeams(d.ref))}</span></div>`:'')):''}
     <div class="rp-foot">출석 ${d.att.length}명 · 기록 입력 ${d.entered}명${d.pimTop?` · 최다 반칙 ${esc(d.pn(d.pimTop.playerId))} ${d.pimTop.pim}회`:''}</div>
   </div>
   ${!d.entered?'<div class="self-note" style="margin-top:10px">아직 입력된 개인 기록이 없어요. 기록이 들어오면 리포트가 채워져요.</div>':''}
@@ -2339,8 +2359,9 @@ function renderPre(){
 function selfDid(g){const me=getMe();return !!me&&(!!(g.selfAt||{})[me]||(g.records||[]).some(r=>r.playerId===me));}
 function gameTalkHtml(g){
   const cm=gameCmts(g),lk=g.lucky&&players.some(p=>p.id===g.lucky)?g.lucky:null;
-  if(!cm.length&&!lk)return'';
-  return`<div class="gt-box">${cm.length?`<div class="gt-h">한 줄 평</div>${cm.slice(0,6).map(x=>`<div class="gt-c"><span>${esc(x.text)}</span><b>${esc(x.nums)}</b></div>`).join('')}${cm.length>6?`<div class="gt-more">외 ${cm.length-6}개는 경기 리포트에서</div>`:''}`:''}${lk?`<div class="gt-l"><b>행운의 퍽</b> ${esc(pLabel(lk))} +${XP.lucky} XP</div>`:''}</div>`;
+  const rf=g.sched?null:refStat(g);
+  if(!cm.length&&!lk&&!rf)return'';
+  return`<div class="gt-box">${cm.length?`<div class="gt-h">한 줄 평</div>${cm.slice(0,6).map(x=>`<div class="gt-c"><span>${esc(x.text)}</span><b>${esc(x.nums)}</b></div>`).join('')}${cm.length>6?`<div class="gt-more">외 ${cm.length-6}개는 경기 리포트에서</div>`:''}`:''}${rf?`<div class="gt-l gt-ref"><b>판정</b> ${refLine(rf)}${rf.teams.length?`<br>${esc(refTeams(rf))}`:''}</div>`:''}${lk?`<div class="gt-l"><b>행운의 퍽</b> ${esc(pLabel(lk))} +${XP.lucky} XP</div>`:''}</div>`;
 }
 function guessDist(g){const m={};Object.keys(g.guess||{}).forEach(pid=>{if(guessOk(g,pid)&&players.some(p=>p.id===pid)){const v=g.guess[pid];m[v]=(m[v]||0)+1;}});return Object.entries(m).map(([v,n])=>[+v,n]).sort((a,b)=>a[0]-b[0]);}
 function guessResHtml(g){ // 경기가 시작되면 모두의 답이 공개된다
@@ -3551,6 +3572,7 @@ function loadSelfVals(g,me){
   const r=(g?.records||[]).find(x=>x.playerId===me);
   selfVals={g:r?(r.goals||0):0,pkg:r?(r.pkgoals||0):0,a:r?(r.assists||0):0,pim:r?(r.pim||0):0,ga:r?(r.ga||0):0};
   selfCmt=CMT_TXT[(g?.cmt||{})[me]]?(g.cmt||{})[me]:'';selfCmtSet=null;
+  selfRef=(g?.ref||{})[me]||'';
 }
 function openSelfModal(gid){
   const g=games.find(x=>x.id===gid);if(!g)return;
@@ -3647,6 +3669,7 @@ function renderSelf(){
     <div style="font-size:15px;color:var(--muted);margin-bottom:4px">골·어시스트가 없어도 0으로 저장하면 출전으로 기록돼요</div>
     ${selfMvpHtml(g,me)}
     ${selfCmtHtml(g,me)}
+    ${selfRefHtml()}
     <div class="modal-foot" style="justify-content:space-between">
       <button class="btn btn-danger" ${selfBusy?'disabled':''} onclick="selfAbsent()">이 경기 불참</button>
       <button class="btn btn-primary" style="flex:2" ${selfBusy?'disabled':''} onclick="selfSave()">${selfBusy?'저장 중…':'기록 저장'}</button>
@@ -3699,7 +3722,7 @@ async function selfSave(){
   if(!me||!gid||selfBusy)return;
   const v={...selfVals};
   const prevMvp=mvpVotedPid(gid);
-  const cmt=selfCmt;
+  const cmt=selfCmt,ref=selfRef==='f'||selfRef==='u'?selfRef:'';
   const mvp=(selfMvp&&selfMvp!==me&&players.some(p=>p.id===selfMvp))?selfMvp:'';
   // MVP를 골라야 저장된다 (뽑을 사람이 없는 경기는 예외)
   const g0=games.find(x=>x.id===gid);
@@ -3721,6 +3744,7 @@ async function selfSave(){
       if(!lineup.includes(me)){lineup.push(me);if(!selfIn.includes(me))selfIn.push(me);}
       const out={records:recs,lineup,selfIn,absent:(d.absent||[]).filter(x=>x!==me)};
       if(!(d.selfAt||{})[me])out.selfAt={...(d.selfAt||{}),[me]:Date.now()};
+      if(((d.ref||{})[me]||'')!==ref){const rf={...(d.ref||{})};if(ref)rf[me]=ref;else delete rf[me];out.ref=rf;}
       if(((d.cmt||{})[me]||'')!==cmt){const cm={...(d.cmt||{})};if(cmt)cm[me]=cmt;else delete cm[me];out.cmt=cm;}
       if(mvp!==prevMvp){const votes={...(d.mvpVotes||{})};
         if(prevMvp){votes[prevMvp]=(votes[prevMvp]||0)-1;if(votes[prevMvp]<=0)delete votes[prevMvp];}
@@ -3748,6 +3772,7 @@ async function selfAbsent(){
   selfBusy=true;renderSelf();
   try{
     await txGame(gid,d=>({
+      ...((d.ref||{})[me]?{ref:Object.fromEntries(Object.entries(d.ref).filter(([k])=>k!==me))}:{}), // 불참이면 판정 표도 뺀다
       absent:[...new Set([...(d.absent||[]),me])],
       lineup:(d.lineup||[]).filter(x=>x!==me),
       selfIn:(d.selfIn||[]).filter(x=>x!==me),
