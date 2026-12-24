@@ -297,6 +297,7 @@ tr:last-child td{border-bottom:none}
 .dash-grid{display:grid;grid-template-columns:1fr;gap:0}
 .rank-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border);font-size:22px;white-space:nowrap;overflow:hidden}
 .rank-row:last-child{border-bottom:none}
+.rank-row.mvp-r{border-bottom:none;padding-bottom:2px}.mvp-sub{font-size:15px;color:var(--muted);padding:0 0 9px 34px;border-bottom:1px solid var(--border)}.mvp-sub:last-child{border-bottom:none}
 .rank-num{font-family:var(--num);font-style:italic;font-weight:800;width:26px;color:var(--muted);font-size:28px;line-height:1;flex-shrink:0;text-align:center}
 .rank-num.top{color:var(--red)}
 .rank-name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
@@ -4055,16 +4056,17 @@ function renderDash(){
   }).join(''):'<div class="empty" style="padding:1rem">경기 없음</div>';
 
   // MVP rank
-  const mvpCount={};
-  games.forEach(g=>{
-    const votes=g.mvpVotes||{};
+  // 횟수만이 아니라 그 경기에서 몇 명이 투표했고 그중 몇 표를 받았는지도 보여준다
+  const mvpCount={},mvpWins={};
+  [...games].sort((a,b)=>gStart(b)-gStart(a)).forEach(g=>{
+    const votes=Object.fromEntries(Object.entries(g.mvpVotes||{}).filter(e=>e[1]>0));
     if(!Object.keys(votes).length)return;
-    const max=Math.max(...Object.values(votes));
-    Object.entries(votes).filter(e=>e[1]===max).forEach(e=>{mvpCount[e[0]]=(mvpCount[e[0]]||0)+1;});
+    const max=Math.max(...Object.values(votes)),tot=Object.values(votes).reduce((a,b)=>a+b,0);
+    Object.entries(votes).filter(e=>e[1]===max).forEach(e=>{mvpCount[e[0]]=(mvpCount[e[0]]||0)+1;(mvpWins[e[0]]=mvpWins[e[0]]||[]).push(`${g.date.slice(5).replace('-','/')} ${tot}명 중 ${max}표`);});
   });
-  const mvpRank=Object.entries(mvpCount).sort((a,b)=>b[1]-a[1]).slice(0,5).map(e=>{const p=players.find(x=>x.id===e[0]);return{name:p?.name||'?',number:p?.number||'-',count:e[1]};});
+  const mvpRank=Object.entries(mvpCount).sort((a,b)=>b[1]-a[1]).slice(0,5).map(e=>{const p=players.find(x=>x.id===e[0]);return{name:p?.name||'?',number:p?.number||'-',count:e[1],wins:mvpWins[e[0]]};});
   document.getElementById('dash-mvp-rank').innerHTML=mvpRank.length?mvpRank.map((m,i)=>{
-    return`<div class="rank-row"><span class="rank-num ${i===0?'top':''}">${i+1}</span><span class="rank-name">#${m.number} ${m.name}</span><span class="rank-val">${m.count}<small>회</small></span></div>`;
+    return`<div class="rank-row mvp-r"><span class="rank-num ${i===0?'top':''}">${i+1}</span><span class="rank-name">#${m.number} ${m.name}</span><span class="rank-val">${m.count}<small>회</small></span></div><div class="mvp-sub">${m.wins.slice(0,3).join(' · ')}${m.wins.length>3?` · 외 ${m.wins.length-3}경기`:''}</div>`;
   }).join(''):'<div style="font-size:16px;color:var(--muted);padding:8px 0">MVP 투표 기록 없음</div>';
 }
 
