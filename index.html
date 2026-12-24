@@ -187,7 +187,7 @@ tr:last-child td{border-bottom:none}
 .sb-score{font-family:var(--num);font-style:italic;font-weight:800;font-size:80px;line-height:.9;display:flex;align-items:center;gap:8px;color:#fff}
 .sb-score .colon{color:var(--red);font-size:50px;font-style:normal;transform:translateY(-6px)}
 .sb-score .lose{color:#6F7780}
-.sb-mvp{display:flex;align-items:center;gap:10px;font-size:19px;font-weight:700;padding:10px 6px 0}
+.sb-mvp{display:flex;align-items:center;gap:10px;font-size:19px;font-weight:700;padding:10px 6px 0}.sb-mvp-n{font-style:normal;font-size:16px;font-weight:600;opacity:.7;margin-left:auto}
 .tag-mvp{font-family:var(--num);font-weight:700;font-size:16px;letter-spacing:1.5px;line-height:1.35;background:#F2C14E;color:#000;padding:0 8px;transform:skewX(-12deg);flex-shrink:0}
 .game-body{padding:14px 16px 16px}
 .game-btns{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
@@ -475,7 +475,24 @@ tr:last-child td{border-bottom:none}
 @keyframes hmbump{0%{transform:scale(1)}30%{transform:scale(1.4)}100%{transform:scale(1)}}
 .av-bar.flash{animation:hmflash .5s ease-out 1}
 @keyframes hmflash{0%{background:#FFD23F}100%{background:#D9DEE4}}
-@media(prefers-reduced-motion:reduce){.avm *,.avm::after,.avm-shine::before,.lv-spark,#hm-lv,.av-bar{animation:none !important}}
+/* ── 모션 2: XP 정산(들어왔을 때) · 체크 완료(눌렀을 때) · 캐릭터 상황 반응(보는 동안) ── */
+#fx{position:fixed;inset:0;pointer-events:none;z-index:900;overflow:hidden}
+.fx-chip{position:absolute;left:0;top:0;padding:4px 10px;border-radius:999px;background:#14171A;color:#fff;font-size:14px;font-weight:800;white-space:nowrap;box-shadow:0 3px 10px rgba(0,0,0,.28);opacity:0;will-change:transform,opacity}
+.fx-chip b{font-family:var(--num);color:#FFD23F;font-size:17px;margin-right:5px}
+.hm-it.new{animation:hmdone .55s cubic-bezier(.2,1.5,.4,1) 1}.hm-it.new i{animation:hmtick .6s cubic-bezier(.2,1.8,.4,1) 1}
+@keyframes hmdone{0%{transform:scale(.94)}55%{transform:scale(1.04)}100%{transform:scale(1)}}
+@keyframes hmtick{0%{transform:scale(0) rotate(-40deg)}60%{transform:scale(1.35) rotate(8deg)}100%{transform:scale(1) rotate(0)}}
+.av-say{align-self:flex-start;position:relative;padding:5px 11px;border-radius:12px;background:#14171A;color:#fff;font-size:14px;font-weight:800;white-space:nowrap;margin-left:4px}
+.av-say::before{content:"";position:absolute;left:-7px;top:50%;margin-top:-6px;border:6px solid transparent;border-left:0;border-right-color:#14171A}
+.av-say.m-todo{background:var(--red);animation:saynudge 2.4s ease-in-out infinite}.av-say.m-todo::before{border-right-color:var(--red)}
+.av-say.m-win{background:#0E7A3C}.av-say.m-win::before{border-right-color:#0E7A3C}
+@keyframes saynudge{0%,70%,100%{transform:translateX(0) rotate(0)}76%,88%{transform:translateX(-3px) rotate(-3deg)}82%,94%{transform:translateX(3px) rotate(3deg)}}
+.avm[data-mood=hype] .avm-in{animation:avhype .95s ease-in-out infinite}
+@keyframes avhype{0%,100%{transform:translateY(0) rotate(-2.2deg) scale(1,1)}25%{transform:translateY(-3.5%) rotate(0) scale(.985,1.02)}50%{transform:translateY(0) rotate(2.2deg) scale(1.02,.98)}75%{transform:translateY(-3.5%) rotate(0) scale(.985,1.02)}}
+.avm[data-mood=win] .avm-in{animation:avwin 2.8s cubic-bezier(.3,.7,.4,1) infinite}
+@keyframes avwin{0%,58%,100%{transform:translateY(0) scale(1,1)}64%{transform:translateY(0) scale(1.07,.9)}76%{transform:translateY(-12%) scale(.96,1.05)}88%{transform:translateY(0) scale(1.05,.93)}29%{transform:translateY(-1.6%) scale(.992,1.018)}}
+.avm.jump .avm-in{animation:avjump .62s cubic-bezier(.3,.7,.4,1) 1 !important}
+@media(prefers-reduced-motion:reduce){.avm *,.avm::after,.avm-shine::before,.lv-spark,#hm-lv,.av-bar,.hm-it.new,.hm-it.new i,.av-say{animation:none !important}}
 
 .tt-pick{margin:0 0 12px}.tt-pick label{display:block;font-size:15px;color:var(--muted);margin-bottom:6px}
 .pre-box,.ms-box{background:var(--white);border:1.5px solid var(--border);border-radius:8px;padding:14px;margin:0 0 12px}
@@ -2610,14 +2627,14 @@ function homeGo(id){const e=document.getElementById(id);if(e&&e.scrollIntoView)e
 function myChecklist(me){
   const gk=isGoalie(me),m=gk?XP.gkMul:1,nx=preGames()[0],lg=lastStarted(),out=[];
   if(nx)out.push({h:`다음 경기 ${fmtWhen(nx).slice(5,10)}`,it:[
-    {t:'참석 응답',xp:gk?XP.rsvpG:XP.rsvp,ok:!!(nx.rsvp||{})[me],go:"homeGo('home-pre')"},
-    {t:'골 수 맞히기',xp:gk?XP.guessG:XP.guess,ok:(nx.guess||{})[me]!=null,go:"homeGo('home-pre')"}]});
+    {k:nx.id+'-rsvp',t:'참석 응답',xp:gk?XP.rsvpG:XP.rsvp,ok:!!(nx.rsvp||{})[me],go:"homeGo('home-pre')"},
+    {k:nx.id+'-guess',t:'골 수 맞히기',xp:gk?XP.guessG:XP.guess,ok:(nx.guess||{})[me]!=null,go:"homeGo('home-pre')"}]});
   if(lg){
     const att=attended(lg,me),gone=(lg.absent||[]).includes(me),open=nowMs()<new Date(lg.date+'T00:00:00').getTime()+2*864e5;
     out.push({h:`지난 경기 ${fmtWhen(lg).slice(5,10)}${gone?' · 불참':''}`,it:[
-      {t:'출석',xp:XP.att*m,ok:att,na:!att},
-      {t:open?'내 기록 입력':'내 기록 입력 (마감)',xp:XP.self*m,ok:selfOnTime(lg,me),na:gone||!open,go:`openSelfModal('${lg.id}')`},
-      {t:'MVP 투표',xp:XP.vote*m,ok:!!(lg.mvpBy||{})[me],na:gone||!att,go:`openMvpModal('${lg.id}')`}]});
+      {k:lg.id+'-att',t:'출석',xp:XP.att*m,ok:att,na:!att},
+      {k:lg.id+'-self',t:open?'내 기록 입력':'내 기록 입력 (마감)',xp:XP.self*m,ok:selfOnTime(lg,me),na:gone||!open,go:`openSelfModal('${lg.id}')`},
+      {k:lg.id+'-vote',t:'MVP 투표',xp:XP.vote*m,ok:!!(lg.mvpBy||{})[me],na:gone||!att,go:`openMvpModal('${lg.id}')`}]});
   }
   return out;
 }
@@ -2629,32 +2646,90 @@ function renderHomeMe(){
   const x=xpOf(me,games),L=lvOf(x.total),gk=isGoalie(me),grp=xpRank().filter(r=>(r.p.pos==='G')===gk),i=grp.findIndex(r=>r.p.id===me);
   const gap=i>0?`바로 위 ${esc(grp[i-1].p.name)}와 <b>${grp[i-1].xp-x.total} XP</b> 차 · ${gk?'골리 ':''}${i+1}위`:i===0?`지금 ${gk?'골리 ':''}1위예요`:'첫 경기에 나오면 순위에 올라요';
   const cl=myChecklist(me),todo=cl.flatMap(c=>c.it).filter(t=>!t.na),done=todo.filter(t=>t.ok).length;
-  const dx=xpDisp(me,x.total),D=lvOf(dx); // 막대는 지난번 본 XP에서 지금 XP까지 차오른다
-  el.innerHTML=`<div class="ms-box"><div class="hm-top">${avM(me,L.lv,`onclick="this.classList.add('jump')" onanimationend="if(event.animationName==='avjump')this.classList.remove('jump')"`)}
-    <div class="av-info"><div class="av-lv"><b id="hm-lv">${hmLv(D)}</b><span class="av-tot" id="hm-tot">${dx} XP</span></div>
+  const dx=xpDisp(me,x.total,x),D=lvOf(dx),mood=avMood(me); // 막대는 지난번 본 XP에서 지금 XP까지 차오른다
+  el.innerHTML=`<div class="ms-box"><div class="hm-top">${avM(me,L.lv,`${mood?`data-mood="${mood.k}" `:''}onclick="this.classList.add('jump')" onanimationend="if(event.animationName==='avjump')this.classList.remove('jump')"`)}
+    <div class="av-info">${mood?`<div class="av-say m-${mood.k}">${mood.t}</div>`:''}<div class="av-lv"><b id="hm-lv">${hmLv(D)}</b><span class="av-tot" id="hm-tot">${dx} XP</span></div>
       <div class="av-bar" id="hm-bar" role="progressbar" aria-label="다음 레벨까지 진행" aria-valuemin="0" aria-valuemax="${L.step}" aria-valuenow="${L.into}"><i style="width:${Math.round(D.into/D.step*100)}%"></i></div>
       <div class="av-xp" id="hm-left">${hmLeft(me,D)}</div>
       <div class="hm-gap">${gap}</div></div></div>
     ${cl.length?`<div class="hm-g" style="color:var(--text);font-size:16px">이번 경기 체크 ${done}/${todo.length}</div>`:''}
-    ${cl.map(c=>`<div class="hm-g">${esc(c.h)}</div><div class="hm-list">${c.it.map(t=>t.ok?`<div class="hm-it ok"><i aria-hidden="true">✓</i><span>${t.t}</span><em>+${t.xp}</em></div>`:t.na?`<div class="hm-it na"><i aria-hidden="true">–</i><span>${t.t}</span><em>+0</em></div>`:`<button type="button" class="hm-it" onclick="${t.go}"><i aria-hidden="true"></i><span>${t.t}</span><em>+${t.xp}</em></button>`).join('')}</div>`).join('')}</div>`;
+    ${cl.map(c=>`<div class="hm-g">${esc(c.h)}</div><div class="hm-list">${c.it.map(t=>t.ok?`<div class="hm-it ok" data-k="${t.k}"><i aria-hidden="true">✓</i><span>${t.t}</span><em>+${t.xp}</em></div>`:t.na?`<div class="hm-it na"><i aria-hidden="true">–</i><span>${t.t}</span><em>+0</em></div>`:`<button type="button" class="hm-it" onclick="${t.go}"><i aria-hidden="true"></i><span>${t.t}</span><em>+${t.xp}</em></button>`).join('')}</div>`).join('')}</div>`;
+  hmCheckFx(me,cl);
 }
+// ── 화면 위를 날아가는 XP 조각 (정산 · 체크 완료가 같이 쓴다) ──
+const fxOff=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
+function fxFly(html,from,to,delay=0,dur=1000){
+  if(fxOff()||!from||!to)return null;
+  let l=document.getElementById('fx');if(!l){l=document.createElement('div');l.id='fx';l.setAttribute('aria-hidden','true');document.body.appendChild(l);}
+  const c=document.createElement('span');c.className='fx-chip';c.innerHTML=html;l.appendChild(c);
+  const w=c.offsetWidth,h=c.offsetHeight,x0=Math.max(4,Math.min(innerWidth-w-4,from.left+from.width/2-w/2)),y0=from.top+from.height/2-h/2,x1=to.left+to.width/2-w/2,y1=to.top+to.height/2-h/2;
+  if(!c.animate){c.remove();return null;}
+  const a=c.animate([{transform:`translate(${x0}px,${y0+10}px) scale(.6)`,opacity:0},{transform:`translate(${x0}px,${y0-14}px) scale(1.08)`,opacity:1,offset:.2},{transform:`translate(${x0}px,${y0-18}px) scale(1)`,opacity:1,offset:.58},{transform:`translate(${x1}px,${y1}px) scale(.45)`,opacity:0}],{duration:dur,delay,easing:'cubic-bezier(.3,.6,.3,1)',fill:'both'});
+  a.onfinish=a.oncancel=()=>c.remove();
+  return c;
+}
+// ── 체크 완료: 방금 끝낸 일은 체크가 톡 튀고 +XP가 캐릭터에게 날아간다 (홈이 보일 때까지 미뤄 둔다) ──
+let hmOk={who:'',m:{}},hmNew=new Set();
+function hmCheckFx(me,cl){
+  const who=curSeasonId+'|'+me,its=cl.flatMap(c=>c.it);
+  if(hmOk.who!==who){hmOk={who,m:{}};hmNew.clear();its.forEach(t=>hmOk.m[t.k]=!!t.ok);return;}
+  its.forEach(t=>{if(t.ok&&hmOk.m[t.k]===false)hmNew.add(t.k);hmOk.m[t.k]=!!t.ok;});
+  if(!hmNew.size)return;
+  const box=document.getElementById('home-me');
+  if(document.hidden||!box.offsetParent||document.querySelector('.modal-bg.open'))return;
+  const av=box.querySelector('.hm-top .avm');let i=0;
+  hmNew.forEach(k=>{const el=box.querySelector(`.hm-it[data-k="${k}"]`),t=its.find(x=>x.k===k);if(el&&t){el.classList.add('new');if(av)fxFly(`<b>+${t.xp}</b>XP`,el.getBoundingClientRect(),av.getBoundingClientRect(),i++*180);}});
+  hmNew.clear();
+  if(i&&!fxOff())setTimeout(()=>{const a=document.querySelector('#home-me .hm-top .avm');if(a)a.classList.add('jump');},700+i*180);
+}
+function hmFlush(){if(hmNew.size)renderHomeMe();}
+// ── 캐릭터 상황 반응: 경기 날엔 들썩, 기록을 안 넣었으면 재촉, 이긴 뒤엔 폴짝 (말풍선 한 줄) ──
+function avMood(me){
+  const nx=preGames()[0],lg=lastStarted();
+  if(nx&&nx.date===ymdLocal(new Date(nowMs())))return{k:'hype',t:'오늘 경기!'};
+  if(lg&&nowMs()<new Date(lg.date+'T00:00:00').getTime()+2*864e5&&!(lg.absent||[]).includes(me)){
+    if(!selfOnTime(lg,me))return{k:'todo',t:'기록 남기자!'};
+    const t=getPlayerTeam(me);
+    if(t&&attended(lg,me)&&lg.scoreA!==lg.scoreB&&(lg.scoreA>lg.scoreB?lg.teamAId:lg.teamBId)===t.id)return{k:'win',t:'이겼다!'};
+  }
+  return null;
+}
+// ── XP 정산: 지난번 본 뒤로 무엇으로 XP를 얻었는지 (앱을 열고 처음 한 번, 조각이 막대로 들어간다) ──
+const XP_PARTS=[['att','출석'],['self','기록 입력'],['vote','MVP 투표'],['rsvp','참석 응답'],['guess','골 수 맞히기'],['pts','골·어시'],['ga','선방'],['mis','미션'],['lucky','행운의 퍽']];
+function xpGains(prev,x,diff){
+  if(!prev)return diff>0?[['XP',diff]]:[];
+  const g=XP_PARTS.map(([k,n])=>[n,(x[k]||0)-(prev[k]||0)]).filter(r=>r[1]>0);
+  if(g.length>5){const rest=g.slice(4).reduce((a,r)=>a+r[1],0);return[...g.slice(0,4),['그 외',rest]];}
+  return g.length?g:(diff>0?[['XP',diff]]:[]);
+}
+let xpOpened='';
 // ── XP 막대 차오르기: 이 기기에서 마지막으로 본 XP부터 지금 XP까지 (처음 볼 때와 XP가 줄었을 때는 그냥 보여준다) ──
 function hmLv(L){return`Lv.${L.lv}${L.star?` ★${L.star}`:''}`;}
 function hmLeft(pid,L){return`${L.lv<24?`다음 장비 <b>${gearName(pid,L.lv+1)}</b>까지`:'다음 별까지'} <b>${L.left} XP</b>`;}
 let xpA=null;
-function xpDisp(me,total){
-  if(xpA&&xpA.me===me&&xpA.sid===curSeasonId){xpA.to=total;return xpA.cur;}
+function xpDisp(me,total,x){
+  const k=`gladius_xp_seen_${curSeasonId}_${me}`,kp=`gladius_xp_parts_${curSeasonId}_${me}`,parts=x?Object.fromEntries(XP_PARTS.map(([n])=>[n,x[n]||0])):null;
+  if(xpA&&xpA.me===me&&xpA.sid===curSeasonId){xpA.to=total;try{localStorage.setItem(k,String(total));if(parts)localStorage.setItem(kp,JSON.stringify(parts));}catch(e){}return xpA.cur;}
   xpA=null;if(!games.length)return total;
-  const k=`gladius_xp_seen_${curSeasonId}_${me}`;let prev=NaN;
-  try{prev=parseInt(localStorage.getItem(k));localStorage.setItem(k,String(total));}catch(e){return total;}
+  let prev=NaN,pp=null;
+  try{prev=parseInt(localStorage.getItem(k));pp=JSON.parse(localStorage.getItem(kp)||'null');localStorage.setItem(k,String(total));if(parts)localStorage.setItem(kp,JSON.stringify(parts));}catch(e){return total;}
+  const first=xpOpened!==curSeasonId+'|'+me;xpOpened=curSeasonId+'|'+me; // 정산 조각은 앱을 열고 처음 한 번만
   if(!(prev>=0)||prev>=total||matchMedia('(prefers-reduced-motion:reduce)').matches)return total;
-  xpA={me,sid:curSeasonId,from:prev,to:total,cur:prev,t0:0,lv:lvOf(prev).lv};requestAnimationFrame(xpTick);return prev;
+  xpA={me,sid:curSeasonId,from:prev,to:total,cur:prev,t0:0,lv:lvOf(prev).lv,gains:first&&x?xpGains(pp,x,total-prev):[]};requestAnimationFrame(xpTick);return prev;
 }
 function xpTick(t){
   const a=xpA;if(!a)return;
   if(getMe()!==a.me||curSeasonId!==a.sid){xpA=null;return;}
   if(document.hidden||document.querySelector('.modal-bg.open')||!document.getElementById('hm-lv')?.offsetParent){a.t0=0;setTimeout(()=>requestAnimationFrame(xpTick),300);return;} // 안 보이는 동안은 기다린다
-  if(!a.t0)a.t0=t+450;
+  if(!a.t0){
+    a.t0=t+450;
+    const av=document.querySelector('#home-me .hm-top .avm'),bar=document.getElementById('hm-bar');
+    if(a.gains&&a.gains.length&&av&&bar){ // 얻은 XP가 하나씩 떠올라 막대로 들어간 다음 막대가 찬다
+      const r=av.getBoundingClientRect(),from={left:r.left,top:r.top,width:r.width,height:r.height*.5},to=bar.getBoundingClientRect();
+      a.gains.forEach(([n,v],i)=>fxFly(`<b>+${v}</b>${n}`,from,to,i*350,1500));
+      a.t0=t+1000+a.gains.length*350;a.gains=[];
+    }
+  }
   const p=Math.min(1,Math.max(0,(t-a.t0)/1800));a.cur=Math.round(a.from+(a.to-a.from)*(1-Math.pow(1-p,3)));
   const L=lvOf(a.cur),lv=document.getElementById('hm-lv'),bar=document.getElementById('hm-bar');
   if(lv&&bar){
@@ -3196,7 +3271,7 @@ function renderGameList(){
           <div class="sb-score" aria-label="${g.scoreA} 대 ${g.scoreB}"><span class="${w==='B'?'lose':''}">${g.sched?'–':g.scoreA}</span><span class="colon">:</span><span class="${w==='A'?'lose':''}">${g.sched?'–':g.scoreB}</span></div>
           <div class="sb-team right ${w==='A'?'lose':''}">${g.teamBName}</div>
         </div>
-        ${mvpP?`<div class="sb-mvp"><span class="tag-mvp">MVP</span>#${mvpP.number} ${mvpP.name}</div>`:''}
+        ${mvpP?`<div class="sb-mvp"><span class="tag-mvp">MVP</span>#${mvpP.number} ${mvpP.name}<i class="sb-mvp-n">${(g.mvpVotes||{})[mvpP.id]||0}표</i></div>`:''}
       </div>
       <div class="game-body">
         ${gameTalkHtml(g)}
@@ -3586,7 +3661,7 @@ function openSelfModal(gid){
   const r=!me&&rememberedMe();
   if(r&&selfCandidates(g).includes(r))selfPick(r);
 }
-function closeSelfModal(){document.getElementById('self-modal').classList.remove('open','full');selfGameId=null;}
+function closeSelfModal(){document.getElementById('self-modal').classList.remove('open','full');selfGameId=null;hmFlush();}
 function selfPick(pid){
   if(!games.some(x=>x.id===selfGameId))return;
   authStart(pid,()=>{
@@ -3842,7 +3917,7 @@ function openMvpModal(gid){
   renderMvpCandidates();
   document.getElementById('mvp-modal').classList.add('open');
 }
-function closeMvpModal(){document.getElementById('mvp-modal').classList.remove('open');curMvpGameId=null;}
+function closeMvpModal(){document.getElementById('mvp-modal').classList.remove('open');curMvpGameId=null;hmFlush();}
 function renderMvpCandidates(){
   const g=games.find(x=>x.id===curMvpGameId);if(!g)return;
   const voted=mvpVotedPid(g.id);
@@ -4110,7 +4185,7 @@ function switchTab(name){if((name==='register'||name==='teamreg')&&!isAdmin())re
       ['standings','scorers','assists','pim','log','attend','goalie','badge','power'].forEach(n=>{document.getElementById('sub-'+n).style.display=n===key?'':'none';});
     }
   }
-  if(name==='home')renderDash();
+  if(name==='home'){renderDash();hmFlush();}
   if(name==='players'){renderPlayers();applyPView();}
   if(name==='badges')renderBadges();
 }
