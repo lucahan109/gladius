@@ -395,6 +395,26 @@ tr:last-child td{border-bottom:none}
 .me-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}.me-btns .btn{min-height:48px;font-size:16px;padding:8px 6px}
 .me-pick label{display:block;font-size:15px;color:var(--muted);margin-bottom:8px}
 .me-quick{width:100%;margin-bottom:12px;min-height:52px}
+.pre-box,.ms-box{background:var(--white);border:1.5px solid var(--border);border-radius:8px;padding:14px;margin:0 0 12px}
+.pre-h{font-size:16px;color:var(--muted);margin-bottom:10px}.pre-h b{color:var(--text);font-size:17px;margin-right:6px}
+.pre-q{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:17px;font-weight:800;margin:12px 0 8px}
+.pre-q span{font-size:14px;font-weight:700;color:#B3000E;white-space:nowrap}
+.pre-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pre-btns .btn.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.pre-cnt{font-size:15px;color:var(--muted);margin-top:8px}
+.pre-guess{display:flex;align-items:center;gap:8px}
+.pre-guess .stp{width:50px;min-height:50px;padding:0;font-size:26px;flex-shrink:0}
+.pre-guess .num{flex:1;text-align:center;font-family:var(--num);font-weight:800;font-size:34px;line-height:1}
+.pre-guess .num small{font-family:inherit;font-size:16px;font-weight:600;margin-left:3px}
+.pre-guess .save{flex-shrink:0;min-width:84px}
+.pre-ok{font-size:15px;color:#0E5C2F;margin-top:8px}
+.ms-t{font-size:14px;font-weight:800;color:#B3000E}.ms-n{font-size:20px;font-weight:800;margin:2px 0 4px}.ms-d{font-size:15px;color:var(--muted);margin-bottom:10px;line-height:1.45}
+.ms-team{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--border);font-size:16px}
+.ms-team b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ms-team span{color:var(--muted);white-space:nowrap}
+.ms-team .ok{color:#0E5C2F;font-weight:800}.ms-team .no{color:var(--muted);font-weight:700}
+.ms-past{margin-top:10px;font-size:15px}.ms-past summary{cursor:pointer;font-weight:700;padding:8px 0;min-height:44px}
+.ms-past div{padding:5px 0;color:var(--muted)}.ms-past div b{color:var(--text)}
+.guess-res{margin-top:10px;font-size:15px;color:var(--muted)}.guess-res b{color:var(--text)}
 .av-box{display:flex;gap:14px;align-items:center;margin:0 0 12px}
 .av-fig{flex:0 0 112px;aspect-ratio:5/7;border-radius:10px;border:2px solid var(--border);background:linear-gradient(180deg,#F5F9FD 0%,var(--ice) 70%,#D3DFEE 70%,#E1EAF5 100%);overflow:hidden}
 .av-fig img{display:block;width:100%;height:100%;object-fit:contain}
@@ -653,6 +673,8 @@ tr:last-child td{border-bottom:none}
   <div id="home-no-season" class="empty" style="display:none">시즌을 먼저 선택해주세요</div>
   <div id="home-content" style="display:none">
     <div id="home-todo"></div>
+    <div id="home-pre"></div>
+    <div id="home-mission"></div>
     <div class="stat-grid">
       <div class="stat-box"><div class="num" id="h-games">0</div><div class="lbl">총 경기</div></div>
       <div class="stat-box"><div class="num" id="h-goals">0</div><div class="lbl">총 득점</div></div>
@@ -711,6 +733,7 @@ tr:last-child td{border-bottom:none}
       <div class="sched-note" id="g-sched-note">아직 시작 전인 경기는 예정 경기로 등록되고, 점수는 경기 후에 입력해요.</div>
       <button class="btn btn-primary btn-block" onclick="addGame()">경기 등록</button>
     </details>
+    <div id="game-pre"></div>
     <div id="game-list"></div>
   </div>
 </section>
@@ -2096,9 +2119,127 @@ function renderPFilter(){
   el.innerHTML=teams.map(t=>chip(t.id,t.name,t.color,(t.players||[]).length)).join('')+(free?chip('free','골리·미배정','',free):'')+chip('all','전체','',players.length);
 }
 // 선수 탭 맨 위: 내 프로필 (내 이름 + 내 선수 카드)
+// ── 경기 전 참여: 참석 응답 · 총 골 수 맞히기 ── 경기 시작 전까지만 받고, 시작하면 잠긴다
+function rsvpOk(g,pid){const t=(g.rsvpAt||{})[pid];return!!(g.rsvp||{})[pid]&&!!t&&t<gStart(g).getTime();}
+function guessOk(g,pid){const t=(g.guessAt||{})[pid];return(g.guess||{})[pid]!=null&&!!t&&t<gStart(g).getTime();}
+function gTotal(g){return g.sched?null:(g.scoreA||0)+(g.scoreB||0);}
+function guessBest(g){ // 실제 총 골 수에 가장 가까운 사람들 (동률이면 모두)
+  const tot=gTotal(g);if(tot==null)return[];
+  const e=Object.keys(g.guess||{}).filter(pid=>guessOk(g,pid)&&players.some(p=>p.id===pid)).map(pid=>[pid,Math.abs(g.guess[pid]-tot)]);
+  if(!e.length)return[];
+  const m=Math.min(...e.map(x=>x[1]));return e.filter(x=>x[1]===m).map(x=>x[0]);
+}
+function preGames(){return games.filter(g=>g.sched&&!gStarted(g)).sort((a,b)=>gStart(a)-gStart(b));}
+let preDraft={},preMsg={};
+async function preWrite(gid,fn,okMsg){
+  const me=getMe();if(!me)return;
+  let late=false;
+  try{
+    await txGame(gid,d=>{
+      if(gStart(d).getTime()<=Date.now()){late=true;return{};}
+      return fn(d,me,Date.now());
+    });
+  }catch(e){alert('저장에 실패했어요. 인터넷 연결을 확인하고 다시 시도해주세요.');return;}
+  if(late)alert('경기가 시작돼서 더는 바꿀 수 없어요.');
+  else preMsg[gid]=okMsg;
+  renderPre();
+}
+function preRsvp(gid,v){
+  if(!getMe()){authNeed(()=>preRsvp(gid,v));return;}
+  preWrite(gid,(d,me,now)=>({rsvp:{...(d.rsvp||{}),[me]:v},rsvpAt:{...(d.rsvpAt||{}),[me]:now}}),v==='in'?'참석으로 저장됐어요':'불참으로 저장됐어요');
+}
+function preCur(g){const me=getMe(),s=me!=null?(g.guess||{})[me]:null;return preDraft[g.id]!=null?preDraft[g.id]:(s!=null?s:8);}
+function preStep(gid,d){const g=games.find(x=>x.id===gid);if(!g)return;preDraft[gid]=Math.min(40,Math.max(0,preCur(g)+d));delete preMsg[gid];renderPre();}
+function preGuess(gid){
+  if(!getMe()){authNeed(()=>preGuess(gid));return;}
+  const g=games.find(x=>x.id===gid);if(!g)return;const n=preCur(g);
+  preWrite(gid,(d,me,now)=>({guess:{...(d.guess||{}),[me]:n},guessAt:{...(d.guessAt||{}),[me]:now}}),`${n}골로 저장됐어요`).then(()=>{delete preDraft[gid];});
+}
+function preHtml(g){
+  const me=getMe(),r=g.rsvp||{},mine=me?r[me]:null,my=me?(g.guess||{})[me]:null;
+  const known=Object.keys(r).filter(pid=>players.some(p=>p.id===pid));
+  const nIn=known.filter(pid=>r[pid]==='in').length,nOut=known.length-nIn,nG=Object.keys(g.guess||{}).filter(pid=>players.some(p=>p.id===pid)).length;
+  const cur=preCur(g),dirty=my==null||cur!==my;
+  return`<div class="pre-box"><div class="pre-h"><b>다음 경기</b>${esc(fmtWhen(g))} · ${esc(g.teamAName)} vs ${esc(g.teamBName)}</div>
+    <div class="pre-q">참석하나요?<span>+${me&&isGoalie(me)?XP.rsvpG:XP.rsvp} XP</span></div>
+    <div class="pre-btns"><button type="button" class="btn${mine==='in'?' on':''}" aria-pressed="${mine==='in'}" onclick="preRsvp('${g.id}','in')">참석</button><button type="button" class="btn${mine==='out'?' on':''}" aria-pressed="${mine==='out'}" onclick="preRsvp('${g.id}','out')">불참</button></div>
+    <div class="pre-cnt">참석 ${nIn}명 · 불참 ${nOut}명</div>
+    <div class="pre-q">양 팀 합쳐 몇 골?<span>+${me&&isGoalie(me)?XP.guessG:XP.guess} XP · 가장 가까우면 +${XP.best}</span></div>
+    <div class="pre-guess"><button type="button" class="btn stp" aria-label="한 골 줄이기" onclick="preStep('${g.id}',-1)">−</button><div class="num" aria-live="polite">${cur}<small>골</small></div><button type="button" class="btn stp" aria-label="한 골 늘리기" onclick="preStep('${g.id}',1)">+</button><button type="button" class="btn ${dirty?'btn-primary':''} save" onclick="preGuess('${g.id}')">${my==null?'저장':dirty?'바꾸기':'저장됨'}</button></div>
+    <div class="pre-cnt">${nG}명이 맞히는 중 · 다른 사람 답은 경기가 시작되면 보여요</div>
+    ${preMsg[g.id]?`<div class="pre-ok" role="status">${esc(preMsg[g.id])}</div>`:''}
+    <div class="pre-cnt">경기 시작 전까지 바꿀 수 있어요.</div></div>`;
+}
+function renderPre(){
+  const g=curSeasonId?preGames()[0]:null,html=g?preHtml(g):'';
+  ['home-pre','game-pre'].forEach(id=>{const el=document.getElementById(id);if(el)el.innerHTML=html;});
+}
+function guessResHtml(g){
+  const tot=gTotal(g),best=guessBest(g);if(tot==null||!best.length)return'';
+  return`<div class="guess-res">골 수 맞히기 · 실제 <b>${tot}골</b> · 가장 가까운 사람 <b>${best.map(pid=>`${esc(pLabel(pid))}(${g.guess[pid]})`).join(', ')}</b></div>`;
+}
+// ── 팀 미션 ── 두 경기마다 하나. 달성한 팀에서 그 두 경기 중 한 번이라도 나온 스케이터에게 +30 XP (골리는 팀이 없어 제외)
+const MS_START='2026-12-24'; // 이 날짜 이후 경기부터 미션을 센다
+const MISSIONS=[
+  {k:'rsvp',n:'참석 응답 80%',d:'두 경기의 참석 응답을 팀원 80%가 경기 전에 남기기'},
+  {k:'self',n:'기록 입력 80%',d:'나온 사람의 80%가 다음 날까지 내 기록 입력하기'},
+  {k:'vote',n:'MVP 투표 80%',d:'나온 사람의 80%가 MVP 투표하기'},
+  {k:'scorers',n:'득점자 5명',d:'두 경기에서 서로 다른 5명이 골 넣기'},
+  {k:'assists',n:'팀 어시스트 8개',d:'두 경기에서 팀 어시스트 8개 만들기'},
+  {k:'gent',n:'신사 주간',d:'두 경기 동안 팀 반칙 2회 이하로 끝내기'},
+  {k:'non',n:'비선출 3골',d:'두 경기에서 비선출 선수들이 3골 넣기'},
+  {k:'back',n:'돌아온 동료',d:'세 경기 넘게 쉬었던 팀원이 다시 나오기'},
+  {k:'first',n:'첫 포인트',d:'이번 시즌 포인트가 없던 팀원이 첫 포인트 올리기'},
+  {k:'allin',n:'올인 90%',d:'참석 응답 · 기록 입력 · MVP 투표를 모두 90% 넘기기'},
+  {k:'all',n:'전원 집합',d:'두 번째 경기에 팀원 90%가 출석하기'}];
+function missionWindows(){
+  const gs=games.filter(g=>g.date>=MS_START).sort((a,b)=>gStart(a)-gStart(b)),w=[];
+  for(let i=0;i<gs.length&&w.length<MISSIONS.length;i+=2){const s=gs.slice(i,i+2);w.push({i:w.length,m:MISSIONS[w.length],gs:s,final:s.length===2&&s.every(g=>!g.sched)});}
+  return w;
+}
+function teamPids(t){return(t.players||[]).map(pm=>pm.pid||pm).filter(pid=>players.some(p=>p.id===pid)&&!isGoalie(pid));}
+function missionEval(w,t){
+  const M=teamPids(t),gs=w.gs.filter(g=>gStarted(g)),rec=(g,pid)=>(g.records||[]).find(r=>r.playerId===pid);
+  const att=g=>M.filter(pid=>attended(g,pid)),sum=f=>gs.reduce((n,g)=>n+M.reduce((k,pid)=>{const r=rec(g,pid);return k+(r?f(r,pid):0);},0),0);
+  const pct=(a,b)=>b?Math.round(a/b*100):0;
+  const pR=pct(w.gs.reduce((n,g)=>n+M.filter(pid=>rsvpOk(g,pid)).length,0),M.length*2);
+  const nAtt=gs.reduce((n,g)=>n+att(g).length,0);
+  const pS=pct(gs.reduce((n,g)=>n+att(g).filter(pid=>selfOnTime(g,pid)).length,0),nAtt),pV=pct(gs.reduce((n,g)=>n+att(g).filter(pid=>(g.mvpBy||{})[pid]).length,0),nAtt);
+  const season=attGames(games);
+  let val=0,goal=0,txt='',done=false;
+  switch(w.m.k){
+    case'rsvp':val=pR;goal=80;txt=`${val}% / 80%`;done=val>=goal;break;
+    case'self':val=pS;goal=80;txt=`${val}% / 80%`;done=val>=goal;break;
+    case'vote':val=pV;goal=80;txt=`${val}% / 80%`;done=val>=goal;break;
+    case'scorers':val=M.filter(pid=>gs.some(g=>{const r=rec(g,pid);return r&&((r.goals||0)+(r.pkgoals||0))>0;})).length;goal=5;txt=`${val}명 / 5명`;done=val>=goal;break;
+    case'assists':val=sum(r=>r.assists||0);goal=8;txt=`${val}개 / 8개`;done=val>=goal;break;
+    case'gent':val=sum(r=>r.pim||0);goal=2;txt=`반칙 ${val}회 (2회 이하)`;done=w.final&&val<=goal;break;
+    case'non':val=sum((r,pid)=>players.find(p=>p.id===pid)?.ptype==='비선출'?(r.goals||0)+(r.pkgoals||0):0);goal=3;txt=`${val}골 / 3골`;done=val>=goal;break;
+    case'back':val=M.some(pid=>gs.some(g=>{if(!attended(g,pid))return false;const i=season.findIndex(x=>x.id===g.id),prev=season.slice(Math.max(0,i-3),i);return i>=3&&prev.every(x=>!attended(x,pid));}))?1:0;goal=1;txt=val?'돌아온 팀원 있음':'아직 없음';done=!!val;break;
+    case'first':val=M.some(pid=>gs.some(g=>{const r=rec(g,pid);if(!r||!((r.goals||0)+(r.pkgoals||0)+(r.assists||0)))return false;const i=season.findIndex(x=>x.id===g.id);return i>0&&season.slice(0,i).every(x=>{const q=rec(x,pid);return!q||!((q.goals||0)+(q.pkgoals||0)+(q.assists||0));});}))?1:0;goal=1;txt=val?'첫 포인트 나옴':'아직 없음';done=!!val;break;
+    case'allin':val=Math.min(pR,pS,pV);goal=90;txt=`응답 ${pR}% · 기록 ${pS}% · 투표 ${pV}%`;done=val>=goal;break;
+    case'all':{const g=w.gs[1];val=g&&gStarted(g)?pct(att(g).length,M.length):0;goal=90;txt=`${val}% / 90%`;done=val>=goal;break;}
+  }
+  return{val,goal,txt,done:done&&w.final,sofar:done};
+}
+function missionXpOf(pid){ // 달성한 미션 수
+  if(isGoalie(pid))return 0;
+  const t=getPlayerTeam(pid);if(!t)return 0;
+  return missionWindows().filter(w=>w.final&&w.gs.some(g=>attended(g,pid))&&missionEval(w,t).done).length;
+}
+function renderMission(){
+  const el=document.getElementById('home-mission');if(!el)return;
+  const ws=curSeasonId&&teams.length?missionWindows():[];
+  if(!ws.length){el.innerHTML='';return;}
+  const cur=ws.find(w=>!w.final)||null,past=ws.filter(w=>w.final);
+  const when=w=>w.gs.map(g=>esc(fmtWhen(g).slice(5,10))).join(' · ')+(w.gs.length<2?' · 다음 경기 미정':'');
+  const row=(w,t)=>{const e=missionEval(w,t);return`<div class="ms-team"><span class="team-dot" style="background:${t.color}"></span><b>${esc(t.name)}</b><span>${e.txt}</span>${w.final?`<span class="${e.done?'ok':'no'}">${e.done?'달성':'실패'}</span>`:e.sofar&&w.m.k!=='gent'?'<span class="ok">조건 충족</span>':''}</div>`;};
+  el.innerHTML=`<div class="ms-box">${cur?`<div class="ms-t">팀 미션 ${cur.i+1}/${MISSIONS.length} · ${when(cur)}</div><div class="ms-n">${cur.m.n}</div><div class="ms-d">${cur.m.d}. 두 경기가 끝나면 달성한 팀에 +${XP.mis} XP</div>${teams.map(t=>row(cur,t)).join('')}`:`<div class="ms-t">팀 미션</div><div class="ms-n">이번 시즌 미션이 모두 끝났어요</div>`}
+    ${past.length?`<details class="ms-past"><summary>지난 미션 ${past.length}개</summary>${past.map(w=>`<div><b>${w.i+1}. ${w.m.n}</b> · ${teams.map(t=>`${esc(t.name)} ${missionEval(w,t).done?'달성':'실패'}`).join(' · ')}</div>`).join('')}</details>`:''}</div>`;
+}
 // ── XP · 레벨 · 아바타 ── 참여하면 XP가 쌓이고, 레벨이 오를 때마다 아바타가 장비를 하나씩 입는다 (시즌마다 새로 시작)
 // 지금 앱에 기록이 남는 항목만 계산한다: 출석, 내 기록 입력(경기 다음 날까지), MVP 투표, 골·어시스트, 골리 5실점 이하.
-const XP={att:50,self:30,vote:10,pt:5,ptCap:20,gkMul:1.5,gkGa:10,gkGaMax:5};
+const XP={att:50,self:30,vote:10,rsvp:5,guess:5,rsvpG:7,guessG:8,best:10,mis:30,pt:5,ptCap:20,gkMul:1.5,gkGa:10,gkGaMax:5};
 const LV_STEPS=[50,50,50,50,50,50,50,50,50,50,100,100,100,100,100,100,100,150,150,150,150,150,150,150]; // 24단계 · 합 2,250 XP
 const AV_TIER_KO={rookie:'루키',silver:'실버',gold:'골드'};
 const GEAR={S:['스케이트','헬멧','장갑','스틱','다리 보호구','스타킹','바지','상의 보호구','팔 보호구','유니폼'],
@@ -2110,9 +2251,13 @@ function selfOnTime(g,pid){
 }
 function xpOf(pid,gs){
   const gk=isGoalie(pid),m=gk?XP.gkMul:1;
-  const o={total:0,gp:0,att:0,self:0,vote:0,pts:0,ga:0,nSelf:0,nVote:0,nGa:0};
+  const o={total:0,gp:0,att:0,self:0,vote:0,pts:0,ga:0,nSelf:0,nVote:0,nGa:0,rsvp:0,nRsvp:0,guess:0,nGuess:0,nBest:0,mis:0,nMis:0};
   (gs||[]).forEach(g=>{
-    if(!gStarted(g)||!attended(g,pid))return; // 시작한 경기에 나온 사람만
+    if(!gStarted(g))return;
+    // 경기 전 참여는 출석과 상관없이 (불참 응답도 응답)
+    if(rsvpOk(g,pid)){o.nRsvp++;o.rsvp+=gk?XP.rsvpG:XP.rsvp;}
+    if(guessOk(g,pid)){o.nGuess++;o.guess+=gk?XP.guessG:XP.guess;if(guessBest(g).includes(pid)){o.nBest++;o.guess+=XP.best;}}
+    if(!attended(g,pid))return; // 아래는 경기에 나온 사람만
     o.gp++;o.att+=XP.att*m;
     if(selfOnTime(g,pid)){o.nSelf++;o.self+=XP.self*m;}
     if((g.mvpBy||{})[pid]){o.nVote++;o.vote+=XP.vote*m;}
@@ -2122,7 +2267,8 @@ function xpOf(pid,gs){
       if(gk&&r.ga!=null&&r.ga<=XP.gkGaMax){o.nGa++;o.ga+=XP.gkGa;}
     }
   });
-  o.total=o.att+o.self+o.vote+o.pts+o.ga;
+  if(gs===games){o.nMis=missionXpOf(pid);o.mis=o.nMis*XP.mis;}
+  o.total=o.att+o.self+o.vote+o.pts+o.ga+o.rsvp+o.guess+o.mis;
   return o;
 }
 function lvOf(xp){
@@ -2154,8 +2300,8 @@ function avMoreHtml(pid){
   const row=(k,n,v)=>`<div class="av-row"><span>${k}</span><span>${n}</span><b>+${v}</b></div>`;
   return`<details class="av-more"${avOpen?' open':''} ontoggle="avOpen=this.open"><summary>장비 ${s}/10 · XP 내역</summary><div class="av-in">
     <ol class="av-gear">${gear.map((g,i)=>`<li class="${i<s?'on':i===s?'next':''}">${i<s?'':`Lv.${i+1} `}${g}</li>`).join('')}</ol>
-    ${row('출석',`${x.gp}경기 × ${XP.att*m}`,x.att)}${row('내 기록 입력',`${x.nSelf}번 × ${XP.self*m}`,x.self)}${row('MVP 투표',`${x.nVote}번 × ${XP.vote*m}`,x.vote)}${row('골 · 어시스트',`하나에 ${XP.pt} · 한 경기 최대 ${XP.ptCap}`,x.pts)}${gk?row('5실점 이하',`${x.nGa}경기 × ${XP.gkGa}`,x.ga):''}
-    <p class="av-note">내 기록은 경기 다음 날까지 직접 입력해야 XP가 붙어요.${gk?' 골리는 출석 · 기록 입력 · 투표 XP가 1.5배예요.':''} 레벨은 시즌마다 새로 시작해요.</p></div></details>`;
+    ${row('출석',`${x.gp}경기 × ${XP.att*m}`,x.att)}${row('내 기록 입력',`${x.nSelf}번 × ${XP.self*m}`,x.self)}${row('MVP 투표',`${x.nVote}번 × ${XP.vote*m}`,x.vote)}${row('참석 응답',`${x.nRsvp}번 × ${gk?XP.rsvpG:XP.rsvp}`,x.rsvp)}${row('골 수 맞히기',`${x.nGuess}번 × ${gk?XP.guessG:XP.guess} · 가장 가까움 ${x.nBest}번 × ${XP.best}`,x.guess)}${gk?'':row('팀 미션',`${x.nMis}개 × ${XP.mis}`,x.mis)}${row('골 · 어시스트',`하나에 ${XP.pt} · 한 경기 최대 ${XP.ptCap}`,x.pts)}${gk?row('5실점 이하',`${x.nGa}경기 × ${XP.gkGa}`,x.ga):''}
+    <p class="av-note">내 기록은 경기 다음 날까지 직접 입력해야 XP가 붙어요.${gk?' 골리는 출석 · 기록 입력 · 투표 · 응답 · 맞히기 XP가 1.5배(응답 7 · 맞히기 8)이고 팀 미션은 없어요.':''} 레벨은 시즌마다 새로 시작해요.</p></div></details>`;
 }
 // 새로 얻은 장비 알림: 마지막으로 확인한 레벨을 기기에 기억한다
 function avSeenKey(pid){return`gladius_lv_seen_${curSeasonId}_${pid}`;}
@@ -2600,7 +2746,7 @@ function renderGameList(){
           <button class="btn admin-only" onclick="openRecModal('${g.id}')">${IC.edit}기록 관리</button>
           <button class="btn admin-only" onclick="requestRecords('${g.id}')">${IC.horn}기록 요청</button>
         </div>
-        ${selfStatusHtml(g)}
+        ${selfStatusHtml(g)}${guessResHtml(g)}
         <div class="game-records">${(teamBlock(g.teamAColor,g.teamAName,recsA)+teamBlock(g.teamBColor,g.teamBName,recsB)+goalieBlock)||'개인 기록 없음'}</div>
         <div class="game-links"><button class="link-del admin-only" onclick="openScoreModal('${g.id}')">${g.sched?'점수 입력':'점수 수정'}</button><button class="link-del admin-only" onclick="removeGame('${g.id}')">경기 삭제</button></div>
       </div>
@@ -2770,7 +2916,7 @@ function authSync(){
   if(window._authUser&&players.length&&!authPid()&&window._authOut)window._authOut().catch(()=>{});
 }
 // 로그인 상태가 바뀌면 '나'에 따라 달라지는 화면을 다시 그린다
-function afterLogin(){
+function afterLogin(){renderPre();
   renderPlayers();
   if(curMvpGameId)renderMvpCandidates();
   afterData();
@@ -2957,7 +3103,7 @@ function tryOpenPending(){
   if(!games.some(x=>x.id===gid)){alert('해당 경기를 찾을 수 없어요. 삭제되었을 수 있습니다.');return;}
   switchTab('games');openSelfModal(gid);
 }
-function afterData(){renderTodo();if(selfGameId)renderSelf();autoPrompt();updateBadgeDot();if(document.getElementById('tab-badges')?.classList.contains('active'))renderBadges();}
+function afterData(){renderTodo();renderPre();renderMission();if(selfGameId)renderSelf();autoPrompt();updateBadgeDot();if(document.getElementById('tab-badges')?.classList.contains('active'))renderBadges();}
 
 // ── 내 기록 입력 모달 ──
 function loadSelfVals(g,me){
@@ -3217,7 +3363,7 @@ function autoPrompt(){
   else{try{if(localStorage.getItem(key))return;localStorage.setItem(key,'1');}catch(e){return;}}
   openSelfModal(g.id);
 }
-setInterval(()=>{renderTodo();autoPrompt();},60000);
+setInterval(()=>{renderTodo();renderPre();renderMission();autoPrompt();},60000);
 
 // ── MVP 투표 ──
 let curMvpGameId=null;
