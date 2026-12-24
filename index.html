@@ -2483,7 +2483,7 @@ function pollTop(v){
 // ══ 슛 연습 (미니게임) ══ 손가락으로 퍽을 밀어 쏜다. 방향=좌우, 민 길이=높이, 민 속도=슛 속도. 하루 3판 · 5발씩. XP 없음.
 // 골리는 우리 골리 회원 캐릭터(XP가 높을수록 어렵고 점수 배율이 높다). 내 레벨이 높으면 슛이 빠르고 정확하다.
 // 저장: seasons/{시즌} 문서의 shoot.dYYYYMMDD.{선수}={s:그날 최고 점수,n:한 판 수}. 순위는 날마다의 최고 점수를 더한다.
-const SH={W:360,H:520,gl:45,gr:315,gt:70,gb:240,py:455,rounds:3,shots:5,clock:5}; // 골대를 가깝게: 폭 270 · 높이 170
+const SH={W:360,H:520,gl:45,gr:315,gt:70,gb:240,py:455,rounds:3,shots:5,clock:8}; // 골대를 가깝게: 폭 270 · 높이 170
 let sh=null,shView='pick',shTab='day',shImg={};
 function shootData(){const s=seasons.find(x=>x.id===curSeasonId);return(s&&s.shoot)||{};}
 function shootDay(key,pid){const v=(shootData()[key]||{})[pid];return v&&typeof v==='object'?{s:+v.s||0,n:+v.n||0}:{s:0,n:0};}
@@ -2543,7 +2543,7 @@ function shootRender(){
       <div class="modal-foot"><button class="btn" onclick="shootClose()">닫기</button><button class="btn btn-primary" style="flex:2" onclick="shView='pick';shootRender()">${left?'한 판 더':'순위 보기'}</button></div>${shootRankHtml()}`;
     return;
   }
-  body.innerHTML=`<div class="sh-info"><b>누른 채 좌우로</b> 퍽이 손가락을 따라와요(디크 · 골리를 속이고 바로 쏘면 +30) · <b>위로 밀기</b> 슛(길게 밀수록 높게, 빠르게 밀수록 빠르게) · <b>당겼다 밀기</b> 슬랩샷(훨씬 빠르지만 흔들림, +20). 슛마다 5초, 4·5번째 슛에는 수비수가 나와요.<br>내 장비 보너스 <b>Lv.${b.lv}</b> · 슛 속도 +${Math.round((b.pow-1)*100)}% · 정확도 +${Math.round((1-b.acc)*100)}%<br>오늘 남은 판 <b>${left}/${SH.rounds}</b> · 오늘 최고 <b>${today.s}</b>점</div>
+  body.innerHTML=`<div class="sh-info"><b>누른 채 좌우로</b> 퍽이 손가락을 따라와요(디크 · 골리를 속이고 바로 쏘면 +30) · <b>위로 밀기</b> 슛(길게 밀수록 높게, 빠르게 밀수록 빠르게) · <b>당겼다 밀기</b> 슬랩샷(훨씬 빠르지만 흔들림, +20). 슛마다 8초, 4·5번째 슛에는 수비수가 나와요.<br>내 장비 보너스 <b>Lv.${b.lv}</b> · 슛 속도 +${Math.round((b.pow-1)*100)}% · 정확도 +${Math.round((1-b.acc)*100)}%<br>오늘 남은 판 <b>${left}/${SH.rounds}</b> · 오늘 최고 <b>${today.s}</b>점</div>
     ${shootPuckHtml(b.lv)}
     ${shootGoalies().map((g,i)=>`<button type="button" class="sh-g" ${left?'':'disabled'} onclick="shootStart(${i})"><img src="${g.src}" alt=""/><div><b>${esc(g.name)}</b><span>Lv.${g.lv} · ${shootDiff(g.d)}</span></div><em>×${shootMul(g.d).toFixed(1)}</em></button>`).join('')}
     ${left?'':'<div class="sh-info">오늘 판을 다 했어요. 내일 다시 3판이 생겨요.</div>'}${shootRankHtml()}`;
