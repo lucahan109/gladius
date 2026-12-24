@@ -389,7 +389,7 @@ tr:last-child td{border-bottom:none}
 .self-status .ss-names{margin-top:8px;font-size:16px;line-height:1.5}
 .self-status.ok{border-left-color:var(--green);background:#EAF6EE;color:#0E5C2F}
 .bd-svg{display:block;max-width:100%;height:auto}
-.pcard{margin:0 auto 10px;max-width:340px}
+.pcard{margin:0 auto 10px;max-width:340px;position:relative}
 .me-card{background:var(--white);border:1.5px solid var(--border);border-radius:8px;padding:14px;margin:0 0 14px}
 .me-head{display:flex;align-items:center;gap:8px;margin-bottom:12px;font-size:17px;min-width:0}.me-head b{flex-shrink:0}.me-name{font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.me-head .self-link{margin-left:auto;flex-shrink:0;font-size:14px}
 .me-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}.me-btns .btn{min-height:48px;font-size:16px;padding:8px 6px}
@@ -413,7 +413,7 @@ tr:last-child td{border-bottom:none}
 .home-fold .ms-box{border:none;padding:0;margin:0 0 14px}
 .help-list{margin:0;padding-left:20px;font-size:16px;line-height:1.55}.help-list li{margin-bottom:6px}
 .hm-top{display:flex;gap:12px;align-items:center}
-.hm-top>.avm{width:76px;flex-shrink:0;border-radius:8px;border:1.5px solid var(--border);background:linear-gradient(180deg,#F5F9FD 0%,var(--ice) 70%,#D3DFEE 70%,#E1EAF5 100%);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.hm-top>.avm{width:116px;flex-shrink:0;border-radius:10px;border:1.5px solid var(--border);background:linear-gradient(180deg,#F5F9FD 0%,var(--ice) 70%,#D3DFEE 70%,#E1EAF5 100%);cursor:pointer;-webkit-tap-highlight-color:transparent}
 .hm-gap{font-size:15px;color:var(--muted)}
 .hm-g{font-size:14px;font-weight:800;color:var(--muted);margin:14px 0 6px}
 .hm-list{display:grid;grid-template-columns:1fr 1fr;gap:6px}
@@ -456,6 +456,10 @@ tr:last-child td{border-bottom:none}
 .avm-brr{top:50%;width:9%;aspect-ratio:1/2;background:#3F86CC;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 20' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 2l-2 3 2 3-2 3 2 3-2 3'/%3E%3Cpath d='M8 5l-2 3 2 3-2 3'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 20' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 2l-2 3 2 3-2 3 2 3-2 3'/%3E%3Cpath d='M8 5l-2 3 2 3-2 3'/%3E%3C/svg%3E") center/contain no-repeat;opacity:0;animation:avbrr 2.6s linear infinite}
 .avm-brr.l{left:7%}.avm-brr.r{right:7%;transform:scaleX(-1)}
 @keyframes avbrr{0%,50%,90%,100%{opacity:0}54%,86%{opacity:1}}
+.pc-av{position:absolute;left:61.11%;top:7.5%;width:34.82%;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.pc-av .avm{overflow:visible;background:none;border:0}
+.pcard .pc-av img{box-shadow:none;border-radius:0}
+.pc-av .avm-snow,.pc-av .avm-brr{background:#fff}
 /* 레벨 업: 새 모습이 움츠렸다가 번쩍 하고 튀어나온다 */
 .lvup-pair figure{position:relative}
 .lvup-pair figure:last-child .avm-in{animation:lvpop 1.1s .35s cubic-bezier(.3,.8,.4,1) 1 both,avbreathe 2.6s 1.5s ease-in-out infinite}
@@ -1727,7 +1731,7 @@ function cardTier(n){return n>=15?'gold':n>=10?'silver':n>=5?'bronze':'plain';}
 function cardBadgeCount(sts){return sts.filter(x=>x.b.cat==='shot'||x.b.cat==='fun').length;} // 카드 테두리는 순간·재미 배지 31개로만 센다
 const CARD_TIER_KO={gold:'GOLD',silver:'SILVER',bronze:'BRONZE',plain:'ROOKIE'};
 // 선수 카드 1080×1440
-async function drawPlayerCard(pid,noSvg){
+async function drawPlayerCard(pid,noSvg,noAv){ // noAv: 화면용 — 캐릭터 자리를 비워 두고 그 위에 움직이는 캐릭터를 겹친다
   await cvFonts();
   const p=players.find(x=>x.id===pid);if(!p)return null;
   const s=statsOf(pid,games),t=getPlayerTeam(pid),sts=badgeStates(pid,games).filter(x=>x.earned),st=streakOf(pid,games);
@@ -1748,7 +1752,7 @@ async function drawPlayerCard(pid,noSvg){
   let avLv=null,avStar=0;
   if(curSeasonId){
     const LL=lvOf(xpOf(pid,games).total),lv=LL.lv;avStar=LL.star;
-    try{const av=await cvImg(avSrc(pid,lv));ctx.drawImage(av,660,108,376,526);avLv=lv;}catch(e){}
+    if(noAv)avLv=lv;else try{const av=await cvImg(avSrc(pid,lv));ctx.drawImage(av,660,108,376,526);avLv=lv;}catch(e){}
   }
   // 칭호
   {const ttl=titleOf(pid);if(ttl){ctx.font=`800 34px ${F_TXT}`;const w=ctx.measureText(ttl).width+48;cvRR(ctx,84,58,w,56,28);ctx.fillStyle='#fff';ctx.fill();cvText(ctx,ttl,84+w/2,98,{font:`800 34px ${F_TXT}`,align:'center',fill:CV.ink});}}
@@ -1900,10 +1904,12 @@ function pcardFill(pid,elId){
   elId=elId||'pcard-'+pid;
   const el=document.getElementById(elId);if(!el)return;
   const key=pcardKey(pid),hit=pcardCache[pid];
-  if(hit&&hit.key===key){el.innerHTML=`<img src="${hit.url}" alt="선수 카드 · ${avAlt(pid,lvOf(xpOf(pid,games).total).lv)}"/>`;return;}
-  const put=url=>{pcardCache[pid]={key,url};const e2=document.getElementById(elId);if(e2)e2.innerHTML=`<img src="${url}" alt="선수 카드"/>`;};
+  // 카드 그림(캐릭터 없이) 위에 움직이는 캐릭터를 같은 자리(660,108 · 376×526 / 1080×1440)에 겹친다. 저장·공유용 그림에는 캐릭터가 그려져 있다
+  const html=url=>`<img src="${url}" alt="선수 카드"/>${curSeasonId?`<span class="pc-av">${avM(pid,lvOf(xpOf(pid,games).total).lv,`onclick="this.classList.add('jump')" onanimationend="if(event.animationName==='avjump')this.classList.remove('jump')"`)}</span>`:''}`;
+  if(hit&&hit.key===key){if(el.dataset.k!==key||!el.querySelector('.pc-av,img')){el.dataset.k=key;el.innerHTML=html(hit.url);}return;}
+  const put=url=>{pcardCache[pid]={key,url};const e2=document.getElementById(elId);if(e2){e2.dataset.k=key;e2.innerHTML=html(url);}};
   const fail=why=>{const e2=document.getElementById(elId);if(e2)e2.innerHTML=`<div class="pcard-ph" style="flex-direction:column;gap:6px;padding:16px;text-align:center">카드를 만들지 못했어요<span style="font-size:13px;font-weight:500;opacity:.85">${esc(String(why).slice(0,80))}</span></div>`;};
-  const attempt=async noSvg=>{const c=await cvWait(drawPlayerCard(pid,noSvg),9000);if(!c)throw new Error('no canvas');return c.toDataURL('image/jpeg',.9);};
+  const attempt=async noSvg=>{const c=await cvWait(drawPlayerCard(pid,noSvg,true),9000);if(!c)throw new Error('no canvas');return c.toDataURL('image/jpeg',.9);};
   attempt(false).then(put).catch(()=>attempt(true).then(put).catch(e=>fail(e&&e.message||e)));
 }
 // ── 주간 타이틀 ── 월요일~일요일 기준. 이번 주 기록이 아직 없으면 지난 주를 보여준다.
