@@ -2279,13 +2279,16 @@ function lvOf(xp){
 }
 let avOpen=false; // 'XP 내역'을 펼쳐 둔 상태를 화면이 다시 그려져도 유지
 function gearOf(pid){return GEAR[isGoalie(pid)?'G':'S'];}
-function avStage(lv){return Math.min(Math.max(lv,0),10);}
-// 그림 파일: avatar/s00~s10 (스케이터), avatar/g02~g10 (골리 · 0~1단계는 스케이터와 같은 그림)
+function avStage(lv){return Math.min(Math.max(lv,0),24);}
+// 실버(Lv.11~17) · 골드(Lv.18~24)로 바뀌는 장비 순서
+const TIER_GEAR={S:['스케이트','헬멧','장갑','스틱','스타킹','바지','유니폼'],G:['스케이트','마스크','블로커','캐처','스틱','레그 패드','유니폼']};
+function gearName(pid,lv){const gk=isGoalie(pid);return lv<=10?GEAR[gk?'G':'S'][lv-1]:`${lv<=17?'실버':'골드'} ${TIER_GEAR[gk?'G':'S'][lv<=17?lv-11:lv-18]}`;}
+// 그림 파일: avatar/s00~s24 (스케이터), avatar/g02~g24 (골리 · 0~1단계는 스케이터와 같은 그림). 11~17 실버, 18~24 골드
 function avSrc(pid,lv){const s=avStage(lv);return`avatar/${isGoalie(pid)&&s>=2?'g':'s'}${String(s).padStart(2,'0')}.png`;}
-function avAlt(pid,lv){const s=avStage(lv);return s?`아바타: ${gearOf(pid).slice(0,s).join(', ')} 착용`:'아바타: 내복 차림';}
+function avAlt(pid,lv){const s=Math.min(Math.max(lv,0),10);return!s?'아바타: 내복 차림':lv<=10?`아바타: ${gearOf(pid).slice(0,s).join(', ')} 착용`:`아바타: 장비 모두 착용, ${lv<=17?`실버 장비 ${lv-10}개`:`실버 장비 ${24-lv}개 · 골드 장비 ${lv-17}개`}`;}
 function avBoxHtml(pid){
   const x=xpOf(pid,games),L=lvOf(x.total),gear=gearOf(pid);
-  const next=L.lv<10?`다음 장비 <b>${gear[L.lv]}</b>`:L.lv<24?`다음 <b>${L.lv<17?`실버 장비 ${L.lv-9}/7`:`골드 장비 ${L.lv-16}/7`}</b>`:'<b>최고 레벨</b>';
+  const next=L.lv<24?`다음 장비 <b>${gearName(pid,L.lv+1)}</b>`:'<b>최고 레벨</b>';
   const pct=L.step?Math.round(L.into/L.step*100):100;
   return`<div class="av-box">
     <div class="av-info">
@@ -2296,9 +2299,9 @@ function avBoxHtml(pid){
     </div></div>`;
 }
 function avMoreHtml(pid){
-  const x=xpOf(pid,games),L=lvOf(x.total),gear=gearOf(pid),s=avStage(L.lv),gk=isGoalie(pid),m=gk?XP.gkMul:1;
+  const x=xpOf(pid,games),L=lvOf(x.total),gear=gearOf(pid),s=Math.min(L.lv,10),gk=isGoalie(pid),m=gk?XP.gkMul:1;
   const row=(k,n,v)=>`<div class="av-row"><span>${k}</span><span>${n}</span><b>+${v}</b></div>`;
-  return`<details class="av-more"${avOpen?' open':''} ontoggle="avOpen=this.open"><summary>장비 ${s}/10 · XP 내역</summary><div class="av-in">
+  return`<details class="av-more"${avOpen?' open':''} ontoggle="avOpen=this.open"><summary>${L.lv<=10?`장비 ${s}/10`:L.lv<=17?`실버 장비 ${L.lv-10}/7`:`골드 장비 ${L.lv-17}/7`} · XP 내역</summary><div class="av-in">
     <ol class="av-gear">${gear.map((g,i)=>`<li class="${i<s?'on':i===s?'next':''}">${i<s?'':`Lv.${i+1} `}${g}</li>`).join('')}</ol>
     ${row('출석',`${x.gp}경기 × ${XP.att*m}`,x.att)}${row('내 기록 입력',`${x.nSelf}번 × ${XP.self*m}`,x.self)}${row('MVP 투표',`${x.nVote}번 × ${XP.vote*m}`,x.vote)}${row('참석 응답',`${x.nRsvp}번 × ${gk?XP.rsvpG:XP.rsvp}`,x.rsvp)}${row('골 수 맞히기',`${x.nGuess}번 × ${gk?XP.guessG:XP.guess} · 가장 가까움 ${x.nBest}번 × ${XP.best}`,x.guess)}${gk?'':row('팀 미션',`${x.nMis}개 × ${XP.mis}`,x.mis)}${row('골 · 어시스트',`하나에 ${XP.pt} · 한 경기 최대 ${XP.ptCap}`,x.pts)}${gk?row('5실점 이하',`${x.nGa}경기 × ${XP.gkGa}`,x.ga):''}
     <p class="av-note">내 기록은 경기 다음 날까지 직접 입력해야 XP가 붙어요.${gk?' 골리는 출석 · 기록 입력 · 투표 · 응답 · 맞히기 XP가 1.5배(응답 7 · 맞히기 8)이고 팀 미션은 없어요.':''} 레벨은 시즌마다 새로 시작해요.</p></div></details>`;
@@ -2309,7 +2312,7 @@ function avSeen(pid){try{return parseInt(localStorage.getItem(avSeenKey(pid)))||
 function avNewHtml(pid){
   const lv=lvOf(xpOf(pid,games).total).lv,seen=avSeen(pid);
   if(!curSeasonId||lv<=seen)return'';
-  const got=gearOf(pid).slice(Math.min(seen,10),Math.min(lv,10));
+  const got=[];for(let l=seen+1;l<=Math.min(lv,24);l++)got.push(gearName(pid,l));
   const msg=got.length?`새 장비 ${got.length}개 · <b>${got.join(', ')}</b>`:`레벨 업 · <b>Lv.${lv}</b>`;
   return`<div class="av-new" role="status"><span>${msg}</span><button type="button" class="btn" onclick="avAck()">확인</button></div>`;
 }
