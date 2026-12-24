@@ -1837,7 +1837,7 @@ async function drawReportImage(g){
   block('골리',d.gk.map(x=>[d.pn(x.pid),`실점 ${x.ga}`]));
   block('새 배지',fresh.map(x=>[`${d.pn(x.pid)} — ${x.list.map(b=>b.b.name+(b.b.cat==='tier'?' '+BD_TIER_KO[b.tier]:'')).join(', ')}`,'']));
   block('연속 출석',stx.map(x=>[d.pn(x.pid),`${x.n}경기`]));
-  block('한 줄 평',cms.map(x=>[`ㅇㅇ  ${x.text}`,x.n>1?`개추 ${x.n}`:'']));
+  block('한 줄 평',cms.map(x=>[x.text,x.nums]));
   rule();cvText(ctx,`출석 ${d.att.length}명 · 기록 입력 ${d.entered}명`,60,y+10,{font:`600 34px ${F_TXT}`,fill:'#C9CED3'});
   return c;
 }
@@ -2334,6 +2334,8 @@ function renderPre(){
   const el=document.getElementById('home-pre');if(el)el.innerHTML=html;
 }
 // 경기 카드, 결과 바로 아래: 한 줄 평(고른 사람 등번호)과 행운의 퍽
+// 로그인한 내가 이 경기 기록을 이미 넣었는지 (넣었으면 버튼이 '내 기록 수정'으로 바뀐다)
+function selfDid(g){const me=getMe();return !!me&&(!!(g.selfAt||{})[me]||(g.records||[]).some(r=>r.playerId===me));}
 function gameTalkHtml(g){
   const cm=gameCmts(g),lk=g.lucky&&players.some(p=>p.id===g.lucky)?g.lucky:null;
   if(!cm.length&&!lk)return'';
@@ -3176,7 +3178,7 @@ function renderGameList(){
       </div>
       <div class="game-body">
         ${gameTalkHtml(g)}
-        <button class="btn ${nowMs()<new Date(g.date+'T00:00:00').getTime()+2*864e5?'btn-me ':''}btn-block" onclick="openSelfModal('${g.id}')">내 기록 입력</button>
+        <button class="btn ${!selfDid(g)&&nowMs()<new Date(g.date+'T00:00:00').getTime()+2*864e5?'btn-me ':''}btn-block" onclick="openSelfModal('${g.id}')">${selfDid(g)?'내 기록 수정':'내 기록 입력'}</button>
         ${g.sched?`<button class="btn btn-primary btn-block admin-only" style="margin-top:8px" onclick="openScoreModal('${g.id}')">경기 점수 입력</button>`:`<button class="btn btn-block" style="margin-top:8px" onclick="openReport('${g.id}')">${IC.trophy}경기 리포트</button>`}
         <div class="game-btns">
           <button class="btn admin-only" onclick="openLineupModal('${g.id}')">${IC.check}출전 체크</button>
@@ -3355,6 +3357,7 @@ function authSync(){
 // 로그인 상태가 바뀌면 '나'에 따라 달라지는 화면을 다시 그린다
 function afterLogin(){renderHomeMe();renderPre();renderFeed();
   renderPlayers();
+  renderGameList(); // '내 기록 입력/수정' 버튼이 로그인한 사람에 따라 달라진다
   if(curMvpGameId)renderMvpCandidates();
   afterData();
 }
