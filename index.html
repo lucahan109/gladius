@@ -2789,8 +2789,11 @@ function shootDraw(a){
   const bg=c.createLinearGradient(0,0,0,GL-36);bg.addColorStop(0,'#0B1220');bg.addColorStop(1,'#1D2B44');c.fillStyle=bg;c.fillRect(0,0,W,GL-36);
   c.fillStyle='rgba(255,255,255,.07)';{const hop=a.phase==='show'&&a.lastR==='goal'?Math.max(0,1-(a.t-a.tShow)/.9):0;if(hop)c.fillStyle='rgba(255,255,255,.2)';for(let i=0;i<70;i++){c.beginPath();c.arc((i*53)%W,40+(i*37)%(GL-90)-(hop?Math.abs(Math.sin(a.t*14+i))*7*hop:0),2.4,0,Math.PI*2);c.fill();}}
   c.strokeStyle='rgba(255,255,255,.16)';c.lineWidth=1;c.beginPath();for(let x=20;x<W;x+=40){c.moveTo(x,34);c.lineTo(x,GL-36);}c.stroke();
-  const ads=[['#18A0A8','GLADIUS'],['#fff','ICE HOCKEY'],['#E8641B','SINCE 2005']];
-  ads.forEach(([col,t],i)=>{c.fillStyle=col;c.fillRect(i*120,GL-36,120,30);c.fillStyle=col==='#fff'?'#D8101E':'#fff';c.font='900 15px Pretendard,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(t,i*120+60,GL-20);});
+  // 광고판: 팀 색(레드 · 화이트 · 블랙). 가운데 흰 판에는 로고를 원래 비율로 넣는다
+  const ads=[['#E60012','#fff','GLADIUS'],['#fff','#14171A','ICE HOCKEY'],['#14171A','#fff','SINCE 2005']],lgo=shImg.logo,lok=lgo&&lgo.complete&&lgo.naturalWidth,lr=lok?lgo.naturalWidth/lgo.naturalHeight:.95;
+  ads.forEach(([bgc,fg,t],i)=>{c.fillStyle=bgc;c.fillRect(i*120,GL-36,120,30);c.fillStyle=fg;c.font='900 15px Pretendard,sans-serif';c.textAlign='center';c.textBaseline='middle';
+    if(i===1&&lok){c.drawImage(lgo,i*120+8,GL-33,24*lr,24);c.fillText(t,i*120+72,GL-20);}else c.fillText(t,i*120+60,GL-20);});
+  c.fillStyle='#E60012';c.fillRect(120,GL-36,1.5,30);c.fillRect(238.5,GL-36,1.5,30);
   c.fillStyle='#F2C230';c.fillRect(0,GL-6,W,6);
   // 얼음: 멀수록 좁아 보이게 (소실점은 골대 위)
   const ice=c.createLinearGradient(0,GL,0,H);ice.addColorStop(0,'#C9DDF0');ice.addColorStop(.35,'#E6F0FA');ice.addColorStop(1,'#F8FBFF');c.fillStyle=ice;c.fillRect(0,GL,W,H-GL);
@@ -2801,7 +2804,11 @@ function shootDraw(a){
   const circ=cx=>{c.strokeStyle='#D8101E';c.lineWidth=2.5;c.beginPath();c.ellipse(cx,GL+118,120,40,0,0,Math.PI*2);c.stroke();c.fillStyle='#D8101E';c.beginPath();c.ellipse(cx,GL+118,10,4,0,0,Math.PI*2);c.fill();
     c.beginPath();for(const sx of[-1,1]){c.moveTo(cx+sx*18,GL+107);c.lineTo(cx+sx*40,GL+107);c.moveTo(cx+sx*20,GL+130);c.lineTo(cx+sx*44,GL+130);}c.stroke();};
   circ(-30);circ(W+30);                                                                                                                             // 엔드존 페이스오프 서클
-  c.save();c.translate(W/2,GL+142);c.transform(1,0,-.0,.42,0,0);c.fillStyle='rgba(30,95,179,.36)';c.font='900 58px Pretendard,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('GLADIUS',0,0);c.restore(); // 얼음 위 로고
+  // 얼음 위 로고: 원래 가로세로 비율 그대로 그린 뒤, 바닥에 누운 것처럼 세로만 눌러 준다
+  c.save();c.translate(W/2,GL+138);c.scale(1,.5);
+  if(lok){const lh=150,lw=lh*lr;c.globalAlpha=.5;c.drawImage(lgo,-lw/2,-lh/2,lw,lh);c.globalAlpha=1;}
+  else{c.fillStyle='rgba(230,0,18,.4)';c.font='900 58px Pretendard,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('GLADIUS',0,0);}
+  c.restore();
   c.fillStyle='#1E5FB3';c.fillRect(0,H-30,W,30);                                                                                                 // 블루라인 (가까워서 두껍다)
   // 골대
   c.fillStyle='rgba(16,24,40,.62)';c.fillRect(SH.gl,SH.gt,SH.gr-SH.gl,GL-SH.gt);
