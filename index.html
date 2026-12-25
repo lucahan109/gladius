@@ -530,6 +530,18 @@ tr:last-child td{border-bottom:none}
 @keyframes shPuck{0%{transform:translate(-46px,16px) scale(1.25);opacity:0}15%{opacity:1}70%{transform:translate(58px,-34px) scale(.6);opacity:1}100%{transform:translate(58px,-34px) scale(.6);opacity:0}}
 @keyframes shPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.035)}}
 @media (prefers-reduced-motion:reduce){.shoot-card,.shoot-card .shoot-g,.shoot-card .shoot-p,.shoot-card .shoot-go{animation:none}.shoot-card .shoot-p{display:none}}
+/* 홈 내 캐릭터 칸: 줄인 모양 (hm2) */
+.hm2 .hm-top{align-items:flex-start}
+.hm2 .av-info{gap:6px}
+.hm2-sub{font-size:14px;color:var(--muted);line-height:1.4}.hm2-sub b{color:var(--text)}
+.hm2-sum{font:inherit;display:flex;align-items:center;gap:6px;width:100%;min-height:34px;padding:4px 0 0;margin-top:2px;border:0;border-top:1px solid var(--border);background:none;font-size:15px;font-weight:800;color:var(--text);cursor:pointer;text-align:left;white-space:nowrap;-webkit-tap-highlight-color:transparent}
+.hm2-sum b{font-family:var(--num);font-size:19px}.hm2-sum em{margin-left:auto;font-style:normal;font-family:var(--num);font-size:17px;color:#0E5C2F;white-space:nowrap}.hm2-sum i{font-style:normal;color:var(--muted);font-size:13px;transition:transform .15s}.hm2-sum[aria-expanded=true] i{transform:rotate(180deg)}
+.hm2-todo{display:flex;flex-direction:column;gap:4px}
+.hm2-chip{font:inherit;display:flex;align-items:center;gap:6px;min-height:34px;padding:3px 10px;border-radius:8px;border:1.5px solid var(--red);background:#FFF3F4;color:var(--text);font-size:15px;font-weight:700;cursor:pointer;text-align:left;min-width:0}
+.hm2-chip span{flex:1;min-width:0}.hm2-chip em{font-style:normal;font-family:var(--num);font-size:17px;color:#B3000E;flex-shrink:0}
+.hm2-ok{font-size:14px;font-weight:800;color:#0E5C2F}
+.hm2-all{margin-top:4px}
+.hm2-all .hm-gap{margin-top:10px}
 /* 에어하키 */
 #air-modal{align-items:stretch}#air-modal .modal{max-height:none;height:100%;border-radius:0;display:flex;flex-direction:column}
 #air-body{flex:1;min-height:0;display:flex;flex-direction:column;overflow-y:auto}
@@ -3568,6 +3580,7 @@ function myChecklist(me){
   }
   return out;
 }
+let hmOpen=false; // 홈 내 캐릭터 칸의 전체 체크 목록을 펼쳤는가
 function renderHomeMe(){
   const el=document.getElementById('home-me');if(!el)return;
   if(!curSeasonId||!players.length){el.innerHTML='';return;}
@@ -3577,13 +3590,16 @@ function renderHomeMe(){
   const gap=i>0?`바로 위 ${esc(grp[i-1].p.name)}와 <b>${grp[i-1].xp-x.total} XP</b> 차 · ${gk?'골리 ':''}${i+1}위`:i===0?`지금 ${gk?'골리 ':''}1위예요`:'첫 경기에 나오면 순위에 올라요';
   const cl=myChecklist(me),todo=cl.flatMap(c=>c.it).filter(t=>!t.na),done=todo.filter(t=>t.ok).length;
   const dx=xpDisp(me,x.total,x),D=lvOf(dx),mood=avMood(me); // 막대는 지난번 본 XP에서 지금 XP까지 차오른다
-  el.innerHTML=`<div class="ms-box"><div class="hm-top">${avM(me,L.lv,`${avEnterAttr(me)}${mood?`data-mood="${mood.k}" `:''}onclick="this.classList.add('jump')" onanimationend="if(event.animationName==='avjump')this.classList.remove('jump');if(event.animationName.indexOf('aventer')===0)this.removeAttribute('data-enter')"`)}
+  // 줄인 모양: 캐릭터 오른쪽에 레벨 · 체크 요약 · 아직 안 한 일만 작은 버튼. 요약 줄을 누르면 전체 목록이 펼쳐진다
+  const left=todo.filter(t=>!t.ok),got=todo.filter(t=>t.ok).reduce((a,t)=>a+t.xp,0),rk=i>=0?` · ${gk?'골리 ':''}${i+1}위`:'';
+  el.innerHTML=`<div class="ms-box hm2"><div class="hm-top">${avM(me,L.lv,`${avEnterAttr(me)}${mood?`data-mood="${mood.k}" `:''}onclick="this.classList.add('jump')" onanimationend="if(event.animationName==='avjump')this.classList.remove('jump');if(event.animationName.indexOf('aventer')===0)this.removeAttribute('data-enter')"`)}
     <div class="av-info">${mood?`<div class="av-say m-${mood.k}">${mood.t}</div>`:''}<div class="av-lv"><b id="hm-lv">${hmLv(D)}</b><span class="av-tot" id="hm-tot">${dx} XP</span></div>
       <div class="av-bar" id="hm-bar" role="progressbar" aria-label="다음 레벨까지 진행" aria-valuemin="0" aria-valuemax="${L.step}" aria-valuenow="${L.into}"><i style="width:${Math.round(D.into/D.step*100)}%"></i></div>
-      <div class="av-xp" id="hm-left">${hmLeft(me,D)}</div>
-      <div class="hm-gap">${gap}</div></div></div>
-    ${cl.length?`<div class="hm-g" style="color:var(--text);font-size:16px">이번 경기 체크 ${done}/${todo.length}</div>`:''}
-    ${cl.map(c=>`<div class="hm-g">${esc(c.h)}</div><div class="hm-list">${c.it.map(t=>t.ok?`<div class="hm-it ok" data-k="${t.k}"><i aria-hidden="true">✓</i><span>${t.t}</span><em>+${t.xp}</em></div>`:t.na?`<div class="hm-it na"><i aria-hidden="true">–</i><span>${t.t}</span><em>+0</em></div>`:`<button type="button" class="hm-it" onclick="${t.go}"><i aria-hidden="true"></i><span>${t.t}</span><em>+${t.xp}</em></button>`).join('')}</div>`).join('')}</div>`;
+      <div class="hm2-sub"><span id="hm-left">${hmLeft(me,D)}</span>${rk}</div>
+      ${cl.length?`<button type="button" class="hm2-sum" aria-expanded="${hmOpen}" onclick="hmOpen=!hmOpen;renderHomeMe()"><span>체크</span> <b>${done}/${todo.length}</b><em>+${got} XP</em><i aria-hidden="true">▾</i></button>
+      ${left.length?`<div class="hm2-todo">${left.map(t=>`<button type="button" class="hm2-chip" onclick="${t.go}"><span>${t.t}</span><em>+${t.xp}</em></button>`).join('')}</div>`:todo.length?'<div class="hm2-ok">✓ 이번 경기 할 일을 다 했어요</div>':''}`:''}</div></div>
+    ${cl.length&&hmOpen?`<div class="hm2-all"><div class="hm-gap">${gap}</div>
+    ${cl.map(c=>`<div class="hm-g">${esc(c.h)}</div><div class="hm-list">${c.it.map(t=>t.ok?`<div class="hm-it ok" data-k="${t.k}"><i aria-hidden="true">✓</i><span>${t.t}</span><em>+${t.xp}</em></div>`:t.na?`<div class="hm-it na"><i aria-hidden="true">–</i><span>${t.t}</span><em>+0</em></div>`:`<button type="button" class="hm-it" onclick="${t.go}"><i aria-hidden="true"></i><span>${t.t}</span><em>+${t.xp}</em></button>`).join('')}</div>`).join('')}</div>`:''}</div>`;
   const en=el.querySelector('.avm[data-enter]');if(en)en.style.setProperty('--ed',`-${en.dataset.enter}ms`);
   hmCheckFx(me,cl);
 }
@@ -3618,7 +3634,7 @@ function hmCheckFx(me,cl){
   const box=document.getElementById('home-me');
   if(document.hidden||!box.offsetParent||document.querySelector('.modal-bg.open'))return;
   const av=box.querySelector('.hm-top .avm');let i=0;
-  hmNew.forEach(k=>{const el=box.querySelector(`.hm-it[data-k="${k}"]`),t=its.find(x=>x.k===k);if(el&&t){el.classList.add('new');if(av)fxFly(`<b>+${t.xp}</b>XP`,el.getBoundingClientRect(),av.getBoundingClientRect(),i++*180);}});
+  hmNew.forEach(k=>{const el=box.querySelector(`.hm-it[data-k="${k}"]`)||box.querySelector('.hm2-sum'),t=its.find(x=>x.k===k);if(el&&t){el.classList.add('new');if(av)fxFly(`<b>+${t.xp}</b>XP`,el.getBoundingClientRect(),av.getBoundingClientRect(),i++*180);}});
   hmNew.clear();
   if(i&&!fxOff())setTimeout(()=>{const a=document.querySelector('#home-me .hm-top .avm');if(a)a.classList.add('jump');},700+i*180);
 }
