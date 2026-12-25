@@ -3169,12 +3169,21 @@ function end(){
 }
 // 조작: 손가락 조금 위에 말렛이 온다(손가락에 가리지 않게)
 function point(e){const r=cv.getBoundingClientRect();pm.tx=(e.clientX-r.left)/r.width*W;pm.ty=(e.clientY-r.top)/r.height*H-(e.pointerType==='touch'?30:0);}
+// 링크 전체가 한 화면에 들어오게 줄인다. 실제로 보이는 화면 높이(주소창 · 아래 막대를 뺀 높이)를 기준으로 잰다
+let fitOn=false;
+function fit(){
+  const st=$('air-stage'),body=$('air-body');if(!st||!body||view!=='play')return;
+  const vv=window.visualViewport,vh=Math.min(vv?vv.height:1e9,window.innerHeight||1e9,document.documentElement.clientHeight||1e9),top=st.getBoundingClientRect().top-(vv?vv.offsetTop:0);
+  const room=Math.min(body.clientHeight,vh-top-22);
+  if(room>120)st.style.maxWidth=Math.max(150,Math.min(420,Math.floor(room*W/H)))+'px';
+}
 function start(){
   const me=getMe(),body=$('air-body');if(!me||!body)return;
   view='play';
   body.innerHTML=`<div class="air-stage" id="air-stage"><canvas class="air-cv" id="air-cv" width="${W*2}" height="${H*2}" style="aspect-ratio:${W}/${H}" aria-label="에어하키 테이블. 아래쪽 빨간 말렛을 손가락으로 끌어 퍽을 치세요"></canvas><div class="air-panel" id="air-panel"></div></div>`;
   cv=$('air-cv');c=cv.getContext('2d');panel=$('air-panel');
-  const room=body.clientHeight;if(room>200)$('air-stage').style.maxWidth=Math.min(420,Math.floor(room*W/H))+'px';   // 화면 높이에 맞춰 줄인다
+  body.scrollTop=0;fit();setTimeout(fit,350);
+  if(!fitOn){fitOn=true;addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,300));if(window.visualViewport)visualViewport.addEventListener('resize',fit);}
   if(!logo){logo=new Image();logo.src='logo.svg';}
   cv.onpointerdown=e=>{e.preventDefault();try{cv.setPointerCapture(e.pointerId);}catch(_){}point(e);};
   cv.onpointermove=e=>{if(e.pointerType==='mouse'||e.buttons||e.pressure>0){e.preventDefault();point(e);}};
