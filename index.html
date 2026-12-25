@@ -4805,6 +4805,7 @@ async function selfAbsent(){
 // ── 홈: 내가 아직 입력 안 한 경기 알림 ──
 // 경기 당일 알림: 경기 시작 시각부터 다음 날 자정까지, 아직 본인 기록이 없는 사람에게
 // 홈 배너와 (기기당 경기마다 한 번) 입력 창을 띄운다. 기록 요청을 보낸 경기는 기간 제한 없이 배너 유지.
+const REC_START='2026-12-23'; // 개인 기록은 이 날짜 경기부터 받는다. 그 전 경기는 입력 알림(홈 배너 · 자동 창)을 띄우지 않는다
 function inPromptWindow(g){
   // 경기 시작부터 다음 경기 당일 0시 전까지 (다음 경기가 없으면 일주일)
   const n=nowMs(),next=games.filter(x=>x.id!==g.id&&x.date>g.date).map(x=>x.date).sort()[0];
@@ -4827,7 +4828,7 @@ function dayWord(g){
 function todoGames(){
   const me=getMe();
   if(!curSeasonId||!players.length)return[];
-  return games.filter(g=>(inPromptWindow(g)&&needsMine(g,me))||(me&&g.reqAt&&gamePending(g).pending.includes(me)));
+  return games.filter(g=>g.date>=REC_START&&((inPromptWindow(g)&&needsMine(g,me))||(me&&g.reqAt&&gamePending(g).pending.includes(me))));
 }
 function renderTodo(){
   const el=document.getElementById('home-todo');if(!el)return;
@@ -4838,7 +4839,7 @@ function autoPrompt(){
   if(document.querySelector('.modal-bg.open'))return;
   const me=getMe();
   // 자동으로 뜨는 창은 경기 다음 날까지만, 배너는 다음 경기 당일 전까지
-  const g=games.find(x=>inPromptWindow(x)&&nowMs()<new Date(x.date+'T00:00:00').getTime()+2*864e5&&needsMine(x,me));
+  const g=games.find(x=>x.date>=REC_START&&inPromptWindow(x)&&nowMs()<new Date(x.date+'T00:00:00').getTime()+2*864e5&&needsMine(x,me));
   if(!g)return;
   const key='gladius_prompted_'+g.id;
   if(PREVIEW_ALARM){if(window._pvShown)return;window._pvShown=true;}
