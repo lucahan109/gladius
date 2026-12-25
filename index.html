@@ -85,10 +85,10 @@ body:not(.admin) .game-btns{display:none}
 #conn-label{font-size:14px;color:var(--silver)}
 
 /* ── 시즌 선택 ── */
-.season-bar{background:var(--panel);padding:10px 16px;display:flex;align-items:center;gap:8px}
+.season-bar{background:var(--panel);padding:6px 16px;display:flex;align-items:center;gap:8px}
 .season-label{font-size:16px;font-weight:700;color:var(--silver);flex-shrink:0}
-.season-select{flex:1;min-width:0;height:48px;padding:0 10px;font-size:18px;font-weight:700;border:none;border-radius:6px;background:var(--white);color:var(--text);outline:none;cursor:pointer}
-.btn-new-season{height:48px;padding:0 12px;font-size:15px;font-weight:700;border:1.5px solid #4A525C;border-radius:6px;background:transparent;color:#fff;cursor:pointer;white-space:nowrap;flex-shrink:0}
+.season-select{flex:1;min-width:0;height:38px;padding:0 10px;font-size:16px;font-weight:700;border:none;border-radius:6px;background:var(--white);color:var(--text);outline:none;cursor:pointer}
+.btn-new-season{height:38px;padding:0 12px;font-size:15px;font-weight:700;border:1.5px solid #4A525C;border-radius:6px;background:transparent;color:#fff;cursor:pointer;white-space:nowrap;flex-shrink:0}
 .btn-new-season.danger{color:#FF7A82}
 
 /* ── 하단 탭 ── */
@@ -544,6 +544,13 @@ tr:last-child td{border-bottom:none}
 .hm2-all .hm-gap{margin-top:10px}
 /* 운영자용 암호 · 접속 현황 */
 .pws-no{display:flex;flex-wrap:wrap;gap:6px}.pws-no span{font-size:15px;font-weight:700;border:1.5px solid var(--border);border-radius:14px;padding:3px 10px;background:var(--bg)}
+/* 접어 두는 줄: 통계 '이번 주 1위' · 배지 묶음 */
+.wk-fold>summary,.bd-fold>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.wk-fold>summary::-webkit-details-marker,.bd-fold>summary::-webkit-details-marker{display:none}
+.wk-fold>summary::after,.bd-fold>summary::after{content:'펼치기';font-size:14px;font-weight:700;font-style:normal;color:var(--muted);text-decoration:underline;margin-left:auto;white-space:nowrap}
+.wk-fold[open]>summary::after,.bd-fold[open]>summary::after{content:'접기'}
+.wk-fold>summary h3{margin:0}.wk-fold[open]>summary{margin-bottom:12px}
+.bd-fold>summary{padding-top:8px;padding-bottom:8px}
 /* 에어하키 */
 #air-modal{align-items:stretch}#air-modal .modal{max-height:none;height:100%;border-radius:0;display:flex;flex-direction:column}
 #air-body{flex:1;min-height:0;display:flex;flex-direction:column;overflow-y:auto}
@@ -888,10 +895,10 @@ button.it{font:inherit;color:inherit;cursor:pointer;width:100%;position:relative
     <div id="home-todo"></div>
     <div id="home-gnews"></div>
     <div id="home-me"></div>
+    <div id="home-pre"></div>
     <div id="home-mlink"></div>
     <div id="home-shoot"></div>
     <div id="home-air"></div>
-    <div id="home-pre"></div>
   </div>
 </section>
 
@@ -959,7 +966,7 @@ button.it{font:inherit;color:inherit;cursor:pointer;width:100%;position:relative
 <section id="tab-stats" class="section">
   <div id="stats-no-season" class="empty" style="display:none">시즌을 먼저 선택하거나 만들어 주세요</div>
   <div id="stats-content" style="display:none">
-    <div class="stat-grid four">
+    <div class="stat-grid four" style="display:none">
       <div class="stat-box"><div class="num" id="st-p">0</div><div class="lbl">선수</div></div>
       <div class="stat-box"><div class="num" id="st-g">0</div><div class="lbl">경기</div></div>
       <div class="stat-box"><div class="num" id="st-t">0</div><div class="lbl">팀</div></div>
@@ -973,8 +980,8 @@ button.it{font:inherit;color:inherit;cursor:pointer;width:100%;position:relative
       <div class="stat-box"><div class="num txt" id="h-hot">-</div><div class="lbl">이번 주 핫</div></div>
     </div>
     <div class="dash-grid">
-      <div class="dash-card wk-card"><h3 id="dash-hot-h">이번 주 1위</h3><div id="dash-hot"></div></div>
       <div class="dash-card wk-card"><h3 id="dash-month-h">월간 시상</h3><div id="dash-month"></div></div>
+      <details class="dash-card wk-card wk-fold"><summary><h3 id="dash-hot-h">이번 주 1위</h3></summary><div id="dash-hot"></div></details>
       <div class="dash-card" hidden><h3>득점 TOP 5</h3><div id="dash-scorers"></div></div>
       <div class="dash-card" hidden><h3>어시스트 TOP 5</h3><div id="dash-assists"></div></div>
       <div class="dash-card" hidden><h3>배지 TOP 5</h3><div id="dash-badges"></div></div>
@@ -983,9 +990,7 @@ button.it{font:inherit;color:inherit;cursor:pointer;width:100%;position:relative
     <div class="card"><div class="card-title">시즌 MVP 순위</div><div id="dash-mvp-rank"></div></div>
     </div>
     <div class="sub-tabs">
-      <button class="sub-tab on" onclick="switchSub('log')">경기 기록</button>
-      <button class="sub-tab" onclick="switchSub('power')">파워 랭킹</button>
-      <button class="sub-tab" onclick="switchSub('badge')">배지</button>
+      <button class="sub-tab on" onclick="switchSub('power')">파워 랭킹</button>
       <button class="sub-tab" onclick="switchSub('attend')">출석</button>
       <button class="sub-tab" onclick="switchSub('scorers')">득점</button>
       <button class="sub-tab" onclick="switchSub('assists')">어시</button>
@@ -1000,8 +1005,8 @@ button.it{font:inherit;color:inherit;cursor:pointer;width:100%;position:relative
       <div class="tbl-wrap" id="sub-attend" style="display:none"></div>
       <div class="tbl-wrap" id="sub-goalie" style="display:none"></div>
       <div class="tbl-wrap" id="sub-badge" style="display:none"></div>
-      <div class="tbl-wrap" id="sub-power" style="display:none"></div>
-      <div class="tbl-wrap" id="sub-log"></div>
+      <div class="tbl-wrap" id="sub-power"></div>
+      <div class="tbl-wrap" id="sub-log" style="display:none"></div>
     </div>
   </div>
 </section>
@@ -1736,6 +1741,7 @@ function bdFresh(unseen,key){
   if(document.hidden||(el&&!el.offsetParent))return false;
   bdFxDone.add(key);return true;
 }
+const bdOpen={fun:false,title:false}; // 배지 탭에서 펼쳐 둔 묶음
 function renderBadges(){
   const el=document.getElementById('badge-body');if(!el)return;
   if(!curSeasonId||!players.length){el.innerHTML='<div class="empty">시즌과 선수가 있어야 배지가 보여요</div>';return;}
@@ -1745,13 +1751,13 @@ function renderBadges(){
   const unseen=bdWho===me?bdUnseen(me):[];
   const got=sts.filter(s=>s.earned).length;
   const opts=[...players].sort((a,b)=>(parseInt(a.number)||999)-(parseInt(b.number)||999)).map(p=>`<option value="${p.id}" ${p.id===bdWho?'selected':''}>#${esc(p.number)} ${esc(p.name)}${p.id===me?' (나)':''}</option>`).join('');
-  const sec=cat=>{const list=sts.filter(s=>s.b.cat===cat);return`<div class="bd-sec"><div class="bd-sec-t">${BD_CAT[cat][0]}<span>${list.filter(s=>s.earned).length}/${list.length}${BD_CAT[cat][1]?' · '+BD_CAT[cat][1]:''}</span></div><div class="bd-grid${cat==='title'?' dark':''}">${list.map(s=>`<button class="bd-cell${s.earned?'':' locked'}${bdFresh(unseen,s.key)?' fresh':''}" onclick="openBadge('${s.b.id}')">${badgeDraw(s,{isNew:unseen.includes(s.key)})}<span class="bd-n">${esc(s.b.name)}</span><span class="bd-s">${badgeSub(s)}</span></button>`).join('')}</div></div>`;};
-  const rank=badgeRanking().slice(0,5);
+  const sec=cat=>{const list=sts.filter(s=>s.b.cat===cat),fold=cat==='fun'||cat==='title',op=fold&&(bdOpen[cat]||list.some(s=>bdFresh(unseen,s.key)));return`<${fold?`details class="bd-sec bd-fold"${op?' open':''} ontoggle="bdOpen.${cat}=this.open"`:'div class="bd-sec"'}><${fold?'summary':'div'} class="bd-sec-t">${BD_CAT[cat][0]}<span>${list.filter(s=>s.earned).length}/${list.length}${BD_CAT[cat][1]?' · '+BD_CAT[cat][1]:''}</span></${fold?'summary':'div'}><div class="bd-grid${cat==='title'?' dark':''}">${list.map(s=>`<button class="bd-cell${s.earned?'':' locked'}${bdFresh(unseen,s.key)?' fresh':''}" onclick="openBadge('${s.b.id}')">${badgeDraw(s,{isNew:unseen.includes(s.key)})}<span class="bd-n">${esc(s.b.name)}</span><span class="bd-s">${badgeSub(s)}</span></button>`).join('')}</div></${fold?'details':'div'}>`;};
+  const rank=badgeRanking().slice(0,10);
   el.innerHTML=`<div class="bd-who"><label for="bd-who">누구 배지</label><select id="bd-who" onchange="bdWho=this.value;renderBadges()">${opts}</select></div>
-    ${me&&players.some(p=>p.id===me)?'':'<div class="hint-box" style="margin:0 16px 10px">경기 탭에서 “내 기록 입력”으로 이름을 한 번 고르면, 내 배지가 먼저 보이고 새 배지에 NEW가 붙어요.</div>'}
+    ${me&&players.some(p=>p.id===me)?'':'<div class="hint-box" style="margin:0 16px 10px">로그인하면 내 배지가 먼저 보이고 새 배지에 NEW가 붙어요. 홈이나 선수 탭에서 내 이름을 고르면 돼요.</div>'}
     <div class="bd-sum"><b>${got}</b><span>/ ${BD.length} 획득</span></div>
     ${sec('tier')}${sec('shot')}${sec('fun')}${sec('title')}
-    <div class="bd-sec"><div class="bd-sec-t">배지 순위<span>많이 모은 순 · 전체는 통계 탭</span></div>${rank.length?rank.map(r=>`<button class="bd-rank" onclick="bdWho='${r.p.id}';renderBadges();window.scrollTo(0,0)"><span class="st-rank">${r.rank}</span><span class="bd-rank-n">#${esc(r.p.number)} ${esc(r.p.name)}</span><b>${r.n}</b></button>`).join(''):'<div class="empty" style="padding:1.2rem">아직 배지를 딴 선수가 없어요</div>'}</div>`;
+    <div class="bd-sec"><div class="bd-sec-t">배지 순위<span>많이 모은 순</span></div>${rank.length?rank.map(r=>`<button class="bd-rank" onclick="bdWho='${r.p.id}';renderBadges();window.scrollTo(0,0)"><span class="st-rank">${r.rank}</span><span class="bd-rank-n">#${esc(r.p.number)} ${esc(r.p.name)}</span><b>${r.n}</b></button>`).join(''):'<div class="empty" style="padding:1.2rem">아직 배지를 딴 선수가 없어요</div>'}</div>`;
 }
 function openBadge(id,pid){
   let b=BD.find(x=>x.id===id);if(!b)return;
@@ -3192,9 +3198,8 @@ function renderNews(){
   const seen=newsSeen(),nw=a=>seen.includes(a.id)?'':'<span class="news-new">NEW</span>',h=news[0],mine=news.filter(newsMine);
   el.innerHTML=`<div class="news-card"><div class="news-top"><b>GLADIUS NEWS</b><span>SPORTS DESK</span></div>
     <button type="button" class="news-hl" onclick="newsOpen('${esc(h.id)}')">${newsCat(h)}<small>${newsDay(h.at)}</small>${nw(h)}<strong>${esc(h.title)}</strong><em>${esc(h.sub||'')}</em></button>
-    ${news.slice(1,3).map(a=>`<button type="button" class="news-row" onclick="newsOpen('${esc(a.id)}')"><span class="t">${esc(a.title)}${nw(a)}</span><small>${esc({report:'리뷰',preview:'프리뷰',rank:'랭킹',record:'기록',locker:'라커룸'}[a.cat]||'')}</small></button>`).join('')}
     ${mine.length?`<button type="button" class="news-mine" onclick="newsOpen('','mine')">내가 나온 기사 ${mine.length}개 보기 ›</button>`:''}
-    <button type="button" class="news-all" onclick="newsOpen('')">전체 뉴스 보기 ›</button></div>`;
+    <button type="button" class="news-all" onclick="newsOpen('')">전체 뉴스 ${news.length}개 보기 ›</button></div>`;
 }
 function newsOpen(id,filter){
   if(filter)newsFilter=filter;else if(!id)newsFilter='all';
@@ -4162,8 +4167,9 @@ function renderGameList(){
   const upcoming=games.filter(g=>!onList(g)).reverse();
   const shown=games.filter(onList);
   const upHtml=upcoming.length?`<details class="up-wrap"${shown.length?'':' open'}><summary>예정 경기 ${upcoming.length}경기 보기</summary>${upcoming.map(g=>`<div class="up-row"><span class="up-when">${esc(fmtWhen(g).slice(5))}</span><span class="up-match">${esc(g.teamAName)} vs ${esc(g.teamBName)}</span><button class="up-del admin-only" onclick="removeGame('${g.id}')">삭제</button></div>`).join('')}</details>`:'';
-  // 가장 최근 경기 카드가 맨 위, 예정 경기 줄은 그 바로 아래
+  // 예정 경기 줄이 맨 위, 그 아래로 최근 경기부터
   const cards=shown.map(g=>{
+    const old=g.date<REC_START;   // 개인 기록을 받기 전 경기: 스코어와 리포트만 보여준다
     const w=g.scoreA>g.scoreB?'A':g.scoreA<g.scoreB?'B':'TIE';
     const tA=teams.find(t=>t.id===g.teamAId),tB=teams.find(t=>t.id===g.teamBId);
     const pidsA=(tA?.players||[]).map(pm=>pm.pid||pm);
@@ -4194,20 +4200,20 @@ function renderGameList(){
       </div>
       <div class="game-body">
         ${gameTalkHtml(g)}
-        <button class="btn ${!selfDid(g)&&nowMs()<new Date(g.date+'T00:00:00').getTime()+2*864e5?'btn-me ':''}btn-block" onclick="openSelfModal('${g.id}')">${selfDid(g)?'내 기록 수정':'내 기록 입력'}</button>
-        ${g.sched?`<button class="btn btn-primary btn-block admin-only" style="margin-top:8px" onclick="openScoreModal('${g.id}')">경기 점수 입력</button>`:`<button class="btn btn-block" style="margin-top:8px" onclick="openReport('${g.id}')">${IC.trophy}경기 리포트</button>`}
+        ${old?'':`<button class="btn ${!selfDid(g)&&nowMs()<new Date(g.date+'T00:00:00').getTime()+2*864e5?'btn-me ':''}btn-block" onclick="openSelfModal('${g.id}')">${selfDid(g)?'내 기록 수정':'내 기록 입력'}</button>`}
+        ${g.sched?`<button class="btn btn-primary btn-block admin-only" style="margin-top:8px" onclick="openScoreModal('${g.id}')">경기 점수 입력</button>`:`<button class="btn btn-block" style="margin-top:${old?0:8}px" onclick="openReport('${g.id}')">${IC.trophy}경기 리포트</button>`}
         <div class="game-btns">
           <button class="btn admin-only" onclick="openLineupModal('${g.id}')">${IC.check}출전 체크</button>
           <button class="btn admin-only" onclick="openRecModal('${g.id}')">${IC.edit}기록 관리</button>
-          <button class="btn admin-only" onclick="requestRecords('${g.id}')">${IC.horn}기록 요청</button>
+          ${old?'':`<button class="btn admin-only" onclick="requestRecords('${g.id}')">${IC.horn}기록 요청</button>`}
         </div>
-        ${selfStatusHtml(g)}${guessResHtml(g)}
-        <div class="game-records">${(teamBlock(g.teamAColor,g.teamAName,recsA)+teamBlock(g.teamBColor,g.teamBName,recsB)+goalieBlock)||'개인 기록 없음'}</div>
+        ${old?'':selfStatusHtml(g)}${guessResHtml(g)}
+        <div class="game-records">${(teamBlock(g.teamAColor,g.teamAName,recsA)+teamBlock(g.teamBColor,g.teamBName,recsB)+goalieBlock)||(old?'':'개인 기록 없음')}</div>
         <div class="game-links"><button class="link-del admin-only" onclick="openScoreModal('${g.id}')">${g.sched?'점수 입력':'점수 수정'}</button><button class="link-del admin-only" onclick="removeGame('${g.id}')">경기 삭제</button></div>
       </div>
     </div>`;
   });
-  el.innerHTML=cards.length?cards[0]+upHtml+cards.slice(1).join(''):upHtml;
+  el.innerHTML=upHtml+cards.join('');
 }
 
 // ── Lineup Modal ──
