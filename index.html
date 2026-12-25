@@ -542,6 +542,8 @@ tr:last-child td{border-bottom:none}
 .hm2-ok{font-size:14px;font-weight:800;color:#0E5C2F}
 .hm2-all{margin-top:4px}
 .hm2-all .hm-gap{margin-top:10px}
+/* 운영자용 암호 · 접속 현황 */
+.pws-no{display:flex;flex-wrap:wrap;gap:6px}.pws-no span{font-size:15px;font-weight:700;border:1.5px solid var(--border);border-radius:14px;padding:3px 10px;background:var(--bg)}
 /* 에어하키 */
 #air-modal{align-items:stretch}#air-modal .modal{max-height:none;height:100%;border-radius:0;display:flex;flex-direction:column}
 #air-body{flex:1;min-height:0;display:flex;flex-direction:column;overflow-y:auto}
@@ -898,6 +900,7 @@ button.it{font:inherit;color:inherit;cursor:pointer;width:100%;position:relative
   <div class="top-bar"><h2>선수<span class="cnt" id="cnt-p">0</span></h2>
     <div class="view-sw" role="tablist"><button id="pv-list" class="on" onclick="setPView('list')">명단</button><button id="pv-rink" onclick="setPView('rink')">포지션</button></div></div>
   <div class="p-admin admin-only"><button class="btn btn-sm" onclick="switchTab('register')">+ 선수 등록</button><button class="btn btn-sm" onclick="switchTab('teamreg')">+ 팀 등록</button></div>
+  <div id="pw-stat" class="admin-only"></div>
   <div id="me-box"></div>
   <div class="seg" id="p-filter"></div>
   <div id="p-listwrap">
@@ -1413,6 +1416,7 @@ function applyAdmin(){
   const on=isAdmin();
   document.body.classList.toggle('admin',on);
   const l=document.getElementById('admin-lbl');if(l)l.textContent=on?'운영자 ON':'운영자';
+  renderPwStat();
 }
 function toggleAdmin(){
   if(isAdmin()){
@@ -3764,8 +3768,29 @@ function renderMeBox(){
   pcardFill(p.id,'mecard');
 }
 function meJump(pid){pFilter='all';const q=document.getElementById('search-p');if(q)q.value='';expandedPlayerId=pid;renderPlayers();const r=document.getElementById('prow-'+pid);if(r&&r.scrollIntoView)r.scrollIntoView({block:'start',behavior:'smooth'});}
+// ══ 운영자용: 암호 · 접속 현황 ══ 선수 탭 위, 운영자 모드에서만 보인다.
+// 접속 기록: 로그인한 회원이 앱을 연 날마다 한 번, players/{선수}에 visitN(접속한 날 수) · visitDay(마지막 접속일) · visitAt(시각)을 남긴다. 2026-12-25부터 센다.
+let pwsOpen=false,visitBusy=false;
+function visitMark(){
+  const me=getMe(),p=me&&players.find(x=>x.id===me);if(!p||!window._updateDoc||visitBusy)return;
+  const day=ymdLocal(new Date(nowMs())),key='gladius_visit_'+me;
+  try{if(localStorage.getItem(key)===day)return;}catch(e){}
+  if(p.visitDay===day){try{localStorage.setItem(key,day);}catch(e){}return;}   // 오늘 다른 기기에서 이미 셌다
+  visitBusy=true;
+  window._updateDoc(window._doc(window._db,'players',me),{visitDay:day,visitN:(+p.visitN||0)+1,visitAt:Date.now()}).then(()=>{try{localStorage.setItem(key,day);}catch(e){}}).catch(()=>{}).finally(()=>{visitBusy=false;});
+}
+function renderPwStat(){
+  const el=document.getElementById('pw-stat');if(!el)return;
+  if(!isAdmin()||!players.length){el.innerHTML='';return;}
+  const num=p=>parseInt(p.number)||999,by=(a,b)=>num(a)-num(b),yes=players.filter(p=>p.pwSet).sort((a,b)=>(+b.visitN||0)-(+a.visitN||0)||by(a,b)),no=players.filter(p=>!p.pwSet).sort(by);
+  const md=d=>d?`${+d.slice(5,7)}/${+d.slice(8,10)}`:'';
+  el.innerHTML=`<details class="home-fold"${pwsOpen?' open':''} ontoggle="pwsOpen=this.open"><summary>암호 · 접속 현황<span>암호 만든 사람 ${yes.length}/${players.length}명</span></summary><div class="hf-in">
+    <div class="hm-g" style="margin-top:0">아직 안 만든 사람 ${no.length}명</div>${no.length?`<div class="pws-no">${no.map(p=>`<span>#${esc(p.number)} ${esc(p.name)}</span>`).join('')}</div>`:'<div class="sh-info">모두 만들었어요.</div>'}
+    <div class="hm-g">만든 사람 ${yes.length}명 · 접속한 날 수</div>${yes.map(p=>`<div class="ms-team"><b>#${esc(p.number)} ${esc(p.name)}</b><span>${+p.visitN?`${+p.visitN}일 · 마지막 ${md(p.visitDay)}`:'기록 없음'}</span></div>`).join('')}
+    <div class="sh-info" style="margin:10px 0 0">접속은 로그인한 상태로 앱을 연 날을 세요. 하루에 여러 번 열어도 1일이에요. 12월 25일부터 세기 시작했어요.</div></div></details>`;
+}
 function renderPlayers(){
-  renderMeBox();
+  renderMeBox();renderPwStat();
   renderPFilter();
   const q=document.getElementById('search-p')?.value.toLowerCase()||'';
   const f=q?'all':(pFilter||pFilterDefault());
@@ -4346,7 +4371,7 @@ function authSync(){
   if(window._authUser&&players.length&&!authPid()&&window._authOut)window._authOut().catch(()=>{});
 }
 // 로그인 상태가 바뀌면 '나'에 따라 달라지는 화면을 다시 그린다
-function afterLogin(){renderHomeMe();renderNews();renderPre();renderShoot();renderAir();renderFeed();
+function afterLogin(){visitMark();renderHomeMe();renderNews();renderPre();renderShoot();renderAir();renderFeed();
   renderPlayers();
   renderGameList(); // '내 기록 입력/수정' 버튼이 로그인한 사람에 따라 달라진다
   if(curMvpGameId)renderMvpCandidates();
@@ -4534,7 +4559,7 @@ function tryOpenPending(){
   if(!games.some(x=>x.id===gid)){alert('해당 경기를 찾을 수 없어요. 삭제되었을 수 있습니다.');return;}
   switchTab('games');openSelfModal(gid);
 }
-function afterData(){renderTodo();renderNews();renderHomeMe();renderPre();renderShoot();renderAir();renderMission();renderCup();renderFeed();luckyRun();lvupCheck();if(selfGameId)renderSelf();autoPrompt();updateBadgeDot();if(document.getElementById('tab-badges')?.classList.contains('active'))renderBadges();}
+function afterData(){visitMark();renderTodo();renderNews();renderHomeMe();renderPre();renderShoot();renderAir();renderMission();renderCup();renderFeed();luckyRun();lvupCheck();if(selfGameId)renderSelf();autoPrompt();updateBadgeDot();if(document.getElementById('tab-badges')?.classList.contains('active'))renderBadges();}
 
 // ── 내 기록 입력 모달 ──
 function loadSelfVals(g,me){
@@ -4800,7 +4825,7 @@ function autoPrompt(){
   openSelfModal(g.id);
 }
 newsLoad();setInterval(newsLoad,6e5);
-setInterval(()=>{renderTodo();renderHomeMe();renderPre();renderShoot();renderAir();renderMission();renderCup();renderFeed();luckyRun();lvupCheck();autoPrompt();},60000);
+setInterval(()=>{visitMark();renderTodo();renderHomeMe();renderPre();renderShoot();renderAir();renderMission();renderCup();renderFeed();luckyRun();lvupCheck();autoPrompt();},60000);
 
 // ── MVP 투표 ──
 let curMvpGameId=null;
