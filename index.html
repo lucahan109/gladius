@@ -688,15 +688,16 @@ button.it{font:inherit;color:inherit;cursor:pointer;width:100%;position:relative
 .pcard-ph{aspect-ratio:3/4;display:flex;align-items:center;justify-content:center;background:#187F84;color:#E6F4F5;border-radius:14px;font-size:17px;font-weight:700}
 .share-txt{display:block;margin:4px auto 6px;background:none;border:none;font-size:16px;color:var(--muted);text-decoration:underline;padding:8px 12px;cursor:pointer}
 .av{display:inline-block;background-repeat:no-repeat;background-size:400% auto;image-rendering:pixelated;flex-shrink:0;vertical-align:middle}
-.wkc{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.wkc-c{background:var(--panel);color:#fff;border-radius:10px;padding:8px 4px 10px;text-align:center;min-width:0}
-.wkc-t{font-family:var(--num);font-weight:700;font-style:italic;font-size:17px;letter-spacing:.5px;color:#F2C14E}
-.wkc-c .av{width:86%;aspect-ratio:1;display:block;margin:0 auto}
-.wkc-n{font-size:16px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 2px}
-.wkc-m{font-size:13px;color:var(--silver);text-decoration:underline;min-height:17px}
-.wkc-v{font-family:var(--num);font-style:italic;font-weight:800;font-size:26px;color:#ff5a4d;line-height:1.1}.wkc-v small{font-size:15px;font-style:normal;margin-left:1px}
-.wkc-c.none{opacity:.55}.wkc-c.none .wkc-n{font-size:14px;font-weight:500;color:var(--silver)}
-.wkc-all{display:none;grid-column:1/-1;font-size:15px;color:var(--muted);line-height:1.5}.wkc-all.open{display:block}
+.moc{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.moc-c{background:linear-gradient(#DDE8F6,#fff 62%);border:1.5px solid var(--border);border-radius:10px;padding:8px 4px 9px;text-align:center;min-width:0;color:var(--text)}
+.moc-t{display:inline-block;font-family:var(--num);font-weight:700;font-style:italic;font-size:16px;letter-spacing:.5px;background:var(--ink);color:#F2C14E;padding:0 9px;transform:skewX(-12deg)}
+.moc-c .av{width:88%;aspect-ratio:1;display:block;margin:2px auto 0}
+.moc-no{font-family:var(--num);font-weight:800;font-size:22px;line-height:1;color:var(--muted)}
+.moc-n{font-size:16px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 2px}
+.moc-m{font-size:13px;color:var(--muted);text-decoration:underline;min-height:17px}
+.moc-v{font-family:var(--num);font-style:italic;font-weight:800;font-size:26px;color:var(--red);line-height:1.05}.moc-v small{font-size:15px;font-style:normal;margin-left:1px}
+.moc-c.none{background:#F1F3F5}.moc-c.none .av{opacity:.3;filter:grayscale(1)}.moc-c.none .moc-n{font-size:14px;font-weight:500;color:var(--muted)}
+.moc-all{display:none;grid-column:1/-1;font-size:15px;color:var(--muted);line-height:1.5}.moc-all.open{display:block}
 .rc-pose{display:flex;align-items:center;gap:10px;background:var(--panel);color:#fff;border-radius:12px;padding:4px 14px 4px 6px;margin:10px auto 0;max-width:460px}
 .rc-pose .av{width:96px;height:96px}.rc-pose b{display:block;font-size:20px;font-style:italic}.rc-pose span{font-size:15px;color:var(--silver)}
 .todo-banner .av{width:60px;height:60px;margin:-10px 0 -10px -10px}
@@ -1002,7 +1003,6 @@ button.it{font:inherit;color:inherit;cursor:pointer;width:100%;position:relative
     </div>
     <div class="dash-grid">
       <div class="dash-card wk-card"><h3 id="dash-month-h">월간 시상</h3><div id="dash-month"></div></div>
-      <details class="dash-card wk-card wk-fold"><summary><h3 id="dash-hot-h">이번 주 1위</h3></summary><div id="dash-hot"></div></details>
       <div class="dash-card" hidden><h3>득점 TOP 5</h3><div id="dash-scorers"></div></div>
       <div class="dash-card" hidden><h3>어시스트 TOP 5</h3><div id="dash-assists"></div></div>
       <div class="dash-card" hidden><h3>배지 TOP 5</h3><div id="dash-badges"></div></div>
@@ -2119,22 +2119,6 @@ function weekTitles(off){
   const top=k=>{const m=Math.max(0,...Object.values(tally).map(t=>t[k]));return m>0?{val:m,ids:Object.keys(tally).filter(pid=>tally[pid][k]===m)}:null;};
   return{from,sun,goal:top('g'),ast:top('a'),mvp:top('mvp')};
 }
-function renderWeekTitles(){
-  const el=document.getElementById('dash-hot');if(!el)return;
-  let w=weekTitles(0),label='이번 주';
-  if(!w.goal&&!w.ast&&!w.mvp){const p=weekTitles(-1);if(p.goal||p.ast||p.mvp){w=p;label='지난 주';}}
-  const h=document.getElementById('dash-hot-h');if(h)h.textContent=`${label} 1위`;
-  // 공동 1위가 여럿이면 한 명만 쓰고 "외 N명" (눌러서 전체 보기)
-  const one=pid=>{const p=players.find(x=>x.id===pid);return`#${esc(p.number)} ${esc(p.name)}`;};
-  const sortN=ids=>[...ids].sort((a,b)=>(parseInt(players.find(x=>x.id===a)?.number)||999)-(parseInt(players.find(x=>x.id===b)?.number)||999));
-  const nm=ids=>{const l=sortN(ids);return one(l[0])+(l.length>1?`<i class="wk-more">외 ${l.length-1}명</i>`:'');};
-  const all=ids=>sortN(ids).map(one).join(', ');
-  const nameOnly=pid=>esc(players.find(x=>x.id===pid)?.name||'');
-  const card=(t,x,unit,pose,k)=>{const l=x?sortN(x.ids):[],many=l.length>1;
-    return`<div class="wkc-c${x?'':' none'}"${many?` onclick="document.getElementById('wkc-all-${k}').classList.toggle('open')" style="cursor:pointer"`:''}><div class="wkc-t">${t}</div>${avHtml(x?pose:'08')}<div class="wkc-n">${x?nameOnly(l[0]):'아직 없음'}</div><div class="wkc-m">${many?`외 ${l.length-1}명`:''}</div>${x?`<div class="wkc-v">${x.val}<small>${unit}</small></div>`:''}</div>`;};
-  const allRow=(t,x,k)=>x&&x.ids.length>1?`<div class="wkc-all" id="wkc-all-${k}"><b>${t}</b> ${all(x.ids)}</div>`:'';
-  el.innerHTML=`<div class="wk-range">${w.from.slice(5).replace('-','/')} ~ ${w.sun.slice(5).replace('-','/')}</div><div class="wkc">${card('득점왕',w.goal,'골','02','g')}${card('도움왕',w.ast,'A','03','a')}${card('MVP',w.mvp,'회','05','m')}${allRow('득점왕',w.goal,'g')}${allRow('도움왕',w.ast,'a')}${allRow('MVP',w.mvp,'m')}</div>`;
-}
 // ══ 파워 랭킹 (최근 3경기) ══
 function finalGames(){return games.filter(g=>!g.sched).sort((a,b)=>gStart(b)-gStart(a));}
 function gameWinTeam(g){return g.sched?null:g.scoreA>g.scoreB?g.teamAId:g.scoreB>g.scoreA?g.teamBId:'';}
@@ -2330,9 +2314,10 @@ let monthOff=null;
 function monthAwards(off){
   const n=new Date(nowMs()),d=new Date(n.getFullYear(),n.getMonth()+off,1),ym=ymdLocal(d).slice(0,7);
   const gs=games.filter(g=>!g.sched&&g.date.slice(0,7)===ym);
-  const tally={};const add=(pid,k,v)=>{if(!players.some(p=>p.id===pid))return;(tally[pid]=tally[pid]||{g:0,a:0,mvp:0,gp:0,ga:0,gag:0})[k]+=v;};
+  const tally={};const add=(pid,k,v)=>{if(!players.some(p=>p.id===pid))return;(tally[pid]=tally[pid]||{g:0,a:0,mvp:0,gp:0,ga:0,gag:0,w:0})[k]+=v;};
   gs.forEach(g=>{
-    players.forEach(p=>{if(attended(g,p.id))add(p.id,'gp',1);});
+    const wt=gameWinTeam(g);
+    players.forEach(p=>{if(attended(g,p.id)){add(p.id,'gp',1);const t=getPlayerTeam(p.id);if(t&&wt&&t.id===wt)add(p.id,'w',1);}});
     (g.records||[]).forEach(r=>{add(r.playerId,'g',(r.goals||0)+(r.pkgoals||0));add(r.playerId,'a',r.assists||0);if(r.ga!=null){add(r.playerId,'ga',r.ga);add(r.playerId,'gag',1);}});
     const m=mvpWinner(g);if(m)add(m,'mvp',1);
   });
@@ -2341,10 +2326,12 @@ function monthAwards(off){
   const gkMin=gkL.length?Math.min(...gkL.map(x=>x.avg)):null;
   // 그 달에 남은 예정 경기가 있거나 아직 그 달이 안 끝났으면 '진행 중'
   const left=games.filter(g=>g.sched&&g.date.slice(0,7)===ym).length,done=left===0&&(off<0||gs.length>0);
-  return{ym,left,done,status:done?'확정':`진행 중${left?` · 남은 ${left}경기`:''}`,label:`${d.getFullYear()}년 ${d.getMonth()+1}월`,short:`${d.getMonth()+1}월`,n:gs.length,goal:top('g'),ast:top('a'),mvp:top('mvp'),att:top('gp'),
+  return{ym,left,done,status:done?'확정':`진행 중${left?` · 남은 ${left}경기`:''}`,label:`${d.getFullYear()}년 ${d.getMonth()+1}월`,short:`${d.getMonth()+1}월`,n:gs.length,goal:top('g'),ast:top('a'),mvp:top('mvp'),att:top('gp'),win:top('w'),
     gk:gkMin===null?null:{val:gkMin.toFixed(1),ids:gkL.filter(x=>x.avg===gkMin).map(x=>x.pid)}};
 }
-function monthRows(m){return[['득점왕',m.goal,'골'],['도움왕',m.ast,'A'],['MVP',m.mvp,'회'],['개근',m.att,'경기'],['골리',m.gk,'실점']].filter(r=>r[1]);}
+function monthRows(m){return[['득점왕',m.goal,'골'],['도움왕',m.ast,'A'],['MVP',m.mvp,'회'],['개근',m.att,'경기'],['골리',m.gk,'실점'],['승리요정',m.win,'승']].filter(r=>r[1]);}
+// 화면용 6칸: [이름, 1위, 단위, 포즈]
+function monthCards(m){return[['득점왕',m.goal,'골','02'],['도움왕',m.ast,'A','01'],['MVP',m.mvp,'회','05'],['개근',m.att,'경기','08'],['골리',m.gk,'실점','12'],['승리요정',m.win,'승','04']];}
 function aw1(pid){const p=players.find(x=>x.id===pid);return p?`#${p.number} ${p.name}`:'?';}
 function awSort(ids){return[...ids].sort((a,b)=>(parseInt(players.find(x=>x.id===a)?.number)||999)-(parseInt(players.find(x=>x.id===b)?.number)||999));}
 function renderMonth(){
@@ -2352,10 +2339,13 @@ function renderMonth(){
   if(monthOff===null)monthOff=monthAwards(0).n?0:(monthAwards(-1).n?-1:0);
   const m=monthAwards(monthOff),rows=monthRows(m);
   const h=document.getElementById('dash-month-h');if(h)h.innerHTML=`${m.short} 시상 <span class="mo-st ${m.done?'done':''}">${m.done?'확정':'진행 중'}</span>`;
-  const row=(t,x,unit)=>{const l=awSort(x.ids),many=l.length>1;return`<div class="wk-row"${many?` onclick="this.classList.toggle('open')" style="cursor:pointer"`:''}><span class="wk-t">${t}</span><span class="wk-n">${esc(aw1(l[0]))}${many?`<i class="wk-more">외 ${l.length-1}명</i>`:''}</span><span class="wk-v">${x.val}<small>${unit}</small></span>${many?`<div class="wk-all">${l.map(id=>esc(aw1(id))).join(', ')}</div>`:''}</div>`;};
+  const card=(c,i)=>{const[t,x,unit,pose]=c,l=x?awSort(x.ids):[],many=l.length>1,p=l.length?players.find(q=>q.id===l[0]):null;
+    return`<div class="moc-c${x?'':' none'}"${many?` onclick="document.getElementById('moc-all-${i}').classList.toggle('open')" style="cursor:pointer"`:''}><span class="moc-t">${t}</span>${avHtml(pose)}<div class="moc-no">${p?'#'+esc(p.number):'&nbsp;'}</div><div class="moc-n">${p?esc(p.name):'아직 없음'}</div><div class="moc-m">${many?`외 ${l.length-1}명`:''}</div><div class="moc-v">${x?`${x.val}<small>${unit}</small>`:'&nbsp;'}</div></div>`;};
+  const allRow=(c,i)=>c[1]&&c[1].ids.length>1?`<div class="moc-all" id="moc-all-${i}"><b>${c[0]}</b> ${awSort(c[1].ids).map(id=>esc(aw1(id))).join(', ')}</div>`:'';
+  const cards=monthCards(m);
   el.innerHTML=`<div class="mo-nav"><button type="button" class="mo-btn" onclick="monthMove(-1)" aria-label="이전 달">‹</button><span>${m.label}</span><button type="button" class="mo-btn" onclick="monthMove(1)" aria-label="다음 달"${monthOff>=0?' disabled':''}>›</button></div>
     <div class="mo-cnt"><div><b>${m.n+m.left}</b><span>총 경기</span></div><div><b>${m.n}</b><span>진행</span></div><div><b>${m.left}</b><span>남은 경기</span></div></div>
-    ${rows.length?(m.done?'':`<div class="mo-note">아직 확정 전이에요. 지금까지의 1위예요.</div>`)+rows.map(r=>row(r[0],r[1],r[2])).join('')+`<button class="btn btn-block btn-share" style="margin-top:12px" onclick="shareMonthImage()">${IC.horn}${m.done?'이미지로 공유하기':'중간 순위 공유하기'}</button>`:'<div class="empty" style="padding:18px 0">이 달은 기록된 경기가 없어요</div>'}`;
+    ${rows.length?(m.done?'':`<div class="mo-note">아직 확정 전이에요. 지금까지의 1위예요.</div>`)+`<div class="moc">${cards.map(card).join('')}${cards.map(allRow).join('')}</div>`+`<button class="btn btn-block btn-share" style="margin-top:12px" onclick="shareMonthImage()">${IC.horn}${m.done?'이미지로 공유하기':'중간 순위 공유하기'}</button>`:'<div class="empty" style="padding:18px 0">이 달은 기록된 경기가 없어요</div>'}`;
 }
 function monthMove(d){monthOff=Math.min(0,(monthOff||0)+d);renderMonth();}
 async function drawMonthImage(off){
@@ -4990,7 +4980,7 @@ function renderDash(){
 
   // 이번 주 핫 플레이어 (월요일 기준 주 단위)
   const weekStartStr=weekRange(0)[0];
-  renderWeekTitles();renderMonth();
+  renderMonth();
   const weekGames=games.filter(g=>g.date>=weekStartStr);
   const hotMap={};
   weekGames.forEach(g=>{
