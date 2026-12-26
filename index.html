@@ -493,6 +493,13 @@ tr:last-child td{border-bottom:none}
 .avm[data-mood=win] .avm-in{animation:avwin 2.8s cubic-bezier(.3,.7,.4,1) infinite}
 @keyframes avwin{0%,58%,100%{transform:translateY(0) scale(1,1)}64%{transform:translateY(0) scale(1.07,.9)}76%{transform:translateY(-12%) scale(.96,1.05)}88%{transform:translateY(0) scale(1.05,.93)}29%{transform:translateY(-1.6%) scale(.992,1.018)}}
 .avm.jump .avm-in{animation:avjump .62s cubic-bezier(.3,.7,.4,1) 1 !important}
+/* 암호 만들기 배너 */
+.pwb{margin:0 0 14px;background:var(--ink);color:#fff;border-radius:10px;border-left:6px solid #FFD23F;padding:14px}
+.pwb-h{display:flex;align-items:flex-start;gap:8px}.pwb-h b{flex:1;min-width:0;font-size:20px;font-weight:900;line-height:1.3;word-break:keep-all}
+.pwb-x{flex-shrink:0;width:44px;height:44px;margin:-10px -10px 0 0;background:none;border:0;color:#C9CED3;font-size:18px;cursor:pointer}
+.pwb-d{font-size:15px;color:#D5DAE0;line-height:1.5;margin:4px 0 12px}.pwb-s{font-size:15px;font-weight:800;color:#FFD23F;margin-bottom:8px}
+.pwb-go{background:#FFD23F;color:#14171A;font-size:19px;font-weight:900;border:0}
+.pwb-names{display:flex;flex-wrap:wrap;gap:8px}.pwb-names button{font:inherit;font-size:16px;font-weight:800;min-height:44px;padding:0 12px;border-radius:8px;border:0;background:#fff;color:#14171A;cursor:pointer}
 /* GLADIUS NEWS */
 .news-card{margin:0 0 14px;background:#fff;border-radius:10px;border-top:5px solid var(--red);overflow:hidden;box-shadow:0 1px 0 var(--border)}
 .news-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:10px 14px 0}.news-top b{font-family:var(--num);font-style:italic;font-size:22px;letter-spacing:.02em}.news-top span{font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.06em}
@@ -892,6 +899,7 @@ button.it{font:inherit;color:inherit;cursor:pointer;width:100%;position:relative
 <section id="tab-home" class="section active">
   <div id="home-no-season" class="empty" style="display:none">시즌을 먼저 선택해주세요</div>
   <div id="home-content" style="display:none">
+    <div id="home-pw"></div>
     <div id="home-todo"></div>
     <div id="home-gnews"></div>
     <div id="home-me"></div>
@@ -3527,7 +3535,22 @@ function myChecklist(me){
   return out;
 }
 let hmOpen=false; // 홈 내 캐릭터 칸의 전체 체크 목록을 펼쳤는가
+// 홈 맨 위 '암호 만들기' 배너: 로그인하지 않았고 아직 암호가 없는 회원에게 보인다.
+// 이 휴대폰에 이름이 남아 있으면 그 사람에게 바로, 아니면 암호 없는 회원 이름을 늘어놓고 고르게 한다.
+let pwBanOff=false;
+function renderPwBanner(){
+  const el=document.getElementById('home-pw');if(!el)return;
+  const no=players.filter(p=>!p.pwSet).sort((a,b)=>(parseInt(a.number)||999)-(parseInt(b.number)||999));
+  if(!curSeasonId||!players.length||getMe()||pwBanOff||!no.length){el.innerHTML='';return;}
+  const r=rememberedMe(),rp=r&&players.find(x=>x.id===r);
+  if(rp&&rp.pwSet){el.innerHTML='';return;}                                   // 이미 만든 사람: 아래 로그인 칸으로 충분
+  const head=`<div class="pwb-h"><b>${rp?`#${esc(rp.number)} ${esc(rp.name)}님, 암호를 아직 안 만들었어요`:'로그인 암호, 아직 안 만드셨나요?'}</b><button type="button" class="pwb-x" onclick="pwBanOff=true;renderPwBanner()" aria-label="배너 닫기">✕</button></div>
+    <div class="pwb-d">숫자 6자리만 정하면 끝이에요. 만들면 내 캐릭터·레벨이 보이고 기록 입력과 투표를 할 수 있어요.</div>`;
+  el.innerHTML=`<div class="pwb">${head}${rp?`<button type="button" class="btn btn-block pwb-go" onclick="authStart('${rp.id}',()=>{})">암호 만들기</button>`
+    :`<div class="pwb-s">내 이름을 누르세요 · 아직 안 만든 회원 ${no.length}명</div><div class="pwb-names">${no.map(p=>`<button type="button" onclick="authStart('${p.id}',()=>{})">#${esc(p.number)} ${esc(p.name)}</button>`).join('')}</div>`}</div>`;
+}
 function renderHomeMe(){
+  renderPwBanner();
   const el=document.getElementById('home-me');if(!el)return;
   if(!curSeasonId||!players.length){el.innerHTML='';return;}
   const me=getMe(),p=me&&players.find(x=>x.id===me);
