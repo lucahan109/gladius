@@ -2091,7 +2091,7 @@ function weekRange(off){
   return[ymdLocal(mon),ymdLocal(next),ymdLocal(sun)];
 }
 // ══ 도트 아바타 (포즈 스프라이트: 가로 4칸 격자, [프레임 수, 프레임당 ms]) ══
-const AV={'01':[8,190],'02':[14,280],'03':[14,270],'04':[14,270],'05':[14,240],'06':[14,280],'07':[14,280],'08':[12,210],'09':[8,160],'10':[14,270],'11':[8,110],'12':[14,270]};
+const AV={'01':[8,110],'02':[14,140],'03':[14,135],'04':[14,135],'05':[14,120],'06':[14,140],'07':[14,140],'08':[12,140],'09':[8,107],'10':[14,135],'11':[8,110],'12':[14,135]};
 const POSE_KO={'01':'스틱핸들링','02':'슬랩샷','03':'리스트샷','04':'골 세리머니','05':'주먹 세리머니','06':'수비 자세','07':'급정지','08':'스틱 짚고 서기','09':'헬멧 벗고 서기','10':'골리 준비 자세','11':'버터플라이','12':'글러브 세이브'};
 function avHtml(p,cls){return`<span class="av${cls?' '+cls:''}" data-p="${p}" role="img" aria-label="${POSE_KO[p]||''}" style="background-image:url(av/p${p}.png)"></span>`;}
 function avTick(){
@@ -2099,7 +2099,7 @@ function avTick(){
   document.querySelectorAll('.av').forEach(e=>{const a=AV[e.dataset.p];if(!a)return;const f=Math.floor(now/a[1])%a[0],rows=Math.ceil(a[0]/4);
     e.style.backgroundPosition=`${(f%4)/3*100}% ${rows>1?Math.floor(f/4)/(rows-1)*100:0}%`;});
 }
-if(!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches))setInterval(avTick,90);
+if(!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches))setInterval(avTick,45);
 // 그 경기에서 한 일에 따라 포즈가 정해짐: [포즈, 이유]
 function poseForGame(g,pid){
   const r=(g.records||[]).find(x=>x.playerId===pid);if(!r)return['08','오늘의 포즈'];
