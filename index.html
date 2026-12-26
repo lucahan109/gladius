@@ -687,6 +687,19 @@ button.it{font:inherit;color:inherit;cursor:pointer;width:100%;position:relative
 .pcard img{display:block;width:100%;height:auto;border-radius:14px;box-shadow:0 6px 16px rgba(0,0,0,.28)}
 .pcard-ph{aspect-ratio:3/4;display:flex;align-items:center;justify-content:center;background:#187F84;color:#E6F4F5;border-radius:14px;font-size:17px;font-weight:700}
 .share-txt{display:block;margin:4px auto 6px;background:none;border:none;font-size:16px;color:var(--muted);text-decoration:underline;padding:8px 12px;cursor:pointer}
+.av{display:inline-block;background-repeat:no-repeat;background-size:400% auto;image-rendering:pixelated;flex-shrink:0;vertical-align:middle}
+.wkc{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.wkc-c{background:var(--panel);color:#fff;border-radius:10px;padding:8px 4px 10px;text-align:center;min-width:0}
+.wkc-t{font-family:var(--num);font-weight:700;font-style:italic;font-size:17px;letter-spacing:.5px;color:#F2C14E}
+.wkc-c .av{width:86%;aspect-ratio:1;display:block;margin:0 auto}
+.wkc-n{font-size:16px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 2px}
+.wkc-m{font-size:13px;color:var(--silver);text-decoration:underline;min-height:17px}
+.wkc-v{font-family:var(--num);font-style:italic;font-weight:800;font-size:26px;color:#ff5a4d;line-height:1.1}.wkc-v small{font-size:15px;font-style:normal;margin-left:1px}
+.wkc-c.none{opacity:.55}.wkc-c.none .wkc-n{font-size:14px;font-weight:500;color:var(--silver)}
+.wkc-all{display:none;grid-column:1/-1;font-size:15px;color:var(--muted);line-height:1.5}.wkc-all.open{display:block}
+.rc-pose{display:flex;align-items:center;gap:10px;background:var(--panel);color:#fff;border-radius:12px;padding:4px 14px 4px 6px;margin:10px auto 0;max-width:460px}
+.rc-pose .av{width:96px;height:96px}.rc-pose b{display:block;font-size:20px;font-style:italic}.rc-pose span{font-size:15px;color:var(--silver)}
+.todo-banner .av{width:60px;height:60px;margin:-10px 0 -10px -10px}
 .wk-range{font-size:15px;color:var(--muted);margin-bottom:4px}
 .wk-row{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--border)}
 .wk-row:last-child{border-bottom:none}
@@ -1954,8 +1967,10 @@ async function drawResultImage(g,me,noSvg){
   cvText(ctx,`${fmtDate(g.date)} · ${g.teamAName} ${g.sched?'vs':`${g.scoreA} : ${g.scoreB}`} ${g.teamBName}`,60,214,{font:`600 36px ${F_TXT}`,fill:'#C9CED3'});
   cvText(ctx,String(p?.number??''),60,470,{font:`220px ${F_NUM}`,fill:'#fff'});
   const nw=(()=>{ctx.font=`220px ${F_NUM}`;return ctx.measureText(String(p?.number??'')).width;})();
-  const ns=cvFit(ctx,p?.name||'',W-150-nw,130,`italic 800 $px ${F_DISP}`);
+  const pose=poseForGame(g,me),pim=await avFrame0(pose[0]);
+  const ns=cvFit(ctx,p?.name||'',W-150-nw-(pim?300:0),130,`italic 800 $px ${F_DISP}`);
   cvText(ctx,p?.name||'',90+nw,450,{font:`italic 800 ${ns}px ${F_DISP}`,fill:'#fff'});
+  if(pim){ctx.save();ctx.imageSmoothingEnabled=false;ctx.drawImage(pim,0,0,192,192,W-60-320,195,320,320);ctx.restore();}
   const cells=d.r.ga!=null?[[d.r.ga,'실점'],[d.goals,'골'],[d.r.assists||0,'어시']]:[[d.goals,'골'],[d.r.assists||0,'어시'],[d.r.pim||0,'반칙']];
   cells.forEach((cl,i)=>{const x=60+i*324,w=312;ctx.fillStyle='#1D2228';ctx.fillRect(x,540,w,300);cvText(ctx,String(cl[0]),x+w/2,740,{font:`italic 800 210px ${F_DISP}`,align:'center',fill:'#fff'});cvText(ctx,cl[1],x+w/2,810,{font:`600 40px ${F_TXT}`,align:'center',fill:'#C9CED3'});});
   let y=930;
@@ -2046,7 +2061,7 @@ function sharePlayerCard(pid){const p=players.find(x=>x.id===pid);if(p)shareCanv
 let rcImgCache={key:'',url:''};
 function rcImgFill(g,me){
   const el=document.getElementById('rc-img');if(!el)return;
-  let key='';try{const d=resultData(g,me);key=JSON.stringify([g.id,me,d.r,d.rank,d.st.cur,d.fresh.map(f=>f.b.id+(f.tier||''))]);}catch(e){return;}
+  let key='';try{const d=resultData(g,me);key=JSON.stringify([g.id,me,d.r,d.rank,d.st.cur,d.fresh.map(f=>f.b.id+(f.tier||'')),poseForGame(g,me)[0]]);}catch(e){return;}
   const put=url=>{const e2=document.getElementById('rc-img');if(e2&&selfGameId===g.id)e2.innerHTML=`<img src="${url}" alt="오늘의 결과 카드"/>`;};
   if(rcImgCache.key===key&&rcImgCache.url){put(rcImgCache.url);return;}
   const attempt=async noSvg=>{const c=await cvWait(drawResultImage(g,me,noSvg),9000);if(!c)throw new Error('no canvas');return c.toDataURL('image/jpeg',.9);};
@@ -2075,6 +2090,27 @@ function weekRange(off){
   const next=new Date(mon);next.setDate(mon.getDate()+7);const sun=new Date(mon);sun.setDate(mon.getDate()+6);
   return[ymdLocal(mon),ymdLocal(next),ymdLocal(sun)];
 }
+// ══ 도트 아바타 (포즈 스프라이트: 가로 4칸 격자, [프레임 수, 프레임당 ms]) ══
+const AV={'01':[8,190],'02':[14,280],'03':[14,270],'04':[14,270],'05':[14,240],'06':[14,280],'07':[14,280],'08':[12,210],'09':[8,160],'10':[14,270],'11':[8,110],'12':[14,270]};
+const POSE_KO={'01':'스틱핸들링','02':'슬랩샷','03':'리스트샷','04':'골 세리머니','05':'주먹 세리머니','06':'수비 자세','07':'급정지','08':'스틱 짚고 서기','09':'헬멧 벗고 서기','10':'골리 준비 자세','11':'버터플라이','12':'글러브 세이브'};
+function avHtml(p,cls){return`<span class="av${cls?' '+cls:''}" data-p="${p}" role="img" aria-label="${POSE_KO[p]||''}" style="background-image:url(av/p${p}.png)"></span>`;}
+function avTick(){
+  if(document.hidden)return;const now=Date.now();
+  document.querySelectorAll('.av').forEach(e=>{const a=AV[e.dataset.p];if(!a)return;const f=Math.floor(now/a[1])%a[0],rows=Math.ceil(a[0]/4);
+    e.style.backgroundPosition=`${(f%4)/3*100}% ${rows>1?Math.floor(f/4)/(rows-1)*100:0}%`;});
+}
+if(!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches))setInterval(avTick,90);
+// 그 경기에서 한 일에 따라 포즈가 정해짐: [포즈, 이유]
+function poseForGame(g,pid){
+  const r=(g.records||[]).find(x=>x.playerId===pid);if(!r)return['08','오늘의 포즈'];
+  if(!g.sched&&mvpWinner(g)===pid)return['05','MVP로 뽑힌 날'];
+  if(r.ga!=null)return r.ga<=5?['12','5실점 이하로 막은 날']:['11','골문을 지킨 날'];
+  if((r.goals||0)+(r.pkgoals||0)>0)return['04','골 넣은 날'];
+  if((r.assists||0)>0)return['03','어시스트 한 날'];
+  if((r.pim||0)>0)return['07','반칙 있는 날'];
+  return['08','출전한 날'];
+}
+function avFrame0(p){return new Promise(res=>{const im=new Image();const t=setTimeout(()=>res(null),4000);im.onload=()=>{clearTimeout(t);res(im);};im.onerror=()=>{clearTimeout(t);res(null);};im.src=`av/p${p}.png`;});}
 function weekTitles(off){
   const[from,to,sun]=weekRange(off);
   const gs=games.filter(g=>g.date>=from&&g.date<to);
@@ -2093,8 +2129,11 @@ function renderWeekTitles(){
   const sortN=ids=>[...ids].sort((a,b)=>(parseInt(players.find(x=>x.id===a)?.number)||999)-(parseInt(players.find(x=>x.id===b)?.number)||999));
   const nm=ids=>{const l=sortN(ids);return one(l[0])+(l.length>1?`<i class="wk-more">외 ${l.length-1}명</i>`:'');};
   const all=ids=>sortN(ids).map(one).join(', ');
-  const row=(t,x,unit)=>`<div class="wk-row${x?'':' none'}"${x&&x.ids.length>1?` onclick="this.classList.toggle('open')" style="cursor:pointer"`:''}><span class="wk-t">${t}</span><span class="wk-n">${x?nm(x.ids):'아직 없음'}</span>${x?`<span class="wk-v">${x.val}<small>${unit}</small></span>`:''}${x&&x.ids.length>1?`<div class="wk-all">${all(x.ids)}</div>`:''}</div>`;
-  el.innerHTML=`<div class="wk-range">${w.from.slice(5).replace('-','/')} ~ ${w.sun.slice(5).replace('-','/')}</div>${row('득점왕',w.goal,'골')}${row('도움왕',w.ast,'A')}${row('MVP',w.mvp,'회')}`;
+  const nameOnly=pid=>esc(players.find(x=>x.id===pid)?.name||'');
+  const card=(t,x,unit,pose,k)=>{const l=x?sortN(x.ids):[],many=l.length>1;
+    return`<div class="wkc-c${x?'':' none'}"${many?` onclick="document.getElementById('wkc-all-${k}').classList.toggle('open')" style="cursor:pointer"`:''}><div class="wkc-t">${t}</div>${avHtml(x?pose:'08')}<div class="wkc-n">${x?nameOnly(l[0]):'아직 없음'}</div><div class="wkc-m">${many?`외 ${l.length-1}명`:''}</div>${x?`<div class="wkc-v">${x.val}<small>${unit}</small></div>`:''}</div>`;};
+  const allRow=(t,x,k)=>x&&x.ids.length>1?`<div class="wkc-all" id="wkc-all-${k}"><b>${t}</b> ${all(x.ids)}</div>`:'';
+  el.innerHTML=`<div class="wk-range">${w.from.slice(5).replace('-','/')} ~ ${w.sun.slice(5).replace('-','/')}</div><div class="wkc">${card('득점왕',w.goal,'골','02','g')}${card('도움왕',w.ast,'A','03','a')}${card('MVP',w.mvp,'회','05','m')}${allRow('득점왕',w.goal,'g')}${allRow('도움왕',w.ast,'a')}${allRow('MVP',w.mvp,'m')}</div>`;
 }
 // ══ 파워 랭킹 (최근 3경기) ══
 function finalGames(){return games.filter(g=>!g.sched).sort((a,b)=>gStart(b)-gStart(a));}
@@ -4669,7 +4708,7 @@ function renderSelf(){
   // 2) 저장 완료
   if(selfView==='done'){
     body.innerHTML=`
-      ${(g.records||[]).some(r=>r.playerId===me)?`<div class="self-saved">${IC.done}<span class="msg">${esc(selfDoneMsg)}</span></div><div class="rc-img" id="rc-img">${resultHtml(g,me)}</div><button class="btn btn-block btn-share" onclick="shareResultImage()">${IC.horn}이미지로 자랑하기</button>`:`<div class="self-done">${IC.done}<div class="who">${esc(pLabel(me))}</div><div class="msg">${esc(selfDoneMsg)}</div></div>`}
+      ${(g.records||[]).some(r=>r.playerId===me)?`<div class="self-saved">${IC.done}<span class="msg">${esc(selfDoneMsg)}</span></div>${(pz=>`<div class="rc-pose">${avHtml(pz[0])}<div><b>${POSE_KO[pz[0]]}</b><span>${pz[1]}</span></div></div>`)(poseForGame(g,me))}<div class="rc-img" id="rc-img">${resultHtml(g,me)}</div><button class="btn btn-block btn-share" onclick="shareResultImage()">${IC.horn}이미지로 자랑하기</button>`:`<div class="self-done">${IC.done}<div class="who">${esc(pLabel(me))}</div><div class="msg">${esc(selfDoneMsg)}</div></div>`}
       ${selfProgressHtml(g)}
       <div class="modal-foot" style="flex-wrap:wrap">
         <button class="btn" onclick="selfEdit()">수정</button>
@@ -4839,7 +4878,7 @@ function todoGames(){
 }
 function renderTodo(){
   const el=document.getElementById('home-todo');if(!el)return;
-  el.innerHTML=todoGames().slice(0,3).map(g=>`<button class="todo-banner" onclick="openSelfModal('${g.id}')"><span class="todo-txt"><b>${dayWord(g)} 경기 내 기록을 남겨주세요</b>${esc(fmtWhen(g))} ${esc(g.teamAName)} vs ${esc(g.teamBName)}</span><span class="todo-go">입력하기</span></button>`).join('');
+  el.innerHTML=todoGames().slice(0,3).map(g=>`<button class="todo-banner" onclick="openSelfModal('${g.id}')">${avHtml('01')}<span class="todo-txt" style="flex:1"><b>${dayWord(g)} 경기 내 기록을 남겨주세요</b>${esc(fmtWhen(g))} ${esc(g.teamAName)} vs ${esc(g.teamBName)}</span><span class="todo-go">입력하기</span></button>`).join('');
 }
 function autoPrompt(){
   if(pendingLink||!players.length||!teams.length)return;
