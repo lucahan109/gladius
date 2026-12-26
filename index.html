@@ -2350,24 +2350,31 @@ function renderMonth(){
 function monthMove(d){monthOff=Math.min(0,(monthOff||0)+d);renderMonth();}
 async function drawMonthImage(off){
   await cvFonts();
-  const m=monthAwards(off),rows=monthRows(m),W=1080,H=470+rows.length*190+110,[c,ctx]=cvNew(W,H);
-  ctx.fillStyle=CV.ink;ctx.fillRect(0,0,W,H);ctx.fillStyle=CV.org;ctx.fillRect(0,0,20,H);
-  cvLogo(ctx,560,40,600,'#fff',.05);
+  // 화면의 6칸 카드와 같은 모양 (그림은 포즈의 첫 장면)
+  const m=monthAwards(off),cards=monthCards(m),W=1080,HD=400,CW=317,CH=590,GAP=24,X0=40,Y0=HD+40,H=Y0+CH*2+GAP+110,[c,ctx]=cvNew(W,H);
+  ctx.fillStyle='#E8EBEE';ctx.fillRect(0,0,W,H);
+  ctx.fillStyle=CV.ink;ctx.fillRect(0,0,W,HD);ctx.fillStyle=CV.org;ctx.fillRect(0,0,20,HD);
+  ctx.save();ctx.beginPath();ctx.rect(0,0,W,HD);ctx.clip();cvLogo(ctx,620,20,520,'#fff',.06);ctx.restore();
   cvBrand(ctx,W,120,m.done?'월간 시상':'월간 시상 · 중간 순위');
-  cvText(ctx,`${m.short} 시상`,60,300,{font:`italic 800 150px ${F_DISP}`,fill:'#fff'});
-  cvText(ctx,`${m.label} · 총 ${m.n+m.left}경기 · 진행 ${m.n} · 남은 ${m.left}`,60,370,{font:`600 36px ${F_TXT}`,fill:m.done?'#C9CED3':'#F2C14E'});
-  let y=470;
-  rows.forEach(r=>{
-    ctx.fillStyle='#2E343C';ctx.fillRect(60,y-40,W-120,3);
-    ctx.save();ctx.fillStyle='#F2C14E';ctx.transform(1,0,-.2,1,0,0);ctx.fillRect(60+y*.2+8,y-8,170,58);ctx.restore();
-    cvText(ctx,r[0],152,y+34,{font:`800 38px ${F_TXT}`,align:'center',fill:CV.ink});
-    cvText(ctx,`${r[1].val}${r[2]}`,W-60,y+38,{font:`800 50px ${F_TXT}`,align:'right',fill:'#fff'});
-    const l=awSort(r[1].ids),txt=aw1(l[0])+(l.length>1?` 외 ${l.length-1}명`:'');
-    const fs=cvFit(ctx,txt,W-120,62,`800 $px ${F_TXT}`);cvText(ctx,txt,60,y+122,{font:`800 ${fs}px ${F_TXT}`,fill:'#fff'});
-    y+=190;
+  cvText(ctx,`${m.short} 시상`,60,290,{font:`italic 800 150px ${F_DISP}`,fill:'#fff'});
+  cvText(ctx,`${m.label} · 총 ${m.n+m.left}경기 · 진행 ${m.n} · 남은 ${m.left}`,60,355,{font:`600 36px ${F_TXT}`,fill:m.done?'#C9CED3':'#F2C14E'});
+  const ims=await Promise.all(cards.map(cd=>avFrame0(cd[3])));
+  cards.forEach((cd,i)=>{
+    const[t,x,unit]=cd,cx=X0+(i%3)*(CW+GAP),cy=Y0+Math.floor(i/3)*(CH+GAP),mid=cx+CW/2;
+    const g=ctx.createLinearGradient(0,cy,0,cy+CH);g.addColorStop(0,'#DDE8F6');g.addColorStop(.62,'#fff');
+    cvRR(ctx,cx,cy,CW,CH,26);ctx.fillStyle=x?g:'#F1F3F5';ctx.fill();ctx.lineWidth=3;ctx.strokeStyle='#CDD3DA';ctx.stroke();
+    ctx.save();ctx.font=`italic 700 42px ${F_DISP}`;const tw=ctx.measureText(t).width+44;ctx.fillStyle='#000';ctx.beginPath();ctx.moveTo(mid-tw/2+10,cy+22);ctx.lineTo(mid+tw/2+10,cy+22);ctx.lineTo(mid+tw/2-10,cy+78);ctx.lineTo(mid-tw/2-10,cy+78);ctx.closePath();ctx.fill();ctx.restore();
+    cvText(ctx,t,mid,cy+65,{font:`italic 700 42px ${F_DISP}`,align:'center',fill:'#F2C14E'});
+    const im=ims[i];if(im){ctx.save();ctx.imageSmoothingEnabled=false;if(!x)ctx.globalAlpha=.28;ctx.drawImage(im,0,0,192,192,mid-135,cy+92,270,270);ctx.restore();}
+    if(!x){cvText(ctx,'아직 없음',mid,cy+440,{font:`500 36px ${F_TXT}`,align:'center',fill:'#4A5360'});return;}
+    const l=awSort(x.ids),p=players.find(q=>q.id===l[0]);
+    cvText(ctx,'#'+(p?p.number:''),mid,cy+418,{font:`800 60px ${F_DISP}`,align:'center',fill:'#4A5360'});
+    const nm=p?p.name:'?',fs=cvFit(ctx,nm,CW-28,46,`800 $px ${F_TXT}`);cvText(ctx,nm,mid,cy+470,{font:`800 ${fs}px ${F_TXT}`,align:'center',fill:'#0E1114'});
+    if(l.length>1)cvText(ctx,`외 ${l.length-1}명`,mid,cy+508,{font:`500 28px ${F_TXT}`,align:'center',fill:'#4A5360'});
+    ctx.save();ctx.font=`italic 800 70px ${F_DISP}`;const vw=ctx.measureText(String(x.val)).width;ctx.font=`700 32px ${F_TXT}`;const uw=ctx.measureText(unit).width;ctx.restore();
+    const vx=mid-(vw+uw+4)/2;cvText(ctx,String(x.val),vx,cy+570,{font:`italic 800 70px ${F_DISP}`,fill:'#E60012'});cvText(ctx,unit,vx+vw+4,cy+570,{font:`700 32px ${F_TXT}`,fill:'#E60012'});
   });
-  ctx.fillStyle='#2E343C';ctx.fillRect(60,y-40,W-120,3);
-  cvText(ctx,'GLADIUS ICE HOCKEY CLUB',60,y+20,{font:`600 30px ${F_TXT}`,fill:'#8A9199'});
+  cvText(ctx,'GLADIUS ICE HOCKEY CLUB',W/2,H-42,{font:`600 30px ${F_TXT}`,align:'center',fill:'#6B7480'});
   return c;
 }
 function shareMonthImage(){const m=monthAwards(monthOff||0);shareCanvas(n=>drawMonthImage(monthOff||0),`gladius-awards-${m.ym}`,'');}
