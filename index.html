@@ -697,7 +697,12 @@ button.it{font:inherit;color:inherit;cursor:pointer;width:100%;position:relative
 .moc-m{font-size:13px;color:var(--muted);text-decoration:underline;min-height:17px}
 .moc-v{font-family:var(--num);font-style:italic;font-weight:800;font-size:26px;color:var(--red);line-height:1.05}.moc-v small{font-size:15px;font-style:normal;margin-left:1px}
 .moc-c.none{background:#F1F3F5}.moc-c.none .av{opacity:.3;filter:grayscale(1)}.moc-c.none .moc-n{font-size:14px;font-weight:500;color:var(--muted)}
-.moc-all{display:none;grid-column:1/-1;font-size:15px;color:var(--muted);line-height:1.5}.moc-all.open{display:block}
+.moc-all{display:none;grid-column:1/-1;background:#fff;border:2px solid var(--ink);border-radius:10px;padding:10px 12px 12px}.moc-all.open{display:block}
+.moc-all-h{display:flex;align-items:center;gap:8px;margin-bottom:8px}.moc-all-h b{font-size:17px}.moc-all-h span{font-family:var(--num);font-style:italic;font-weight:800;font-size:20px;color:var(--red);flex:1}
+.moc-all-h button{width:36px;height:36px;border:1.5px solid var(--border);border-radius:6px;background:#fff;font-size:16px;color:var(--text);cursor:pointer}
+.moc-chips{display:flex;flex-wrap:wrap;gap:6px}.moc-chip{font-size:15px;font-weight:700;padding:6px 10px;border-radius:6px;background:#F1F3F5;white-space:nowrap}.moc-chip.me{background:var(--ink);color:#fff}
+.moc-c.sel{border-color:var(--ink);border-width:2px}.moc-c.mine{border-color:var(--red)}
+.moc-me{font-family:var(--font,inherit);font-style:normal;font-size:12px;font-weight:800;background:var(--red);color:#fff;border-radius:4px;padding:1px 5px;margin-left:5px;vertical-align:middle}
 .rc-pose{display:flex;align-items:center;gap:10px;background:var(--panel);color:#fff;border-radius:12px;padding:4px 14px 4px 6px;margin:10px auto 0;max-width:460px}
 .rc-pose .av{width:96px;height:96px}.rc-pose b{display:block;font-size:20px;font-style:italic}.rc-pose span{font-size:15px;color:var(--silver)}
 .todo-banner .av{width:60px;height:60px;margin:-10px 0 -10px -10px}
@@ -2339,14 +2344,17 @@ function renderMonth(){
   if(monthOff===null)monthOff=monthAwards(0).n?0:(monthAwards(-1).n?-1:0);
   const m=monthAwards(monthOff),rows=monthRows(m);
   const h=document.getElementById('dash-month-h');if(h)h.innerHTML=`${m.short} 시상 <span class="mo-st ${m.done?'done':''}">${m.done?'확정':'진행 중'}</span>`;
-  const card=(c,i)=>{const[t,x,unit,pose]=c,l=x?awSort(x.ids):[],many=l.length>1,p=l.length?players.find(q=>q.id===l[0]):null;
-    return`<div class="moc-c${x?'':' none'}"${many?` onclick="document.getElementById('moc-all-${i}').classList.toggle('open')" style="cursor:pointer"`:''}><span class="moc-t">${t}</span>${avHtml(pose)}<div class="moc-no">${p?'#'+esc(p.number):'&nbsp;'}</div><div class="moc-n">${p?esc(p.name):'아직 없음'}</div><div class="moc-m">${many?`외 ${l.length-1}명`:''}</div><div class="moc-v">${x?`${x.val}<small>${unit}</small>`:'&nbsp;'}</div></div>`;};
-  const allRow=(c,i)=>c[1]&&c[1].ids.length>1?`<div class="moc-all" id="moc-all-${i}"><b>${c[0]}</b> ${awSort(c[1].ids).map(id=>esc(aw1(id))).join(', ')}</div>`:'';
+  // 공동 1위일 때: 로그인한 본인이 그 안에 있으면 본인을 대표로, 아니면 등번호가 빠른 사람
+  const me=getMe();
+  const card=(c,i)=>{const[t,x,unit,pose]=c,l=x?awSort(x.ids):[],many=l.length>1,mine=!!me&&l.includes(me),p=l.length?players.find(q=>q.id===(mine?me:l[0])):null;
+    return`<div class="moc-c${x?'':' none'}${mine?' mine':''}"${many?` onclick="monthTie(${i})" role="button" tabindex="0" aria-expanded="false" id="moc-c-${i}" style="cursor:pointer"`:''}><span class="moc-t">${t}</span>${avHtml(pose)}<div class="moc-no">${p?'#'+esc(p.number):'&nbsp;'}${mine?'<i class="moc-me">나</i>':''}</div><div class="moc-n">${p?esc(p.name):'아직 없음'}</div><div class="moc-m">${many?`외 ${l.length-1}명`:''}</div><div class="moc-v">${x?`${x.val}<small>${unit}</small>`:'&nbsp;'}</div></div>`;};
+  const allRow=(c,i)=>c[1]&&c[1].ids.length>1?`<div class="moc-all" id="moc-all-${i}"><div class="moc-all-h"><b>${c[0]} 공동 1위 ${c[1].ids.length}명</b><span>${c[1].val}${c[2]}</span><button type="button" onclick="monthTie(${i})" aria-label="닫기">✕</button></div><div class="moc-chips">${awSort(c[1].ids).map(id=>`<span class="moc-chip${id===me?' me':''}">${esc(aw1(id))}</span>`).join('')}</div></div>`:'';
   const cards=monthCards(m);
   el.innerHTML=`<div class="mo-nav"><button type="button" class="mo-btn" onclick="monthMove(-1)" aria-label="이전 달">‹</button><span>${m.label}</span><button type="button" class="mo-btn" onclick="monthMove(1)" aria-label="다음 달"${monthOff>=0?' disabled':''}>›</button></div>
     <div class="mo-cnt"><div><b>${m.n+m.left}</b><span>총 경기</span></div><div><b>${m.n}</b><span>진행</span></div><div><b>${m.left}</b><span>남은 경기</span></div></div>
-    ${rows.length?(m.done?'':`<div class="mo-note">아직 확정 전이에요. 지금까지의 1위예요.</div>`)+`<div class="moc">${cards.map(card).join('')}${cards.map(allRow).join('')}</div>`+`<button class="btn btn-block btn-share" style="margin-top:12px" onclick="shareMonthImage()">${IC.horn}${m.done?'이미지로 공유하기':'중간 순위 공유하기'}</button>`:'<div class="empty" style="padding:18px 0">이 달은 기록된 경기가 없어요</div>'}`;
+    ${rows.length?(m.done?'':`<div class="mo-note">아직 확정 전이에요. 지금까지의 1위예요.</div>`)+`<div class="moc">${cards.slice(0,3).map((c,i)=>card(c,i)).join('')}${cards.slice(0,3).map((c,i)=>allRow(c,i)).join('')}${cards.slice(3).map((c,i)=>card(c,i+3)).join('')}${cards.slice(3).map((c,i)=>allRow(c,i+3)).join('')}</div>`+`<button class="btn btn-block btn-share" style="margin-top:12px" onclick="shareMonthImage()">${IC.horn}${m.done?'이미지로 공유하기':'중간 순위 공유하기'}</button>`:'<div class="empty" style="padding:18px 0">이 달은 기록된 경기가 없어요</div>'}`;
 }
+function monthTie(i){const el=document.getElementById('moc-all-'+i);if(!el)return;const on=!el.classList.contains('open');document.querySelectorAll('#dash-month .moc-all.open').forEach(e=>e.classList.remove('open'));document.querySelectorAll('#dash-month .moc-c.sel').forEach(e=>{e.classList.remove('sel');e.setAttribute('aria-expanded','false');});if(on){el.classList.add('open');const c=document.getElementById('moc-c-'+i);if(c){c.classList.add('sel');c.setAttribute('aria-expanded','true');}}}
 function monthMove(d){monthOff=Math.min(0,(monthOff||0)+d);renderMonth();}
 async function drawMonthImage(off){
   await cvFonts();
