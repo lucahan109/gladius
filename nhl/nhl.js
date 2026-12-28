@@ -43,7 +43,7 @@ function heroHtml(pid,o={}){
     ${curSeasonId?`<div class="nh-av">${avM(pid,L.lv,`onclick="this.classList.add('jump')" onanimationend="if(event.animationName==='avjump')this.classList.remove('jump')"`)}</div>`:''}
     <div class="nh-l">${ttl?`<div class="nh-title">${esc(ttl)}</div>`:''}
       <div class="nh-no">${esc(p.number)}</div>
-      <div class="nh-name${n>12?' s':n>9?' m':''}">${esc(p.name)}</div>
+      <div class="nh-name${n>12?' s':n>8?' m':''}">${esc(p.name)}</div>
       <div class="nh-meta">${esc(metaOf(p))}</div><div class="nh-meta" style="margin-top:2px">${esc(t?t.name:'팀 미배정')}</div>
       <div class="nh-top3">${top.length?top.map(s=>`<button type="button" onclick="openBadge('${s.b.id}','${pid}')" aria-label="${esc(s.b.name)} 배지">${badgeDraw(s,{size:55})}</button>`).join(''):'<span class="nh-nobd">첫 배지 도전 중</span>'}</div>
       ${its.length?`<div class="nh-its">${its.map(k=>itemImg(k)).join('')}</div>`:''}
@@ -129,20 +129,20 @@ renderPlayers=function(){
     .sort((a,b)=>(ROLE_ORDER[a.role||'Player']??4)-(ROLE_ORDER[b.role||'Player']??4)||(parseInt(a.number)||999)-(parseInt(b.number)||999));
   el.innerHTML=!list.length?'<div class="empty">등록된 선수가 없습니다</div>':list.map(p=>{
     const lv=lvl(p.id).lv,sts=earned(p.id);
-    return`<button type="button" class="nh-p" id="prow-${p.id}" style="--tc:${tcol(p.id)}" onclick="nhOpen('${p.id}')"><img src="${avSrc(p.id,lv)}" alt="" loading="lazy" decoding="async"/><span class="m"><span class="a"><span class="n">${esc(p.number)}</span><span class="w">${esc(p.name)}</span></span><span class="s">Lv.${lv} • ${esc(metaOf(p))}</span></span><span class="b">${sts.length?`<span>${best(sts).slice(0,3).map(s=>lite(s,36)).join('')}</span>배지 ${sts.length}`:'첫 배지 도전 중'}</span></button>`;
+    return`<button type="button" class="nh-p" id="prow-${p.id}" style="--tc:${tcol(p.id)}" onclick="nhOpen('${p.id}')"><img src="${avSrc(p.id,lv)}" alt="" loading="lazy" decoding="async"/><span class="m"><span class="a"><span class="n">${esc(p.number)}</span><span class="w">${esc(p.name)}</span></span><span class="s2"><span class="s">Lv.${lv} • ${esc(metaOf(p))}</span><span class="b">${sts.length?best(sts).slice(0,3).map(s=>lite(s,34)).join('')+`<em>${sts.length}</em>`:'첫 배지 도전 중'}</span></span></span></button>`;
   }).join('');
   drawPage();
 };
 
 // ── 통계 순위 ──
-const CAT={g:['골','득점'],a:['어시','어시스트'],p:['포인트','포인트'],pw:['파워','파워 랭킹'],gp:['출석','출석'],gk:['골리','골리'],pim:['반칙','반칙']};
+const CAT={g:['골','득점'],a:['어시','어시스트'],p:['포인트','포인트'],mvp:['MVP','시즌 MVP'],pw:['파워','파워 랭킹'],gp:['출석','출석'],gk:['골리','골리'],pim:['반칙','반칙']};
 let cat='g',full=false;
 window.nhCat=c=>{cat=c;full=false;drawLead();};
 window.nhFull=()=>{full=!full;drawLead();};
 function leaders(){
-  const S=statRows(),num=p=>parseInt(p.number)||999;
+  const S=statRows().map(x=>({...x,mvp:games.filter(g=>{const v=Object.values(g.mvpVotes||{}),n=(g.mvpVotes||{})[x.p.id]||0;return n>0&&n===Math.max(...v);}).length})),num=p=>parseInt(p.number)||999;
   if(cat==='pw')return powerRanking().map(r=>({p:r.p,v:r.score,n:r.rank,move:r.move})).map((r,i,a)=>({...r,tie:a.filter(x=>x.n===r.n).length>1}));
-  const key={g:'total',a:'a',p:'pts',gp:'gp',pim:'pim'}[cat],low=cat==='gk';
+  const key={g:'total',a:'a',p:'pts',mvp:'mvp',gp:'gp',pim:'pim'}[cat],low=cat==='gk';
   const rs=S.filter(x=>low?x.gaGames>0:x[key]>0).map(x=>({...x,v:low?x.ga/x.gaGames:x[key]}));
   const vs=rs.map(x=>x.v);
   // 같은 순위 안에서는 포인트가 많고 경기 수가 적은 선수가 먼저
@@ -150,19 +150,25 @@ function leaders(){
 }
 function drawLead(){
   const box=document.getElementById('nh-lead');if(!box)return;
-  const rs=leaders(),[h,...rest]=rs,unit={g:'골',a:'어시',p:'포인트',pw:'점',gp:'경기',gk:'평균 실점',pim:'반칙'}[cat];
+  const rs=leaders(),[h,...rest]=rs,unit={g:'골',a:'어시',p:'포인트',mvp:'회',pw:'점',gp:'경기',gk:'평균 실점',pim:'반칙'}[cat];
   const val=r=>cat==='gk'?r.v.toFixed(1):r.v;
   const sub=r=>cat==='g'&&r.pkg?`<small>PK ${r.pkg}</small>`:cat==='gk'?`<small>${r.gaGames}경기 ${r.ga}실점</small>`:cat==='pw'?(r.move===null?'<small>NEW</small>':r.move>0?`<small class="up">▲${r.move}</small>`:r.move<0?`<small class="down">▼${-r.move}</small>`:''):'';
   const N=8,list=full?rest:rest.slice(0,N-1),tab=box.querySelector('.nh-tabs')?.scrollLeft||0;
   box.innerHTML=`<h2>통계</h2><div class="nh-tabs">${Object.entries(CAT).map(([k,c])=>`<button type="button" class="${k===cat?'on':''}" aria-pressed="${k===cat}" onclick="nhCat('${k}')">${c[0]}</button>`).join('')}</div>
     ${cat==='pw'?`<div class="nh-rule">${POWER_RULE}</div>`:''}
     ${!h?`<div class="empty">${cat==='gk'?'골리가 내 기록 입력에서 실점을 넣으면 여기에 나와요':'아직 기록이 없어요'}</div>`:`<button type="button" class="nh-first" style="--tc:${tcol(h.p.id)}" onclick="nhOpen('${h.p.id}')">${LOGO}<img class="ava" src="${avSrc(h.p.id,lvl(h.p.id).lv)}" alt="${esc(h.p.name)} 캐릭터" width="400" height="560"/>
-      <span class="in"><span class="tag">${CAT[cat][1]} ${h.tie?'공동 ':''}1위</span><span class="who${String(h.p.name).length>8?' s':''}">#${esc(h.p.number)} ${esc(h.p.name)}</span><span class="meta">${esc([P[h.p.pos]||h.p.pos,getPlayerTeam(h.p.id)?.name].filter(Boolean).join(' • '))}</span><span class="b3">${best(earned(h.p.id)).slice(0,3).map(s=>badgeDraw(s,{size:52})).join('')}</span><span class="val"><b>${val(h)}</b>${unit}</span></span></button>
+      <span class="in"><span class="tag">${CAT[cat][1]} ${h.tie?'공동 ':''}1위</span><span class="who${(n=>n>11?' xs':n>8?' s':'')(String(h.p.name).length)}"><i>#${esc(h.p.number)}</i>${esc(h.p.name)}</span><span class="meta">${esc([P[h.p.pos]||h.p.pos,getPlayerTeam(h.p.id)?.name].filter(Boolean).join(' • '))}</span><span class="b3">${best(earned(h.p.id)).slice(0,3).map(s=>badgeDraw(s,{size:52})).join('')}</span><span class="val"><b>${val(h)}</b>${unit}</span></span></button>
     <ol class="nh-rows">${list.map(r=>`<li><button type="button" onclick="nhOpen('${r.p.id}')"><span class="rk">${r.tie?'공동 ':''}${r.n}</span><span class="bar" style="background:${raw(r.p.id)}"></span><span class="no">#${esc(r.p.number)}</span><span class="nm">${esc(r.p.name)}${sub(r)}</span><span class="v">${val(r)}</span></button></li>`).join('')}</ol>
     <div class="nh-foot"><div>${teams.map(t=>`<span><i style="background:${esc(t.color)}"></i>${esc(t.name)}</span>`).join('')}</div>${rest.length>N-1?`<button type="button" onclick="nhFull()">${full?'접기':`전체 ${rs.length}명 ›`}</button>`:''}</div>`}`;
   box.querySelector('.nh-tabs').scrollLeft=tab;
 }
 {const c=document.getElementById('stats-content'),b=document.createElement('div');b.id='nh-lead';c.prepend(b);}
+// ── 월간 시상 ── 통계에서 배지 탭으로 옮긴다: [배지 | N월 시상]
+{const tb=document.getElementById('tab-badges'),aw=document.getElementById('dash-month').closest('.dash-card'),bar=tb.querySelector('.top-bar');
+  aw.classList.add('nh-aw');bar.after(aw);
+  bar.insertAdjacentHTML('beforeend','<div class="view-sw" role="tablist"><button type="button" class="on" id="nh-sw-b" onclick="nhAward(false)">배지</button><button type="button" id="nh-sw-a" onclick="nhAward(true)">월간 시상</button></div>');
+  window.nhAward=on=>{tb.classList.toggle('aw',on);document.getElementById('nh-sw-b').classList.toggle('on',!on);document.getElementById('nh-sw-a').classList.toggle('on',on);if(on)renderMonth();};
+  const _m=renderMonth;renderMonth=function(){_m();const t=document.getElementById('nh-sw-a');if(t)t.innerHTML=`${monthAwards(monthOff||0).short} 시상`;};}
 const _stats=renderStats;renderStats=function(){_stats();drawLead();};
-const _tab=switchTab;switchTab=function(n){if(cur){close();if(history.state&&history.state.nh)history.replaceState(null,'');}_tab(n);};
+const _tab=switchTab;switchTab=function(n){if(cur){close();if(history.state&&history.state.nh)history.replaceState(null,'');}if(n==='badges')nhAward(false);_tab(n);};
 })();

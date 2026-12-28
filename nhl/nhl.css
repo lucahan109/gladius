@@ -11,8 +11,8 @@
 .nh-l button{pointer-events:auto}
 .nh-title{margin-bottom:12px;padding:3px 10px;border-radius:4px;background:#fff;color:#0E1114;font-size:14px;font-weight:800;white-space:nowrap}
 .nh-no{font-family:var(--num);font-weight:800;font-style:italic;font-size:88px;line-height:.8;letter-spacing:-1px}
-.nh-name{margin-top:14px;font-size:26px;font-weight:900;line-height:1.1;white-space:nowrap}
-.nh-name.m{font-size:22px}.nh-name.s{font-size:18px}
+.nh-name{margin-top:14px;font-size:28px;font-weight:900;line-height:1.1;white-space:nowrap}
+.nh-name.m{font-size:23px}.nh-name.s{font-size:19px}
 .nh-meta{margin-top:7px;font-size:14px;font-weight:600;white-space:nowrap}
 .nh-top3{margin-top:14px;display:flex;gap:2px;min-height:58px}
 .nh-top3 button{border:0;background:none;padding:0;cursor:pointer;line-height:0}
@@ -77,24 +77,25 @@
 .nh-tabs::-webkit-scrollbar{display:none}
 .nh-tabs button{flex:1 0 auto;min-height:46px;padding:0 9px;border:0;border-bottom:4px solid transparent;background:none;font:inherit;font-size:16px;font-weight:600;color:#565F68;white-space:nowrap;cursor:pointer}
 .nh-tabs button.on{border-color:#0E1114;color:#0E1114;font-weight:800}
-.nh-first{position:relative;display:block;width:calc(100% - 32px);height:272px;margin:16px 16px 0;padding:0;border:0;border-radius:6px;overflow:hidden;background:var(--tc,#59636D);color:#fff;text-align:left;font:inherit;cursor:pointer}
+.nh-first{position:relative;display:block;width:calc(100% - 32px);height:300px;margin:16px 16px 0;padding:0;border:0;border-radius:6px;overflow:hidden;background:var(--tc,#59636D);color:#fff;text-align:left;font:inherit;cursor:pointer}
 .nh-first .nh-hero-logo{height:310px;right:-30px;top:-20px}
 .nh-first>.ava{position:absolute;right:4px;bottom:6px;width:178px;height:auto}
 .nh-first .in{position:absolute;left:18px;top:16px;bottom:18px;display:flex;flex-direction:column}
 .nh-first .tag{font-size:15px;font-weight:700}
-.nh-first .who{margin-top:5px;font-size:20px;font-weight:900;line-height:1.2;white-space:nowrap}.nh-first .who.s{font-size:16px}
+.nh-first .who{margin-top:7px;font-size:27px;font-weight:900;line-height:1.15;white-space:nowrap}.nh-first .who.s{font-size:21px}.nh-first .who.xs{font-size:18px}
+.nh-first .who i{display:block;font-family:var(--num);font-weight:800;font-size:40px;line-height:.9;margin-bottom:4px}
 .nh-first .meta{margin-top:4px;font-size:14px;font-weight:600}
 .nh-first .b3{display:flex;gap:2px;margin:9px 0 0 -4px}
 .nh-first .val{margin-top:auto;display:flex;align-items:baseline;gap:8px;font-size:17px;font-weight:700}
-.nh-first .val b{font-family:var(--num);font-weight:700;font-size:92px;line-height:.78}
+.nh-first .val b{font-family:var(--num);font-weight:700;font-size:80px;line-height:.78}
 .nh-rows{list-style:none;margin:8px 0 0;padding:0 16px;font-variant-numeric:tabular-nums}
-.nh-rows button{width:100%;min-height:54px;padding:0;border:0;border-bottom:1px solid #E3E6E9;background:none;display:flex;align-items:center;gap:10px;font:inherit;color:#0E1114;text-align:left;cursor:pointer}
+.nh-rows button{width:100%;min-height:62px;padding:0;border:0;border-bottom:1px solid #E3E6E9;background:none;display:flex;align-items:center;gap:10px;font:inherit;color:#0E1114;text-align:left;cursor:pointer}
 .nh-rows .rk{width:50px;flex-shrink:0;font-size:15px;font-weight:700;color:#565F68;white-space:nowrap}
 .nh-rows .bar{width:5px;height:26px;flex-shrink:0}
-.nh-rows .no{min-width:38px;font-size:17px;font-weight:700;color:#565F68}
-.nh-rows .nm{flex:1;min-width:0;font-size:17px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nh-rows .no{min-width:43px;font-size:20px;font-weight:700;color:#565F68}
+.nh-rows .nm{flex:1;min-width:0;font-size:22px;font-weight:900;letter-spacing:-.3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .nh-rows .nm small{margin-left:6px;font-size:13px;font-weight:600;color:#565F68}.nh-rows .nm small.up{color:#B5121B}.nh-rows .nm small.down{color:#1B4F9C}
-.nh-rows .v{font-family:var(--num);font-size:29px;font-weight:700}
+.nh-rows .v{font-family:var(--num);font-size:32px;font-weight:700}
 .nh-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:50px;padding:0 16px;font-size:14px;color:#565F68}
 .nh-foot span{display:inline-flex;align-items:center;gap:6px;margin-right:12px}.nh-foot i{width:5px;height:14px}
 .nh-foot button{min-height:44px;border:0;background:none;padding:0;font:inherit;font-size:16px;font-weight:800;color:#0E1114;white-space:nowrap;cursor:pointer}
@@ -102,14 +103,15 @@
 .nhl #stats-content>.sub-tabs,.nhl [id^="sub-"]{display:none!important}
 /* 선수 명단 */
 .nhl #player-list{background:#fff}
-.nh-p{width:100%;min-height:88px;padding:5px 14px 5px 10px;border:0;border-bottom:1px solid #E3E6E9;background:#fff;display:flex;align-items:center;gap:8px;font:inherit;color:#0E1114;text-align:left;cursor:pointer}
-.nh-p>img{width:55px;height:77px;flex-shrink:0;object-fit:contain}
+.nh-p{width:100%;min-height:96px;padding:5px 14px 5px 10px;border:0;border-bottom:1px solid #E3E6E9;background:#fff;display:flex;align-items:center;gap:8px;font:inherit;color:#0E1114;text-align:left;cursor:pointer}
+.nh-p>img{width:60px;height:84px;flex-shrink:0;object-fit:contain}
 .nh-p .m{flex:1;min-width:0}
 .nh-p .a{display:flex;align-items:center;gap:7px}
-.nh-p .n{min-width:27px;padding:0 5px;background:var(--tc,#59636D);color:#fff;text-align:center;font-family:var(--num);font-weight:700;font-size:21px;line-height:26px}
-.nh-p .w{font-size:18px;font-weight:900;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.nh-p .s{display:block;margin-top:3px;font-size:14px;color:#565F68;white-space:nowrap}
-.nh-p .b{flex-shrink:0;text-align:right;font-size:13px;color:#565F68}.nh-p .b span{display:flex;justify-content:flex-end;min-height:0}
+.nh-p .n{min-width:34px;padding:0 6px;background:var(--tc,#59636D);color:#fff;text-align:center;font-family:var(--num);font-weight:700;font-size:26px;line-height:32px}
+.nh-p .w{font-size:25px;line-height:1.25;letter-spacing:-.3px;font-weight:900;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nh-p .s2{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:39px;margin-top:3px}
+.nh-p .s{font-size:14px;color:#565F68;white-space:nowrap}
+.nh-p .b{flex-shrink:0;display:flex;align-items:center;font-size:14px;color:#565F68;white-space:nowrap}.nh-p .b em{margin-left:5px;font-style:normal;font-weight:700}
 .nhl #tab-players .seg{gap:0;padding:0 8px;margin-bottom:12px;background:none;border-bottom:1px solid #C3CAD1}
 .nhl #tab-players .seg-b{border:0;border-bottom:4px solid transparent;border-radius:0;background:none;padding:0 10px;font-size:16px;color:#565F68}
 .nhl #tab-players .seg-b.on{border-color:#0E1114;color:#0E1114}.nhl #tab-players .seg-b.on i{color:#565F68}
@@ -118,3 +120,6 @@
 #nh-pv{background:#FFD23F;color:#0E1114;padding:7px 12px;text-align:center;font-size:14px;font-weight:800}
 .pcard.nh img{box-shadow:none;border-radius:0}
 #nh-toast{width:max-content}
+.nhl #stats-dash{display:none!important}
+.nh-aw{display:none;margin:0}.nhl #tab-badges.aw .nh-aw{display:block}.nhl #tab-badges.aw #badge-body{display:none}
+.nh-aw #dash-month-h{display:none}
