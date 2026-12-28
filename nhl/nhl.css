@@ -121,5 +121,4 @@
 .pcard.nh img{box-shadow:none;border-radius:0}
 #nh-toast{width:max-content}
 .nhl #stats-dash{display:none!important}
-.nh-aw{display:none;margin:0}.nhl #tab-badges.aw .nh-aw{display:block}.nhl #tab-badges.aw #badge-body{display:none}
-.nh-aw #dash-month-h{display:none}
+.nhl .nh-aw{margin:0 0 10px}

@@ -154,7 +154,7 @@ function drawLead(){
   const val=r=>cat==='gk'?r.v.toFixed(1):r.v;
   const sub=r=>cat==='g'&&r.pkg?`<small>PK ${r.pkg}</small>`:cat==='gk'?`<small>${r.gaGames}경기 ${r.ga}실점</small>`:cat==='pw'?(r.move===null?'<small>NEW</small>':r.move>0?`<small class="up">▲${r.move}</small>`:r.move<0?`<small class="down">▼${-r.move}</small>`:''):'';
   const N=8,list=full?rest:rest.slice(0,N-1),tab=box.querySelector('.nh-tabs')?.scrollLeft||0;
-  box.innerHTML=`<h2>통계</h2><div class="nh-tabs">${Object.entries(CAT).map(([k,c])=>`<button type="button" class="${k===cat?'on':''}" aria-pressed="${k===cat}" onclick="nhCat('${k}')">${c[0]}</button>`).join('')}</div>
+  box.innerHTML=`<h2>순위</h2><div class="nh-tabs">${Object.entries(CAT).map(([k,c])=>`<button type="button" class="${k===cat?'on':''}" aria-pressed="${k===cat}" onclick="nhCat('${k}')">${c[0]}</button>`).join('')}</div>
     ${cat==='pw'?`<div class="nh-rule">${POWER_RULE}</div>`:''}
     ${!h?`<div class="empty">${cat==='gk'?'골리가 내 기록 입력에서 실점을 넣으면 여기에 나와요':'아직 기록이 없어요'}</div>`:`<button type="button" class="nh-first" style="--tc:${tcol(h.p.id)}" onclick="nhOpen('${h.p.id}')">${LOGO}<img class="ava" src="${avSrc(h.p.id,lvl(h.p.id).lv)}" alt="${esc(h.p.name)} 캐릭터" width="400" height="560"/>
       <span class="in"><span class="tag">${CAT[cat][1]} ${h.tie?'공동 ':''}1위</span><span class="who${(n=>n>11?' xs':n>8?' s':'')(String(h.p.name).length)}"><i>#${esc(h.p.number)}</i>${esc(h.p.name)}</span><span class="meta">${esc([P[h.p.pos]||h.p.pos,getPlayerTeam(h.p.id)?.name].filter(Boolean).join(' • '))}</span><span class="b3">${best(earned(h.p.id)).slice(0,3).map(s=>badgeDraw(s,{size:52})).join('')}</span><span class="val"><b>${val(h)}</b>${unit}</span></span></button>
@@ -163,12 +163,8 @@ function drawLead(){
   box.querySelector('.nh-tabs').scrollLeft=tab;
 }
 {const c=document.getElementById('stats-content'),b=document.createElement('div');b.id='nh-lead';c.prepend(b);}
-// ── 월간 시상 ── 통계에서 배지 탭으로 옮긴다: [배지 | N월 시상]
-{const tb=document.getElementById('tab-badges'),aw=document.getElementById('dash-month').closest('.dash-card'),bar=tb.querySelector('.top-bar');
-  aw.classList.add('nh-aw');bar.after(aw);
-  bar.insertAdjacentHTML('beforeend','<div class="view-sw" role="tablist"><button type="button" class="on" id="nh-sw-b" onclick="nhAward(false)">배지</button><button type="button" id="nh-sw-a" onclick="nhAward(true)">월간 시상</button></div>');
-  window.nhAward=on=>{tb.classList.toggle('aw',on);document.getElementById('nh-sw-b').classList.toggle('on',!on);document.getElementById('nh-sw-a').classList.toggle('on',on);if(on)renderMonth();};
-  const _m=renderMonth;renderMonth=function(){_m();const t=document.getElementById('nh-sw-a');if(t)t.innerHTML=`${monthAwards(monthOff||0).short} 시상`;};}
+// 월간 시상은 통계 맨 위, 순위는 그 아래
+{const aw=document.getElementById('dash-month').closest('.dash-card');aw.classList.add('nh-aw');document.getElementById('nh-lead').before(aw);}
 const _stats=renderStats;renderStats=function(){_stats();drawLead();};
-const _tab=switchTab;switchTab=function(n){if(cur){close();if(history.state&&history.state.nh)history.replaceState(null,'');}if(n==='badges')nhAward(false);_tab(n);};
+const _tab=switchTab;switchTab=function(n){if(cur){close();if(history.state&&history.state.nh)history.replaceState(null,'');}_tab(n);};
 })();
