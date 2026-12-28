@@ -54,16 +54,65 @@ function heroHtml(pid,o={}){
 // ── 기록 순위 ── 같은 기록은 공동 순위
 function rankIn(vals,v,low){const n=vals.filter(x=>low?x<v:x>v).length+1,tie=vals.filter(x=>x===v).length>1;return{n,tie,txt:(tie?'공동 ':'')+n};}
 function statRows(){return players.map(p=>{const s=statsOf(p.id,games);return{p,...s};});}
-function statsCard(pid){
-  const all=statRows(),me=all.find(x=>x.p.id===pid),gk=me.gaGames>0;
-  const chip=(k,low)=>{const vs=all.filter(x=>low?x.gaGames>0:x[k]>0).map(x=>low?x.ga/x.gaGames:x[k]),v=low?me.ga/me.gaGames:me[k];if(!low&&!v)return'';const r=rankIn(vs,v,low);return`<em class="${r.n===1?'first':''}">${r.txt}위</em>`;};
-  const cell=(k,v,c)=>`<div><span>${k}</span><b>${v}</b>${c||''}</div>`;
-  const played=playedGames().length,att=me.gp&&me.gp>=played?'<em>개근</em>':'';
-  const cells=gk?cell('경기',me.gp,att)+cell('실점',me.ga)+cell('평균',(me.ga/me.gaGames).toFixed(1),chip('ga',true))+cell('무실점',me.so)
-    :cell('경기',me.gp,att)+cell('골',me.total,chip('total'))+cell('어시',me.a,chip('a'))+cell('포인트',me.pts,chip('pts'));
-  const ex=[gk&&me.pts?`골 ${me.total} · 어시 ${me.a}`:'',me.pkg?`PK 골 ${me.pkg}`:'',me.pim?`반칙 ${me.pim}`:'',(n=>n>=2?`${n}경기 연속 출석`:'')(streakOf(pid,games).cur)].filter(Boolean).join(' · ');
-  return`<section class="nh-card"><div class="nh-season">${esc(seasons.find(s=>s.id===curSeasonId)?.name||'이번 시즌')}</div><div class="nh-st">${cells}</div>${ex?`<div class="nh-extra">${ex}</div>`:''}</section>`;
+// 네 칸 기록: [이름, 값, 순위 글자, 1위인지] — 화면과 저장용 그림이 같이 쓴다
+function statCells(pid){
+  const all=statRows(),me=all.find(x=>x.p.id===pid),gk=me.gaGames>0,played=playedGames().length;
+  const rk=(k,low)=>{const vs=all.filter(x=>low?x.gaGames>0:x[k]>0).map(x=>low?x.ga/x.gaGames:x[k]),v=low?me.ga/me.gaGames:me[k];if(!low&&!v)return['',false];const r=rankIn(vs,v,low);return[r.txt+'위',r.n===1];};
+  const gp=['경기',me.gp,me.gp&&me.gp>=played?'개근':'',false];
+  return{me,gk,cells:gk?[gp,['실점',me.ga,'',false],['평균',(me.ga/me.gaGames).toFixed(1),...rk('ga',true)],['무실점',me.so,'',false]]
+    :[gp,['골',me.total,...rk('total')],['어시',me.a,...rk('a')],['포인트',me.pts,...rk('pts')]]};
 }
+function statsCard(pid){
+  const{me,gk,cells}=statCells(pid);
+  const ex=[gk&&me.pts?`골 ${me.total} · 어시 ${me.a}`:'',me.pkg?`PK 골 ${me.pkg}`:'',me.pim?`반칙 ${me.pim}`:'',(n=>n>=2?`${n}경기 연속 출석`:'')(streakOf(pid,games).cur)].filter(Boolean).join(' · ');
+  return`<section class="nh-card"><div class="nh-season">${esc(seasons.find(s=>s.id===curSeasonId)?.name||'이번 시즌')}</div><div class="nh-st">${cells.map(([k,v,c,f])=>`<div><span>${k}</span><b>${v}</b>${c?`<em class="${f?'first':''}">${c}</em>`:''}</div>`).join('')}</div>${ex?`<div class="nh-extra">${ex}</div>`:''}</section>`;
+}
+// 저장 · 공유용 카드 그림 1080×1440 (화면의 선수 카드와 같은 모양)
+drawPlayerCard=async function(pid,noSvg){
+  await cvFonts();
+  const p=pl(pid);if(!p)return null;
+  const t=getPlayerTeam(pid),sts=earned(pid),L=lvl(pid),W=1080,H=1440,F=24,[c,ctx]=cvNew(W,H),tier=cardTier(cardBadgeCount(sts)),m=tier==='plain'?['#2A3038','#4A535D']:CV_METAL[tier];
+  const g=ctx.createLinearGradient(0,0,W,H);g.addColorStop(0,m[0]);g.addColorStop(.5,m[1]);g.addColorStop(1,m[0]);ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  ctx.save();ctx.beginPath();ctx.rect(F,F,W-F*2,H-F*2);ctx.clip();
+  ctx.fillStyle=tcol(pid);ctx.fillRect(0,0,W,H);cvLogo(ctx,330,-10,960,'#fff',.1);
+  if(curSeasonId)try{const av=await cvImg(avSrc(pid,L.lv));ctx.drawImage(av,462,96,596,834);}catch(e){}
+  const X=70;let y=92;
+  const ttl=titleOf(pid);
+  if(ttl){ctx.font=`800 36px ${F_TXT}`;const w=ctx.measureText(ttl).width+44;cvRR(ctx,X,64,w,62,10);ctx.fillStyle='#fff';ctx.fill();cvText(ctx,ttl,X+w/2,107,{font:`800 36px ${F_TXT}`,align:'center',fill:CV.ink});y=138;}
+  cvText(ctx,String(p.number),X-6,y+206,{font:`italic 800 280px ${F_DISP}`,fill:'#fff'});
+  const ns=cvFit(ctx,p.name,470,88,`800 $px ${F_TXT}`);
+  cvText(ctx,p.name,X,y+312,{font:`800 ${ns}px ${F_TXT}`,fill:'#fff'});
+  cvText(ctx,metaOf(p),X,y+376,{font:`700 40px ${F_TXT}`,fill:'#fff'});
+  cvText(ctx,t?t.name:'팀 미배정',X,y+430,{font:`700 40px ${F_TXT}`,fill:'#fff'});
+  const top=best(sts).slice(0,3);
+  for(let i=0;i<top.length;i++)await cvBadge(ctx,top[i],X-8+i*150,y+462,146,noSvg);
+  if(!top.length)cvText(ctx,'첫 배지 도전 중',X,y+540,{font:`700 40px ${F_TXT}`,fill:'#fff'});
+  if(curSeasonId){
+    cvText(ctx,`Lv.${L.lv}${L.star?` ★${L.star}`:''}`,X,868,{font:`700 78px ${F_DISP}`,fill:'#fff'});
+    ctx.fillStyle='rgba(0,0,0,.45)';ctx.fillRect(X,890,410,16);ctx.fillStyle='#fff';ctx.fillRect(X,890,410*(L.step?L.into/L.step:1),16);
+  }
+  // 기록 네 칸
+  ctx.fillStyle='#fff';ctx.fillRect(0,936,W,290);
+  const cw=(W-F*2)/4;
+  statCells(pid).cells.forEach(([k,v,r,first],i)=>{
+    const cx=F+cw*(i+.5);
+    cvText(ctx,k,cx,994,{font:`700 36px ${F_TXT}`,align:'center',fill:'#565F68'});
+    cvText(ctx,String(v),cx,1124,{font:`700 146px ${F_DISP}`,align:'center',fill:CV.ink});
+    if(r){ctx.font=`800 34px ${F_TXT}`;const w=ctx.measureText(r).width+30;cvRR(ctx,cx-w/2,1148,w,52,8);if(first){ctx.fillStyle='#B5121B';ctx.fill();}else{ctx.lineWidth=3;ctx.strokeStyle='#9AA3AB';ctx.stroke();}cvText(ctx,r,cx,1187,{font:`800 34px ${F_TXT}`,align:'center',fill:first?'#fff':CV.ink});}
+  });
+  // 아래 띠
+  ctx.fillStyle='#000';ctx.fillRect(0,1226,W,H);
+  cvLogo(ctx,X,1262,108,'#E60012',1);
+  cvText(ctx,'GLADIUS',X+128,1334,{font:`italic 800 88px ${F_DISP}`,fill:'#fff'});
+  cvText(ctx,'ICE HOCKEY CLUB · SINCE 2005',X+130,1374,{font:`600 30px ${F_DISP}`,fill:'#C9CED3'});
+  const its=cardItemsOf(pid);
+  for(let i=0;i<its.length;i++)try{const im=await cvImg(`items/${its[i]}.png`);ctx.drawImage(im,W-X-104*(its.length-i),1244,96,96);}catch(e){}
+  if(!its.length)cvText(ctx,`배지 ${sts.length}`,W-X,1322,{font:`800 46px ${F_TXT}`,align:'right',fill:'#fff'});
+  const sn=seasons.find(x=>x.id===curSeasonId)?.name||'';
+  if(sn)cvText(ctx,(its.length?`배지 ${sts.length} · `:'')+sn,W-X,1376,{font:`700 32px ${F_TXT}`,align:'right',fill:'#C9CED3'});
+  ctx.restore();
+  return c;
+};
 function gearCard(pid){
   const L=lvl(pid),gk=isGoalie(pid),k=gk?'G':'S',base=GEAR[k],lv=L.lv;
   let list=base,on=Math.min(lv,10),cls='',name='장비',max=10;
