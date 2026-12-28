@@ -1,0 +1,120 @@
+/* NHL 스타일 화면: 선수 페이지 · 통계 순위 · 선수 명단. nhl.js와 함께 쓴다. */
+.nh-num{font-family:var(--num);font-style:normal;font-weight:700}
+/* 선수 위쪽 카드 */
+.nh-hero{position:relative;overflow:hidden;color:#fff;background:var(--tc,#59636D);border:5px solid var(--fr,#2A3038);min-height:352px;display:flex}
+.nh-hero.items{min-height:412px}
+.nh-hero-logo{position:absolute;right:-60px;top:-24px;height:380px;width:auto;opacity:.1;filter:brightness(0) invert(1);pointer-events:none}
+.nh-av{position:absolute;right:-4px;bottom:6px;width:min(54%,236px);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.nh-av .avm{width:100%;overflow:visible;background:none;border:0;border-radius:0}
+.nh-av .avm-snow,.nh-av .avm-brr{background:#fff}
+.nh-l{position:relative;width:172px;padding:18px 0 16px 14px;display:flex;flex-direction:column;align-items:flex-start;pointer-events:none}
+.nh-l button{pointer-events:auto}
+.nh-title{margin-bottom:12px;padding:3px 10px;border-radius:4px;background:#fff;color:#0E1114;font-size:14px;font-weight:800;white-space:nowrap}
+.nh-no{font-family:var(--num);font-weight:800;font-style:italic;font-size:88px;line-height:.8;letter-spacing:-1px}
+.nh-name{margin-top:14px;font-size:26px;font-weight:900;line-height:1.1;white-space:nowrap}
+.nh-name.m{font-size:22px}.nh-name.s{font-size:18px}
+.nh-meta{margin-top:7px;font-size:14px;font-weight:600;white-space:nowrap}
+.nh-top3{margin-top:14px;display:flex;gap:2px;min-height:58px}
+.nh-top3 button{border:0;background:none;padding:0;cursor:pointer;line-height:0}
+.nh-nobd{font-size:14px;font-weight:600;align-self:center;opacity:.9}
+.nh-its{margin-top:8px;display:flex;gap:6px;background:rgba(0,0,0,.38);border-radius:6px;padding:4px 6px}
+.nh-its img{width:44px;height:44px;display:block}
+.nh-lv{margin-top:auto;padding-top:14px;width:152px}
+.nh-lv div:first-child{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;font-weight:700}
+.nh-lv b{font-family:var(--num);font-size:25px;line-height:1}
+.nh-bar{margin-top:5px;height:6px;background:rgba(0,0,0,.45)}.nh-bar i{display:block;height:6px;background:#fff}
+.pcard.nh{max-width:none;margin:0 0 12px}
+/* 선수 페이지 (화면을 덮고 뜬다) */
+#nh-page{display:none;position:fixed;inset:0;z-index:55;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:calc(var(--tabbar-h) + 24px + env(safe-area-inset-bottom))}
+#nh-page.open{display:block}
+.nh-in{max-width:760px;margin:0 auto}
+.nh-head{position:sticky;top:0;z-index:3;background:#000;color:#fff;height:54px;display:flex;align-items:center;justify-content:space-between}
+.nh-head button{width:54px;height:54px;border:0;background:none;color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.nh-head svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.nh-head div{display:flex;align-items:center;gap:8px;font-family:var(--num);font-weight:800;font-style:italic;font-size:26px;letter-spacing:1px}
+.nh-head div img{height:26px}
+.nh-body{padding:12px;display:flex;flex-direction:column;gap:12px}
+.nh-card{background:#fff;border:1px solid #D5D9DD;border-radius:6px;padding:14px}
+.nh-card h3,.nh-card .log-title{margin:0;color:#0E1114;font-style:normal;letter-spacing:0;font-size:18px;font-weight:900}
+.nh-ch{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:12px;font-size:14px;color:#565F68}
+.nh-ch b{color:#B5121B}
+.nh-ch button{border:0;background:none;padding:6px 0 6px 10px;font:inherit;font-weight:600;color:#565F68;cursor:pointer}
+.nh-season{margin:-14px -14px 0;padding:11px 0;text-align:center;font-size:16px;font-weight:800;border-bottom:1px solid #E3E6E9}
+.nh-st{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:12px -8px 0;text-align:center}
+.nh-st span{display:block;font-size:14px;font-weight:700;color:#565F68}
+.nh-st b{display:block;font-family:var(--num);font-weight:700;font-size:46px;line-height:1.08}
+.nh-st em{display:inline-block;font-style:normal;border:1.5px solid #9AA3AB;border-radius:3px;padding:1px 6px;font-size:13px;font-weight:700;white-space:nowrap}
+.nh-st em.first{background:#B5121B;border-color:#B5121B;color:#fff}
+.nh-extra{margin-top:12px;text-align:center;font-size:14px;color:#565F68}
+.nh-gear{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px 8px;text-align:center}
+.nh-g i{display:block;aspect-ratio:1;border-radius:6px;padding:5px;background:#fff;border:2px dashed #B4BBC2}
+.nh-g i::before{content:'';display:block;width:100%;height:100%;background:url(gear-s.png) var(--x) 0/1000% 100% no-repeat;filter:grayscale(1);opacity:.32}
+.nh-gear.gk .nh-g i::before{background-image:url(gear-g.png)}
+.nh-g.on i{background:#EEF1F4;border:2px solid #EEF1F4}.nh-g.on i::before{filter:none;opacity:1}
+.nh-g.on.silver i::before{filter:grayscale(1) brightness(1.55)}.nh-g.on.gold i::before{filter:grayscale(1) sepia(1) saturate(4) brightness(1.15)}
+.nh-g.next i{border:2px solid #B5121B}
+.nh-g span{display:block;margin-top:4px;font-size:12.5px;line-height:1.25;font-weight:600;color:#565F68;letter-spacing:-.5px}
+.nh-g.on span{color:#0E1114;font-weight:700}.nh-g.next span{color:#B5121B;font-weight:800}
+.nh-bds{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px 2px}
+.nh-bds button{display:flex;flex-direction:column;align-items:center;min-width:0;border:0;background:none;padding:0;color:#0E1114;cursor:pointer}
+.nh-bds span{margin-top:2px;max-width:100%;overflow:hidden;text-overflow:ellipsis;font-size:12.5px;font-weight:600;white-space:nowrap;letter-spacing:-.5px}
+.nh-it{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 6px;text-align:center}
+.nh-it img{width:56px;height:56px;display:block;margin:0 auto 6px}.nh-it .off img{filter:grayscale(1);opacity:.4}
+.nh-it b{display:block;font-size:14px;font-weight:700}.nh-it span{display:block;font-size:13px;line-height:1.35;color:#565F68}
+.nh-t{width:100%;border-collapse:separate;border-spacing:0;font-size:15px;text-align:center;font-variant-numeric:tabular-nums}
+.nh-t th,.nh-t td{background:none;color:#0E1114;font-family:inherit;font-style:normal;font-size:15px;line-height:1.4;text-align:center;letter-spacing:0;padding:9px 0;border-bottom:1px solid #E3E6E9;font-weight:500}
+.nh-t thead th{padding:5px 0;font-size:13px;font-weight:700;color:#565F68;border-bottom:2px solid #0E1114}
+.nh-t tr>:first-child,.nh-t tr>:nth-child(2){text-align:left}
+.nh-t tbody td:last-child,.nh-t b{font-weight:800}.nh-t .win{color:#B5121B}
+.nh-t tbody tr:last-child>*{border-bottom:0}.nh-t tfoot>tr>*{border-top:2px solid #0E1114;border-bottom:0;font-weight:800}
+.nh-more{width:100%;min-height:44px;margin-top:6px;border:0;border-top:1px solid #E3E6E9;background:none;font:inherit;font-size:15px;font-weight:700;color:#0E1114;cursor:pointer}
+.nh-card .log-title{margin-bottom:8px!important}.nh-card .nb-bar i{background:#B5121B}
+.nh-card .nb,.nh-card .rel{margin:0;padding:0;border:0;background:none}
+/* 통계 순위 */
+#nh-lead{background:#fff;padding:16px 0 4px;margin-bottom:10px;border-bottom:1px solid var(--border)}
+#nh-lead h2{margin:0;padding:0 16px 6px;font-size:27px;font-weight:900;line-height:1.2}
+.nh-tabs{display:flex;overflow-x:auto;scrollbar-width:none;padding:0 8px;border-bottom:1px solid #D5D9DD}
+.nh-tabs::-webkit-scrollbar{display:none}
+.nh-tabs button{flex:1 0 auto;min-height:46px;padding:0 9px;border:0;border-bottom:4px solid transparent;background:none;font:inherit;font-size:16px;font-weight:600;color:#565F68;white-space:nowrap;cursor:pointer}
+.nh-tabs button.on{border-color:#0E1114;color:#0E1114;font-weight:800}
+.nh-first{position:relative;display:block;width:calc(100% - 32px);height:272px;margin:16px 16px 0;padding:0;border:0;border-radius:6px;overflow:hidden;background:var(--tc,#59636D);color:#fff;text-align:left;font:inherit;cursor:pointer}
+.nh-first .nh-hero-logo{height:310px;right:-30px;top:-20px}
+.nh-first>.ava{position:absolute;right:4px;bottom:6px;width:178px;height:auto}
+.nh-first .in{position:absolute;left:18px;top:16px;bottom:18px;display:flex;flex-direction:column}
+.nh-first .tag{font-size:15px;font-weight:700}
+.nh-first .who{margin-top:5px;font-size:20px;font-weight:900;line-height:1.2;white-space:nowrap}.nh-first .who.s{font-size:16px}
+.nh-first .meta{margin-top:4px;font-size:14px;font-weight:600}
+.nh-first .b3{display:flex;gap:2px;margin:9px 0 0 -4px}
+.nh-first .val{margin-top:auto;display:flex;align-items:baseline;gap:8px;font-size:17px;font-weight:700}
+.nh-first .val b{font-family:var(--num);font-weight:700;font-size:92px;line-height:.78}
+.nh-rows{list-style:none;margin:8px 0 0;padding:0 16px;font-variant-numeric:tabular-nums}
+.nh-rows button{width:100%;min-height:54px;padding:0;border:0;border-bottom:1px solid #E3E6E9;background:none;display:flex;align-items:center;gap:10px;font:inherit;color:#0E1114;text-align:left;cursor:pointer}
+.nh-rows .rk{width:50px;flex-shrink:0;font-size:15px;font-weight:700;color:#565F68;white-space:nowrap}
+.nh-rows .bar{width:5px;height:26px;flex-shrink:0}
+.nh-rows .no{min-width:38px;font-size:17px;font-weight:700;color:#565F68}
+.nh-rows .nm{flex:1;min-width:0;font-size:17px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nh-rows .nm small{margin-left:6px;font-size:13px;font-weight:600;color:#565F68}.nh-rows .nm small.up{color:#B5121B}.nh-rows .nm small.down{color:#1B4F9C}
+.nh-rows .v{font-family:var(--num);font-size:29px;font-weight:700}
+.nh-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:50px;padding:0 16px;font-size:14px;color:#565F68}
+.nh-foot span{display:inline-flex;align-items:center;gap:6px;margin-right:12px}.nh-foot i{width:5px;height:14px}
+.nh-foot button{min-height:44px;border:0;background:none;padding:0;font:inherit;font-size:16px;font-weight:800;color:#0E1114;white-space:nowrap;cursor:pointer}
+.nh-rule{padding:10px 16px 0;font-size:14px;color:#565F68}
+.nhl #stats-content>.sub-tabs,.nhl [id^="sub-"]{display:none!important}
+/* 선수 명단 */
+.nhl #player-list{background:#fff}
+.nh-p{width:100%;min-height:88px;padding:5px 14px 5px 10px;border:0;border-bottom:1px solid #E3E6E9;background:#fff;display:flex;align-items:center;gap:8px;font:inherit;color:#0E1114;text-align:left;cursor:pointer}
+.nh-p>img{width:55px;height:77px;flex-shrink:0;object-fit:contain}
+.nh-p .m{flex:1;min-width:0}
+.nh-p .a{display:flex;align-items:center;gap:7px}
+.nh-p .n{min-width:27px;padding:0 5px;background:var(--tc,#59636D);color:#fff;text-align:center;font-family:var(--num);font-weight:700;font-size:21px;line-height:26px}
+.nh-p .w{font-size:18px;font-weight:900;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nh-p .s{display:block;margin-top:3px;font-size:14px;color:#565F68;white-space:nowrap}
+.nh-p .b{flex-shrink:0;text-align:right;font-size:13px;color:#565F68}.nh-p .b span{display:flex;justify-content:flex-end;min-height:0}
+.nhl #tab-players .seg{gap:0;padding:0 8px;margin-bottom:12px;background:none;border-bottom:1px solid #C3CAD1}
+.nhl #tab-players .seg-b{border:0;border-bottom:4px solid transparent;border-radius:0;background:none;padding:0 10px;font-size:16px;color:#565F68}
+.nhl #tab-players .seg-b.on{border-color:#0E1114;color:#0E1114}.nhl #tab-players .seg-b.on i{color:#565F68}
+#nh-toast{position:fixed;left:50%;bottom:calc(var(--tabbar-h) + 18px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:950;max-width:90vw;padding:12px 16px;border-radius:6px;background:#0E1114;color:#fff;font-size:15px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .2s}
+#nh-toast.on{opacity:1}
+#nh-pv{background:#FFD23F;color:#0E1114;padding:7px 12px;text-align:center;font-size:14px;font-weight:800}
+.pcard.nh img{box-shadow:none;border-radius:0}
+#nh-toast{width:max-content}
