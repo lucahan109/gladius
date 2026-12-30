@@ -4175,13 +4175,16 @@ async function addGame(){if(!isAdmin())return;
 // ── 예정 경기 / 점수 입력 ──
 // sched=true : 아직 결과(점수)가 없는 경기. 순위·전적·통계에서 빠진다.
 function gStart(g){return new Date(`${g.date}T${g.time||'00:00'}:00`);}
-// 미리보기(?preview=alarm): 다음 예정 경기가 막 시작한 것처럼 보여준다. 데이터는 바꾸지 않는다.
+// 미리보기(?preview=alarm): 다음 예정 경기가 막 끝난 것처럼 보여준다. 데이터는 바꾸지 않는다.
 const PREVIEW_ALARM=new URLSearchParams(location.search).get('preview')==='alarm';
 function nowMs(){
-  if(PREVIEW_ALARM){const t=games.filter(g=>g.sched).map(g=>gStart(g).getTime()).filter(t=>t>Date.now()).sort((a,b)=>a-b)[0];if(t)return t+5*60000;}
+  if(PREVIEW_ALARM){const t=games.filter(g=>g.sched).map(g=>gStart(g).getTime()).filter(t=>t>Date.now()).sort((a,b)=>a-b)[0];if(t)return t+(GAME_MIN+5)*60000;}
   return Date.now();
 }
 function gStarted(g){return gStart(g).getTime()<=nowMs();}
+// 경기는 1시간 30분 (수요일 22:00~23:30, 일요일 21:00~22:30)
+const GAME_MIN=90;
+function gEnd(g){return new Date(gStart(g).getTime()+GAME_MIN*60000);}
 function playedGames(){return games.filter(g=>!g.sched);}
 function fmtWhen(g){return fmtDate(g.date)+(g.time?` ${g.time}`:'');}
 function gScore(g){return g.sched?'결과 입력 전':`${g.scoreA}:${g.scoreB}`;}
@@ -4633,7 +4636,7 @@ function tryOpenPending(){
   if(!games.some(x=>x.id===gid)){alert('해당 경기를 찾을 수 없어요. 삭제되었을 수 있습니다.');return;}
   switchTab('games');openSelfModal(gid);
 }
-function afterData(){visitMark();renderTodo();renderNews();renderHomeMe();renderPre();renderShoot();renderAir();renderMission();renderCup();renderFeed();luckyRun();lvupCheck();if(selfGameId)renderSelf();autoPrompt();updateBadgeDot();if(document.getElementById('tab-badges')?.classList.contains('active'))renderBadges();}
+function afterData(){visitMark();renderTodo();renderNews();renderHomeMe();renderPre();renderShoot();renderAir();renderMission();renderCup();renderFeed();luckyRun();if(selfGameId)renderSelf();autoPrompt();lvupCheck();updateBadgeDot();if(document.getElementById('tab-badges')?.classList.contains('active'))renderBadges();}
 
 // ── 내 기록 입력 모달 ──
 function loadSelfVals(g,me){
@@ -4855,14 +4858,14 @@ async function selfAbsent(){
   if(selfGameId===gid)renderSelf();
 }
 // ── 홈: 내가 아직 입력 안 한 경기 알림 ──
-// 경기 당일 알림: 경기 시작 시각부터 다음 날 자정까지, 아직 본인 기록이 없는 사람에게
-// 홈 배너와 (기기당 경기마다 한 번) 입력 창을 띄운다. 기록 요청을 보낸 경기는 기간 제한 없이 배너 유지.
+// 경기 후 알림: 경기가 끝난 시각부터 다음 경기 당일 0시 전까지, 아직 본인 기록이 없는 사람에게
+// 홈 배너와 (기기당 경기마다 한 번, 끝난 뒤 처음 들어왔을 때) 입력 창을 띄운다. 기록 요청을 보낸 경기는 기간 제한 없이 배너 유지.
 const REC_START='2026-12-23'; // 개인 기록은 이 날짜 경기부터 받는다. 그 전 경기는 입력 알림(홈 배너 · 자동 창)을 띄우지 않는다
 function inPromptWindow(g){
-  // 경기 시작부터 다음 경기 당일 0시 전까지 (다음 경기가 없으면 일주일)
+  // 경기 종료부터 다음 경기 당일 0시 전까지 (다음 경기가 없으면 일주일)
   const n=nowMs(),next=games.filter(x=>x.id!==g.id&&x.date>g.date).map(x=>x.date).sort()[0];
   const end=next?new Date(next+'T00:00:00').getTime():new Date(g.date+'T00:00:00').getTime()+8*864e5;
-  return n>=gStart(g).getTime()&&n<end;
+  return n>=gEnd(g).getTime()&&n<end;
 }
 function needsMine(g,me){
   if(!me)return true;
@@ -4888,18 +4891,20 @@ function renderTodo(){
 }
 function autoPrompt(){
   if(pendingLink||!players.length||!teams.length)return;
-  if(document.querySelector('.modal-bg.open'))return;
+  if(!window._authReady||document.querySelector('.modal-bg.open'))return; // 로그인 확인이 끝난 뒤에 띄워야 암호를 다시 묻지 않는다
   const me=getMe();
-  // 자동으로 뜨는 창은 경기 다음 날까지만, 배너는 다음 경기 당일 전까지
-  const g=games.find(x=>x.date>=REC_START&&inPromptWindow(x)&&nowMs()<new Date(x.date+'T00:00:00').getTime()+2*864e5&&needsMine(x,me));
+  // 불참이라고 미리 답한 사람에게는 창을 띄우지 않는다 (홈 배너는 남는다)
+  const g=games.find(x=>x.date>=REC_START&&inPromptWindow(x)&&needsMine(x,me)&&!(me&&(x.rsvp||{})[me]==='out'));
   if(!g)return;
-  const key='gladius_prompted_'+g.id;
+  const key='gladius_after_'+g.id;
   if(PREVIEW_ALARM){if(window._pvShown)return;window._pvShown=true;}
   else{try{if(localStorage.getItem(key))return;localStorage.setItem(key,'1');}catch(e){return;}}
   openSelfModal(g.id);
 }
 newsLoad();setInterval(newsLoad,6e5);
-setInterval(()=>{visitMark();renderTodo();renderHomeMe();renderPre();renderShoot();renderAir();renderMission();renderCup();renderFeed();luckyRun();lvupCheck();autoPrompt();},60000);
+setInterval(()=>{visitMark();renderTodo();renderHomeMe();renderPre();renderShoot();renderAir();renderMission();renderCup();renderFeed();luckyRun();autoPrompt();lvupCheck();},60000);
+// 앱을 켜 둔 채 다시 돌아왔을 때도 바로 확인한다
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){renderTodo();autoPrompt();}});
 
 // ── MVP 투표 ──
 let curMvpGameId=null;
