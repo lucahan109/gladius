@@ -187,7 +187,7 @@ tr:last-child td{border-bottom:none}
 .sb-score{font-family:var(--num);font-style:italic;font-weight:800;font-size:80px;line-height:.9;display:flex;align-items:center;gap:8px;color:#fff}
 .sb-score .colon{color:var(--red);font-size:50px;font-style:normal;transform:translateY(-6px)}
 .sb-score .lose{color:#6F7780}
-.sb-mvp{display:flex;align-items:center;gap:10px;font-size:19px;font-weight:700;padding:10px 6px 0}.sb-mvp-n{font-style:normal;font-size:16px;font-weight:600;opacity:.7;margin-left:auto}
+.sb-mvp{display:flex;align-items:center;gap:10px;font-size:19px;font-weight:700;padding:10px 6px 0}.sb-mvp-n{white-space:nowrap;font-style:normal;font-size:16px;font-weight:600;opacity:.7;margin-left:auto}
 .tag-mvp{font-family:var(--num);font-weight:700;font-size:16px;letter-spacing:1.5px;line-height:1.35;background:#F2C14E;color:#000;padding:0 8px;transform:skewX(-12deg);flex-shrink:0}
 .game-body{padding:14px 16px 16px}
 .game-btns{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
@@ -720,7 +720,7 @@ button.it{font:inherit;color:inherit;cursor:pointer;width:100%;position:relative
 .rp-score span:last-child{text-align:right}.rp-score .lose{color:#8A9199}
 .rp-score b{font-family:var(--num);font-size:52px;line-height:1;white-space:nowrap}
 .rp-mvp{display:flex;align-items:center;gap:8px;padding:10px 0;border-top:1px solid #2E343C;font-size:20px}
-.rp-mvp b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rp-mvp i{font-style:normal;color:#C9CED3;font-size:16px}
+.rp-mvp b{flex:1;min-width:0}.rp-mvp i{font-style:normal;color:#C9CED3;font-size:16px}
 .rp-sec{padding:10px 0 4px;border-top:1px solid #2E343C}
 .rp-t{font-size:14px;font-weight:700;color:#F2C14E;margin-bottom:4px}
 .pw-rule{font-size:14px;color:var(--muted);padding:2px 16px 10px;line-height:1.45}
@@ -1538,9 +1538,10 @@ function streakOf(pid,gs){
   cur=run;
   return{cur,best};
 }
-function mvpWinner(g){
-  const e=Object.entries(g.mvpVotes||{}).filter(x=>x[1]>0);
-  return e.length?e.reduce((a,b)=>a[1]>=b[1]?a:b)[0]:null;
+// 최다 득표자 목록. 표가 같으면 모두 공동 MVP (등번호 순)
+function mvpWinners(g){
+  const e=Object.entries(g.mvpVotes||{}).filter(x=>x[1]>0&&players.some(p=>p.id===x[0])),m=Math.max(0,...e.map(x=>x[1])),num=id=>parseInt(players.find(p=>p.id===id).number)||999;
+  return e.filter(x=>x[1]===m).map(x=>x[0]).sort((a,b)=>num(a)-num(b)||a.localeCompare(b));
 }
 function ptsRank(pid,gs){
   const arr=players.map(p=>{const st=statsOf(p.id,gs);return{id:p.id,pts:st.pts};}).filter(x=>x.pts>0);
@@ -1669,7 +1670,7 @@ function seasonDone(gs){return gs.length>0&&gs.some(g=>!g.sched)&&!gs.some(g=>g.
 function seasonTitles(gs){
   const out={goal:[],ast:[],pts:[],att:[],mvp:[],gk:[]};
   if(!seasonDone(gs))return out;
-  const rows=players.map(p=>{const s=statsOf(p.id,gs);let mvp=0;gs.forEach(g=>{if(mvpWinner(g)===p.id)mvp++;});return{id:p.id,s,mvp,pro:p.ptype==='선출'};});
+  const rows=players.map(p=>{const s=statsOf(p.id,gs);let mvp=0;gs.forEach(g=>{if(mvpWinners(g).includes(p.id))mvp++;});return{id:p.id,s,mvp,pro:p.ptype==='선출'};});
   const top=(f,key,split)=>{(split?[true,false]:[null]).forEach(g=>{const rs=g===null?rows:rows.filter(r=>r.pro===g),m=Math.max(0,...rs.map(f));if(m>0)out[key].push(...rs.filter(r=>f(r)===m).map(r=>r.id));});};
   top(r=>r.s.total,'goal',true);top(r=>r.s.a,'ast',true);top(r=>r.s.pts,'pts',true);top(r=>r.s.gp,'att');top(r=>r.mvp,'mvp',true);
   const gk=rows.filter(r=>r.s.gaGames>=3);
@@ -1685,12 +1686,12 @@ function badgeCtx(pid,gs,titles){
   ag.forEach(g=>{
     const r=(g.records||[]).find(x=>x.playerId===pid),att=attended(g,pid);
     if(r){const gg=(r.goals||0)+(r.pkgoals||0);maxG=Math.max(maxG,gg);maxA=Math.max(maxA,r.assists||0);maxP=Math.max(maxP,gg+(r.assists||0));maxPim=Math.max(maxPim,r.pim||0);if(r.ga!=null&&r.ga<=5)lowGA++;}
-    if(mvpWinner(g)===pid)mvp++;
+    if(mvpWinners(g).includes(pid))mvp++;
     const ve=Object.entries(g.mvpVotes||{}).filter(e=>e[1]>0),vTot=ve.reduce((n,e)=>n+e[1],0),vMine=(g.mvpVotes||{})[pid]||0;
     if(vMine>=5)star5=true;
     if(vMine>=3&&vMine===vTot)unan=true;
     if(vMine>0&&new Set(ve.filter(e=>e[1]>vMine).map(e=>e[1])).size===1)second++;
-    const by=(g.mvpBy||{})[pid];if(by&&mvpWinner(g)===by)king++;
+    const by=(g.mvpBy||{})[pid];if(by&&mvpWinners(g).includes(by))king++;
     if((g.selfAt||{})[pid])scribe++;
     if((g.shareBy||{})[pid])brag++;
     if(att){
@@ -1992,7 +1993,7 @@ async function drawReportImage(g){
   await cvFonts();
   const d=reportData(g),W=1080,pts=d.pts.slice(0,12),fresh=d.fresh.slice(0,8),stx=d.streaks.slice(0,6),cms=d.cmts.slice(0,8);
   const sec=n=>n?80+n*62:0;
-  const H=560+(d.mvpId?110:0)+sec(pts.length)+sec(d.gk.length)+sec(fresh.length)+sec(stx.length)+sec(cms.length)+sec(d.ref?1+(d.ref.teams.length?1:0):0)+120,[c,ctx]=cvNew(W,H);
+  const H=560+(d.mvpName?110:0)+sec(pts.length)+sec(d.gk.length)+sec(fresh.length)+sec(stx.length)+sec(cms.length)+sec(d.ref?1+(d.ref.teams.length?1:0):0)+120,[c,ctx]=cvNew(W,H);
   ctx.fillStyle=CV.ink;ctx.fillRect(0,0,W,H);ctx.fillStyle=CV.org;ctx.fillRect(0,0,20,H);
   cvLogo(ctx,600,60,560,'#fff',.05);
   cvBrand(ctx,W,120,'경기 리포트');
@@ -2004,8 +2005,8 @@ async function drawReportImage(g){
   fs=cvFit(ctx,g.teamBName,300,56,`italic 800 $px ${F_DISP}`);cvText(ctx,g.teamBName,W-100,300,{font:`italic 800 ${fs}px ${F_DISP}`,align:'right',fill:w==='A'?'#8A9199':'#fff'});
   let y=540;
   const rule=()=>{ctx.fillStyle='#2E343C';ctx.fillRect(60,y-44,W-120,3);};
-  if(d.mvpId){rule();ctx.save();ctx.fillStyle='#F2C14E';ctx.transform(1,0,-.2,1,0,0);ctx.fillRect(60+y*.2+8,y-12,130,58);ctx.restore();cvText(ctx,'MVP',132,y+32,{font:`italic 800 46px ${F_DISP}`,align:'center',fill:CV.ink});
-    cvText(ctx,d.pn(d.mvpId),220,y+34,{font:`800 50px ${F_TXT}`,fill:'#fff'});cvText(ctx,`${d.mvpVotes}표`,W-60,y+34,{font:`600 38px ${F_TXT}`,align:'right',fill:'#C9CED3'});y+=110;}
+  if(d.mvpName){rule();ctx.save();ctx.fillStyle='#F2C14E';ctx.transform(1,0,-.2,1,0,0);ctx.fillRect(60+y*.2+8,y-12,130,58);ctx.restore();cvText(ctx,'MVP',132,y+32,{font:`italic 800 46px ${F_DISP}`,align:'center',fill:CV.ink});
+    cvText(ctx,d.mvpName,220,y+34,{font:`800 ${cvFit(ctx,d.mvpName,W-400,50,`800 $px ${F_TXT}`)}px ${F_TXT}`,fill:'#fff'});cvText(ctx,`${d.mvpVotes}표`,W-60,y+34,{font:`600 38px ${F_TXT}`,align:'right',fill:'#C9CED3'});y+=110;}
   const block=(title,rows)=>{if(!rows.length)return;rule();cvText(ctx,title,60,y+6,{font:`800 34px ${F_TXT}`,fill:'#F2C14E'});y+=70;
     rows.forEach(r=>{const mw=W-120-(r[1]?260:0);ctx.font=`600 42px ${F_TXT}`;let l=r[0];while(ctx.measureText(l).width>mw&&l.length>4)l=l.slice(0,-2)+'…';cvText(ctx,l,60,y,{font:`600 42px ${F_TXT}`,fill:'#fff'});if(r[1])cvText(ctx,r[1],W-60,y,{font:`800 42px ${F_TXT}`,align:'right',fill:'#fff'});y+=62;});y+=10;};
   block('포인트',pts.map(x=>[d.pn(x.pid),`${x.g}골 ${x.a}어시`]));
@@ -2109,7 +2110,7 @@ if(!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches))
 // 그 경기에서 한 일에 따라 포즈가 정해짐: [포즈, 이유]
 function poseForGame(g,pid){
   const r=(g.records||[]).find(x=>x.playerId===pid);if(!r)return['08','오늘의 포즈'];
-  if(!g.sched&&mvpWinner(g)===pid)return['05','MVP로 뽑힌 날'];
+  if(!g.sched&&mvpWinners(g).includes(pid))return['05','MVP로 뽑힌 날'];
   if(r.ga!=null)return r.ga<=5?['12','5실점 이하로 막은 날']:['11','골문을 지킨 날'];
   if((r.goals||0)+(r.pkgoals||0)>0)return['04','골 넣은 날'];
   if((r.assists||0)>0)return['03','어시스트 한 날'];
@@ -2121,7 +2122,7 @@ function weekTitles(off){
   const[from,to,sun]=weekRange(off);
   const gs=games.filter(g=>g.date>=from&&g.date<to);
   const tally={};const add=(pid,k,n)=>{if(!players.some(p=>p.id===pid))return;(tally[pid]=tally[pid]||{g:0,a:0,mvp:0})[k]+=n;};
-  gs.forEach(g=>{(g.records||[]).forEach(r=>{add(r.playerId,'g',(r.goals||0)+(r.pkgoals||0));add(r.playerId,'a',r.assists||0);});const m=mvpWinner(g);if(m)add(m,'mvp',1);});
+  gs.forEach(g=>{(g.records||[]).forEach(r=>{add(r.playerId,'g',(r.goals||0)+(r.pkgoals||0));add(r.playerId,'a',r.assists||0);});mvpWinners(g).forEach(m=>add(m,'mvp',1));});
   const top=k=>{const m=Math.max(0,...Object.values(tally).map(t=>t[k]));return m>0?{val:m,ids:Object.keys(tally).filter(pid=>tally[pid][k]===m)}:null;};
   return{from,sun,goal:top('g'),ast:top('a'),mvp:top('mvp')};
 }
@@ -2132,12 +2133,12 @@ const POWER_RULE='최근 3경기 · 골 3 · 어시 2 · MVP 3 · 출석 1 · �
 function powerScores(gs){
   const sc={};
   gs.forEach(g=>{
-    const wt=gameWinTeam(g),mv=mvpWinner(g);
+    const wt=gameWinTeam(g),mv=mvpWinners(g);
     players.forEach(p=>{
       if(!attended(g,p.id))return;
       const r=(g.records||[]).find(x=>x.playerId===p.id)||{};
       let s=1+((r.goals||0)+(r.pkgoals||0))*3+(r.assists||0)*2;
-      if(mv===p.id)s+=3;
+      if(mv.includes(p.id))s+=3;
       const t=getPlayerTeam(p.id);if(t&&wt&&t.id===wt)s+=1;
       if(r.ga!=null&&r.ga<=5)s+=2;
       sc[p.id]=(sc[p.id]||0)+s;
@@ -2323,7 +2324,7 @@ function seasonAwards(){
     const wt=gameWinTeam(g);
     players.forEach(p=>{if(attended(g,p.id)){add(p.id,'gp',1);const t=getPlayerTeam(p.id);if(t&&wt&&t.id===wt)add(p.id,'w',1);}});
     (g.records||[]).forEach(r=>{add(r.playerId,'g',(r.goals||0)+(r.pkgoals||0));add(r.playerId,'a',r.assists||0);if(r.ga!=null){add(r.playerId,'ga',r.ga);add(r.playerId,'gag',1);}});
-    const m=mvpWinner(g);if(m)add(m,'mvp',1);
+    mvpWinners(g).forEach(m=>add(m,'mvp',1));
   });
   const top=k=>{const m=Math.max(0,...Object.values(tally).map(t=>t[k]));return m>0?{val:m,ids:Object.keys(tally).filter(pid=>tally[pid][k]===m)}:null;};
   const gkL=Object.entries(tally).filter(([,t])=>t.gag>0).map(([pid,t])=>({pid,avg:t.ga/t.gag}));
@@ -2390,11 +2391,11 @@ function reportData(g){
   const pts=recs.map(r=>({pid:r.playerId,g:(r.goals||0)+(r.pkgoals||0),a:r.assists||0,pim:r.pim||0})).filter(x=>x.g+x.a>0).sort((a,b)=>(b.g+b.a)-(a.g+a.a)||b.g-a.g);
   const gk=recs.filter(r=>r.ga!=null).map(r=>({pid:r.playerId,ga:r.ga}));
   const att=[...new Set([...(g.lineup||[]),...recs.map(r=>r.playerId)])].filter(pid=>players.some(p=>p.id===pid));
-  const mvpId=mvpWinner(g),mvpVotes=mvpId?(g.mvpVotes||{})[mvpId]:0;
+  const mvpIds=mvpWinners(g),mvpName=mvpIds.map(pn).join(' · '),mvpVotes=mvpIds.length?g.mvpVotes[mvpIds[0]]:0;
   const fresh=att.map(pid=>({pid,list:freshBadges(g,pid)})).filter(x=>x.list.length);
   const streaks=isLastGame(g)?att.map(pid=>({pid,n:streakOf(pid,games).cur})).filter(x=>x.n>=3).sort((a,b)=>b.n-a.n):[];
   const pimTop=recs.filter(r=>r.pim>0).sort((a,b)=>b.pim-a.pim)[0];
-  return{pn,pts,gk,att,mvpId,mvpVotes,fresh,streaks,pimTop,entered:recs.length,cmts:gameCmts(g),ref:refStat(g)};
+  return{pn,pts,gk,att,mvpName,mvpVotes,fresh,streaks,pimTop,entered:recs.length,cmts:gameCmts(g),ref:refStat(g)};
 }
 function openReport(gid){
   const g=games.find(x=>x.id===gid);if(!g)return;
@@ -2405,7 +2406,7 @@ function openReport(gid){
   document.getElementById('report-body').innerHTML=`<div class="rp">
     <div class="rc-top"><span>${esc(fmtWhen(g))}</span><span class="rc-tag">경기 리포트</span></div>
     <div class="rp-score"><span class="${w==='B'?'lose':''}">${esc(g.teamAName)}</span><b>${g.sched?'– : –':`${g.scoreA} : ${g.scoreB}`}</b><span class="${w==='A'?'lose':''}">${esc(g.teamBName)}</span></div>
-    ${d.mvpId?`<div class="rp-mvp"><span class="tag-mvp">MVP</span><b>${esc(d.pn(d.mvpId))}</b><i>${d.mvpVotes}표</i></div>`:''}
+    ${d.mvpName?`<div class="rp-mvp"><span class="tag-mvp">MVP</span><b>${esc(d.mvpName.replace(/(#\S+) /g,'$1\u00a0'))}</b><i>${d.mvpVotes}표</i></div>`:''}
     ${sec('포인트',d.pts.map(x=>line(esc(d.pn(x.pid)),`${x.g}골 ${x.a}어시`)).join(''))}
     ${sec('골리',d.gk.map(x=>line(esc(d.pn(x.pid)),`실점 ${x.ga}`)).join(''))}
     ${sec('새 배지',d.fresh.map(x=>`<div class="rp-bd"><div class="rp-bd-n">${esc(d.pn(x.pid))}</div>${badgeRow(x.pid,x.list,58)}</div>`).join(''))}
@@ -2423,7 +2424,7 @@ function shareReport(){
   const g=games.find(x=>x.id===reportGameId);if(!g)return;
   const d=reportData(g);
   let text=`🏒 GLADIUS 경기 리포트\n${fmtDate(g.date)} ${g.teamAName} ${g.sched?'vs':`${g.scoreA} : ${g.scoreB}`} ${g.teamBName}`;
-  if(d.mvpId)text+=`\n⭐ MVP ${d.pn(d.mvpId)} (${d.mvpVotes}표)`;
+  if(d.mvpName)text+=`\n⭐ MVP ${d.mvpName} (${d.mvpVotes}표)`;
   if(d.pts.length)text+=`\n\n[포인트]\n`+d.pts.map(x=>`${d.pn(x.pid)} ${x.g}골 ${x.a}어시`).join('\n');
   if(d.gk.length)text+=`\n\n[골리]\n`+d.gk.map(x=>`${d.pn(x.pid)} 실점 ${x.ga}`).join('\n');
   if(d.fresh.length)text+=`\n\n[새 배지]\n`+d.fresh.map(x=>`${d.pn(x.pid)}: ${x.list.map(b=>b.b.name+(b.b.cat==='tier'?' '+BD_TIER_KO[b.tier]:'')).join(', ')}`).join('\n');
@@ -3553,7 +3554,7 @@ function weekXpTop(){
 }
 function feedOf(g){
   const ev=[],who=players.filter(p=>attended(g,p.id));
-  const m=mvpWinner(g);if(m&&players.some(p=>p.id===m))ev.push(`<b>MVP</b> ${esc(pLabel(m))}`);
+  const m=mvpWinners(g);if(m.length)ev.push(`<b>MVP</b> ${esc(m.map(pLabel).join(' · '))}`);
   if(g.lucky&&players.some(p=>p.id===g.lucky))ev.push(`<b>행운의 퍽</b> ${esc(pLabel(g.lucky))} +${XP.lucky} XP`);
   const best=guessBest(g);if(best.length)ev.push(`<b>골 수 명중</b> ${best.map(pid=>esc(pLabel(pid))).join(', ')} · 실제 ${gTotal(g)}골`);
   who.forEach(p=>freshBadges(g,p.id).forEach(st=>ev.push(`<b>새 배지</b> ${esc(pLabel(p.id))} · ${st.b.name}${st.b.cat==='tier'?' '+BD_TIER_KO[st.tier]:''}`)));
@@ -4266,10 +4267,7 @@ function renderGameList(){
     const recsG=(g.records||[]).filter(r=>!inAB.includes(r.playerId)&&hasStat(r));
     const goalieBlock=recsG.length?`<div class="rec-team"><div class="rec-team-name">골리</div><div class="rec-chips">${recsG.map(chip).join('')}</div></div>`:'';
     const teamBlock=(color,name,recs)=>recs.length?`<div class="rec-team"><div class="rec-team-name"><span class="team-dot" style="background:${color}"></span>${name}</div><div class="rec-chips">${recs.map(r=>{const p=players.find(x=>x.id===r.playerId);const gs=r.pkgoals?`${r.goals}G+${r.pkgoals}PK`:`${r.goals}G`;return p?`<span class="rec-chip"><b>#${p.number} ${p.name}</b> ${gs} ${r.assists}A${r.pim?` 반칙${r.pim}`:''}</span>`:''}).filter(Boolean).join('')}</div></div>`:'';
-    const votes=g.mvpVotes||{};
-    const totalVotes=Object.values(votes).length;
-    const mvpPid=totalVotes>0?Object.entries(votes).reduce((a,b)=>a[1]>=b[1]?a:b)[0]:null;
-    const mvpP=mvpPid?players.find(x=>x.id===mvpPid):null;
+    const mvps=mvpWinners(g);
     return`<div class="game-card">
       <div class="sb">
         <span class="sb-strip l" style="background:${g.teamAColor}"></span><span class="sb-strip r" style="background:${g.teamBColor}"></span>
@@ -4280,7 +4278,7 @@ function renderGameList(){
           <div class="sb-score" aria-label="${g.scoreA} 대 ${g.scoreB}"><span class="${w==='B'?'lose':''}">${g.sched?'–':g.scoreA}</span><span class="colon">:</span><span class="${w==='A'?'lose':''}">${g.sched?'–':g.scoreB}</span></div>
           <div class="sb-team right ${w==='A'?'lose':''}">${g.teamBName}</div>
         </div>
-        ${mvpP?`<div class="sb-mvp"><span class="tag-mvp">MVP</span>#${mvpP.number} ${mvpP.name}<i class="sb-mvp-n">${(g.mvpVotes||{})[mvpP.id]||0}표</i></div>`:''}
+        ${mvps.length?`<div class="sb-mvp"><span class="tag-mvp">MVP</span><span>${esc(mvps.map(pLabel).join(' · ').replace(/(#\S+) /g,'$1\u00a0'))}</span><i class="sb-mvp-n">${g.mvpVotes[mvps[0]]}표</i></div>`:''}
       </div>
       <div class="game-body">
         ${gameTalkHtml(g)}
@@ -4953,8 +4951,7 @@ function renderMvpCandidates(){
     </div>`;
   }).join('');
   if(winners.length&&maxVotes>0){
-    const wp=players.find(x=>x.id===winners[0]);
-    document.getElementById('mvp-winner-wrap').innerHTML=`<div class="mvp-winner"><span class="tag-mvp">MVP</span><span class="who">#${wp?.number??''} ${wp?.name||''}</span><span class="cnt2">${maxVotes}표</span></div>`;
+    document.getElementById('mvp-winner-wrap').innerHTML=`<div class="mvp-winner"><span class="tag-mvp">MVP</span><span class="who">${esc(mvpWinners(g).map(pLabel).join(' · '))}</span><span class="cnt2">${maxVotes}표</span></div>`;
   } else {
     document.getElementById('mvp-winner-wrap').innerHTML='';
   }
