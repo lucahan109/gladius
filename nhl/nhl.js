@@ -212,7 +212,7 @@ function drawLead(){
   box.querySelector('.nh-tabs').scrollLeft=tab;
 }
 {const c=document.getElementById('stats-content'),b=document.createElement('div');b.id='nh-lead';c.prepend(b);}
-// 월간 시상은 통계 맨 위, 순위는 그 아래
+// 시즌 시상은 통계 맨 위, 순위는 그 아래
 {const aw=document.getElementById('dash-month').closest('.dash-card');aw.classList.add('nh-aw');document.getElementById('nh-lead').before(aw);}
 const _stats=renderStats;renderStats=function(){_stats();drawLead();};
 const _tab=switchTab;switchTab=function(n){if(cur){close();if(history.state&&history.state.nh)history.replaceState(null,'');}_tab(n);};

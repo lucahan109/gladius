@@ -1008,7 +1008,7 @@ button.it{font:inherit;color:inherit;cursor:pointer;width:100%;position:relative
       <div class="stat-box"><div class="num txt" id="h-hot">-</div><div class="lbl">이번 주 핫</div></div>
     </div>
     <div class="dash-grid">
-      <div class="dash-card wk-card"><h3 id="dash-month-h">월간 시상</h3><div id="dash-month"></div></div>
+      <div class="dash-card wk-card"><h3 id="dash-month-h">시즌 시상</h3><div id="dash-month"></div></div>
       <div class="dash-card" hidden><h3>득점 TOP 5</h3><div id="dash-scorers"></div></div>
       <div class="dash-card" hidden><h3>어시스트 TOP 5</h3><div id="dash-assists"></div></div>
       <div class="dash-card" hidden><h3>배지 TOP 5</h3><div id="dash-badges"></div></div>
@@ -2315,11 +2315,9 @@ function gameCmts(g){
   // nums: 고른 사람의 등번호만 (이름은 보여주지 않는다)
   return Object.entries(cnt).map(([id,n])=>{const ns=who[id].sort((a,b)=>(parseInt(a)||999)-(parseInt(b)||999));return{id,text:CMT_TXT[id],n,nums:ns.map(x=>'#'+x).join(' '),nick:ns.map(x=>'#'+x).join(' ')};}).sort((a,b)=>b.n-a.n||a.id.localeCompare(b.id));
 }
-// ══ 월간 시상 ══
-let monthOff=null;
-function monthAwards(off){
-  const n=new Date(nowMs()),d=new Date(n.getFullYear(),n.getMonth()+off,1),ym=ymdLocal(d).slice(0,7);
-  const gs=games.filter(g=>!g.sched&&g.date.slice(0,7)===ym);
+// ══ 시즌 시상 ══ 고른 시즌의 모든 경기를 합쳐서 매긴다. 남은 예정 경기가 없으면 '확정'
+function seasonAwards(){
+  const gs=games.filter(g=>!g.sched);
   const tally={};const add=(pid,k,v)=>{if(!players.some(p=>p.id===pid))return;(tally[pid]=tally[pid]||{g:0,a:0,mvp:0,gp:0,ga:0,gag:0,w:0})[k]+=v;};
   gs.forEach(g=>{
     const wt=gameWinTeam(g);
@@ -2330,9 +2328,8 @@ function monthAwards(off){
   const top=k=>{const m=Math.max(0,...Object.values(tally).map(t=>t[k]));return m>0?{val:m,ids:Object.keys(tally).filter(pid=>tally[pid][k]===m)}:null;};
   const gkL=Object.entries(tally).filter(([,t])=>t.gag>0).map(([pid,t])=>({pid,avg:t.ga/t.gag}));
   const gkMin=gkL.length?Math.min(...gkL.map(x=>x.avg)):null;
-  // 그 달에 남은 예정 경기가 있거나 아직 그 달이 안 끝났으면 '진행 중'
-  const left=games.filter(g=>g.sched&&g.date.slice(0,7)===ym).length,done=left===0&&(off<0||gs.length>0);
-  return{ym,left,done,status:done?'확정':`진행 중${left?` · 남은 ${left}경기`:''}`,label:`${d.getFullYear()}년 ${d.getMonth()+1}월`,short:`${d.getMonth()+1}월`,n:gs.length,goal:top('g'),ast:top('a'),mvp:top('mvp'),att:top('gp'),win:top('w'),
+  const left=games.filter(g=>g.sched).length,done=left===0&&gs.length>0;
+  return{left,done,label:seasons.find(x=>x.id===curSeasonId)?.name||'',n:gs.length,goal:top('g'),ast:top('a'),mvp:top('mvp'),att:top('gp'),win:top('w'),
     gk:gkMin===null?null:{val:gkMin.toFixed(1),ids:gkL.filter(x=>x.avg===gkMin).map(x=>x.pid)}};
 }
 function monthRows(m){return[['득점왕',m.goal,'골'],['도움왕',m.ast,'A'],['MVP',m.mvp,'회'],['개근',m.att,'경기'],['골리',m.gk,'실점'],['승리요정',m.win,'승']].filter(r=>r[1]);}
@@ -2342,30 +2339,28 @@ function aw1(pid){const p=players.find(x=>x.id===pid);return p?`#${p.number} ${p
 function awSort(ids){return[...ids].sort((a,b)=>(parseInt(players.find(x=>x.id===a)?.number)||999)-(parseInt(players.find(x=>x.id===b)?.number)||999));}
 function renderMonth(){
   const el=document.getElementById('dash-month');if(!el)return;
-  if(monthOff===null)monthOff=monthAwards(0).n?0:(monthAwards(-1).n?-1:0);
-  const m=monthAwards(monthOff),rows=monthRows(m);
-  const h=document.getElementById('dash-month-h');if(h)h.innerHTML=`${m.short} 시상 <span class="mo-st ${m.done?'done':''}">${m.done?'확정':'진행 중'}</span>`;
+  const m=seasonAwards(),rows=monthRows(m);
+  const h=document.getElementById('dash-month-h');if(h)h.innerHTML=`시즌 시상 <span class="mo-st ${m.done?'done':''}">${m.done?'확정':'진행 중'}</span>`;
   // 공동 1위일 때: 로그인한 본인이 그 안에 있으면 본인을 대표로, 아니면 등번호가 빠른 사람
   const me=getMe();
   const card=(c,i)=>{const[t,x,unit,pose]=c,l=x?awSort(x.ids):[],many=l.length>1,mine=!!me&&l.includes(me),p=l.length?players.find(q=>q.id===(mine?me:l[0])):null;
     return`<div class="moc-c${x?'':' none'}${mine?' mine':''}"${many?` onclick="monthTie(${i})" role="button" tabindex="0" aria-expanded="false" id="moc-c-${i}" style="cursor:pointer"`:''}><span class="moc-t">${t}</span>${avHtml(pose)}<div class="moc-no">${p?'#'+esc(p.number):'&nbsp;'}${mine?'<i class="moc-me">나</i>':''}</div><div class="moc-n">${p?esc(p.name):'아직 없음'}</div><div class="moc-m">${many?`외 ${l.length-1}명`:''}</div><div class="moc-v">${x?`${x.val}<small>${unit}</small>`:'&nbsp;'}</div></div>`;};
   const allRow=(c,i)=>c[1]&&c[1].ids.length>1?`<div class="moc-all" id="moc-all-${i}"><div class="moc-all-h"><b>${c[0]} 공동 1위 ${c[1].ids.length}명</b><span>${c[1].val}${c[2]}</span><button type="button" onclick="monthTie(${i})" aria-label="닫기">✕</button></div><div class="moc-chips">${awSort(c[1].ids).map(id=>`<span class="moc-chip${id===me?' me':''}">${esc(aw1(id))}</span>`).join('')}</div></div>`:'';
   const cards=monthCards(m);
-  el.innerHTML=`<div class="mo-nav"><button type="button" class="mo-btn" onclick="monthMove(-1)" aria-label="이전 달">‹</button><span>${m.label}</span><button type="button" class="mo-btn" onclick="monthMove(1)" aria-label="다음 달"${monthOff>=0?' disabled':''}>›</button></div>
+  el.innerHTML=`<div class="mo-nav" style="justify-content:center"><span>${esc(m.label)}</span></div>
     <div class="mo-cnt"><div><b>${m.n+m.left}</b><span>총 경기</span></div><div><b>${m.n}</b><span>진행</span></div><div><b>${m.left}</b><span>남은 경기</span></div></div>
-    ${rows.length?(m.done?'':`<div class="mo-note">아직 확정 전이에요. 지금까지의 1위예요.</div>`)+`<div class="moc">${cards.slice(0,3).map((c,i)=>card(c,i)).join('')}${cards.slice(0,3).map((c,i)=>allRow(c,i)).join('')}${cards.slice(3).map((c,i)=>card(c,i+3)).join('')}${cards.slice(3).map((c,i)=>allRow(c,i+3)).join('')}</div>`+`<button class="btn btn-block btn-share" style="margin-top:12px" onclick="shareMonthImage()">${IC.horn}${m.done?'이미지로 공유하기':'중간 순위 공유하기'}</button>`:'<div class="empty" style="padding:18px 0">이 달은 기록된 경기가 없어요</div>'}`;
+    ${rows.length?(m.done?'':`<div class="mo-note">아직 확정 전이에요. 지금까지의 1위예요.</div>`)+`<div class="moc">${cards.slice(0,3).map((c,i)=>card(c,i)).join('')}${cards.slice(0,3).map((c,i)=>allRow(c,i)).join('')}${cards.slice(3).map((c,i)=>card(c,i+3)).join('')}${cards.slice(3).map((c,i)=>allRow(c,i+3)).join('')}</div>`+`<button class="btn btn-block btn-share" style="margin-top:12px" onclick="shareMonthImage()">${IC.horn}${m.done?'이미지로 공유하기':'중간 순위 공유하기'}</button>`:'<div class="empty" style="padding:18px 0">이 시즌은 기록된 경기가 없어요</div>'}`;
 }
 function monthTie(i){const el=document.getElementById('moc-all-'+i);if(!el)return;const on=!el.classList.contains('open');document.querySelectorAll('#dash-month .moc-all.open').forEach(e=>e.classList.remove('open'));document.querySelectorAll('#dash-month .moc-c.sel').forEach(e=>{e.classList.remove('sel');e.setAttribute('aria-expanded','false');});if(on){el.classList.add('open');const c=document.getElementById('moc-c-'+i);if(c){c.classList.add('sel');c.setAttribute('aria-expanded','true');}}}
-function monthMove(d){monthOff=Math.min(0,(monthOff||0)+d);renderMonth();}
-async function drawMonthImage(off){
+async function drawMonthImage(){
   await cvFonts();
   // 화면의 6칸 카드와 같은 모양 (그림은 포즈의 첫 장면)
-  const m=monthAwards(off),cards=monthCards(m),W=1080,HD=400,CW=317,CH=590,GAP=24,X0=40,Y0=HD+40,H=Y0+CH*2+GAP+110,[c,ctx]=cvNew(W,H);
+  const m=seasonAwards(),cards=monthCards(m),W=1080,HD=400,CW=317,CH=590,GAP=24,X0=40,Y0=HD+40,H=Y0+CH*2+GAP+110,[c,ctx]=cvNew(W,H);
   ctx.fillStyle='#E8EBEE';ctx.fillRect(0,0,W,H);
   ctx.fillStyle=CV.ink;ctx.fillRect(0,0,W,HD);ctx.fillStyle=CV.org;ctx.fillRect(0,0,20,HD);
   ctx.save();ctx.beginPath();ctx.rect(0,0,W,HD);ctx.clip();cvLogo(ctx,620,20,520,'#fff',.06);ctx.restore();
-  cvBrand(ctx,W,120,m.done?'월간 시상':'월간 시상 · 중간 순위');
-  cvText(ctx,`${m.short} 시상`,60,290,{font:`italic 800 150px ${F_DISP}`,fill:'#fff'});
+  cvBrand(ctx,W,120,m.done?'시즌 시상':'시즌 시상 · 중간 순위');
+  cvText(ctx,'시즌 시상',60,290,{font:`italic 800 150px ${F_DISP}`,fill:'#fff'});
   cvText(ctx,`${m.label} · 총 ${m.n+m.left}경기 · 진행 ${m.n} · 남은 ${m.left}`,60,355,{font:`600 36px ${F_TXT}`,fill:m.done?'#C9CED3':'#F2C14E'});
   const ims=await Promise.all(cards.map(cd=>avFrame0(cd[3])));
   cards.forEach((cd,i)=>{
@@ -2386,7 +2381,7 @@ async function drawMonthImage(off){
   cvText(ctx,'GLADIUS ICE HOCKEY CLUB',W/2,H-42,{font:`600 30px ${F_TXT}`,align:'center',fill:'#6B7480'});
   return c;
 }
-function shareMonthImage(){const m=monthAwards(monthOff||0);shareCanvas(n=>drawMonthImage(monthOff||0),`gladius-awards-${m.ym}`,'');}
+function shareMonthImage(){shareCanvas(()=>drawMonthImage(),'gladius-awards-season','');}
 // ── 경기 리포트 ──
 let reportGameId=null;
 function reportData(g){
