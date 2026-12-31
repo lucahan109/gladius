@@ -3236,9 +3236,25 @@ return{open,close,render,start};
 function airOpen(){AIR.open();}
 function airClose(){AIR.close();}
 // ══ GLADIUS NEWS ══ 기사는 저장소의 news.json에 있다(글라디우스 스포츠 데스크가 경기 뒤에 써서 올린다). 앱은 읽어서 보여주기만 한다.
-let news=[],newsFilter='all';
+let news=[],newsFilter='all',pendingNews=_qs.get('n'); // ?n=기사id 로 들어오면 그 기사를 바로 연다
 const NEWS_CAT={report:'MATCH REPORT',preview:'MATCH PREVIEW',rank:'POWER RANKING',locker:'LOCKER ROOM',record:'RECORD WATCH'};
-function newsLoad(){fetch('news.json?t='+Math.floor(Date.now()/3e5)).then(r=>r.ok?r.json():null).then(d=>{if(d&&Array.isArray(d.items)){news=d.items.filter(a=>a&&a.id&&a.title&&Array.isArray(a.body)).sort((a,b)=>String(b.at).localeCompare(String(a.at)));renderNews();}}).catch(()=>{});}
+function newsLoad(){fetch('news.json?t='+Math.floor(Date.now()/3e5)).then(r=>r.ok?r.json():null).then(d=>{if(d&&Array.isArray(d.items)){news=d.items.filter(a=>a&&a.id&&a.title&&Array.isArray(a.body)).sort((a,b)=>String(b.at).localeCompare(String(a.at)));renderNews();}else pendingNews=null;}).catch(()=>{pendingNews=null;});}
+function newsLink(){
+  if(!pendingNews||!news.length||!players.length)return;
+  const id=pendingNews;pendingNews=null;history.replaceState(history.state,'',location.pathname);
+  if(news.some(x=>x.id===id))newsOpen(id);else{newsOpen('');alert('링크의 기사를 찾을 수 없어요. 오래된 기사는 지워질 수 있어요.');}
+}
+function newsShare(id){
+  const a=news.find(x=>x.id===id);if(!a)return;
+  const text=`📰 GLADIUS NEWS\n${a.title}${a.sub?`\n${a.sub}`:''}`,url=`${location.origin}${location.pathname}?n=${encodeURIComponent(a.id)}`;
+  const fallback=()=>{
+    const full=`${text}\n${url}`,manual=()=>prompt('아래 내용을 복사해서 단톡방에 붙여넣어 주세요',full);
+    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(full).then(()=>alert('복사됐어요. 단톡방에 붙여넣어 주세요!')).catch(manual);
+    else manual();
+  };
+  if(navigator.share)navigator.share({text,url}).catch(e=>{if(e&&e.name!=='AbortError')fallback();});
+  else fallback();
+}
 function newsSeen(){try{const v=JSON.parse(localStorage.getItem('gladius_news_seen')||'[]');return Array.isArray(v)?v:[];}catch(e){return[];}}
 function newsMark(id){try{const s=newsSeen();if(!s.includes(id)){s.push(id);localStorage.setItem('gladius_news_seen',JSON.stringify(s.slice(-200)));}}catch(e){}}
 function newsMyNum(){const me=getMe(),p=me&&players.find(x=>x.id===me);return p?String(p.number):'';}
@@ -3246,6 +3262,7 @@ function newsMine(a){const n=newsMyNum();return!!n&&(a.tags||[]).map(String).inc
 function newsDay(at){const d=new Date(at);return isNaN(d)?'':`${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')}`;}
 const newsCat=a=>`<span class="news-cat ${esc(a.cat)}">${esc(NEWS_CAT[a.cat]||'NEWS')}</span>`;
 function renderNews(){
+  newsLink();
   const el=document.getElementById('home-gnews');if(!el)return;   // (home-news는 예전 '홈 소식' 자리 이름이라 renderFeed가 비운다)
   if(!curSeasonId||!news.length){el.innerHTML='';return;}
   const seen=newsSeen(),nw=a=>seen.includes(a.id)?'':'<span class="news-new">NEW</span>',h=news[0],mine=news.filter(newsMine);
@@ -3264,7 +3281,8 @@ function newsOpen(id,filter){
       <div class="by">${newsDay(a.at)} · GLADIUS SPORTS DESK${a.by?` · ${esc(a.by)}`:''}</div>
       ${sc?`<div class="news-sc"><small>${esc(sc.date||'')}${sc.place?` · ${esc(sc.place)}`:''}</small><div><span>${esc(sc.a)}</span><b>${esc(sc.as)} : ${esc(sc.bs)}</b><span>${esc(sc.b)}</span></div></div>`:''}
       ${a.body.map(p=>`<p>${esc(p)}</p>`).join('')}
-      ${(a.tags||[]).length?`<div class="news-tags">${a.tags.map(t=>{const p=players.find(x=>String(x.number)===String(t));return`<span class="${String(t)===n?'me':''}">#${esc(t)}${p?' '+esc(p.name):''}</span>`;}).join('')}</div>`:''}</div>`;
+      ${(a.tags||[]).length?`<div class="news-tags">${a.tags.map(t=>{const p=players.find(x=>String(x.number)===String(t));return`<span class="${String(t)===n?'me':''}">#${esc(t)}${p?' '+esc(p.name):''}</span>`;}).join('')}</div>`:''}
+      <button type="button" class="btn btn-block btn-share" onclick="newsShare('${esc(a.id)}')">${IC.horn}기사 공유하기</button></div>`;
     body.scrollTop=0;document.querySelector('#news-modal .modal').scrollTop=0;renderNews();return;}
   const seen=newsSeen(),list=news.filter(x=>newsFilter==='all'?true:newsFilter==='mine'?newsMine(x):x.cat===newsFilter),cats=[['all','전체'],...(newsMyNum()?[['mine','내 기사']]:[]),['report','경기 리뷰'],['preview','프리뷰'],['rank','랭킹'],['record','기록'],['locker','라커룸']];
   body.innerHTML=`<div class="news-filter">${cats.map(([k,n])=>`<button type="button" class="sh-tab ${newsFilter===k?'on':''}" onclick="newsOpen('','${k}')">${n}</button>`).join('')}</div>
@@ -4890,7 +4908,7 @@ function renderTodo(){
   el.innerHTML=todoGames().slice(0,3).map(g=>`<button class="todo-banner" onclick="openSelfModal('${g.id}')">${avHtml('01')}<span class="todo-txt" style="flex:1"><b>${dayWord(g)} 경기 내 기록을 남겨주세요</b>${esc(fmtWhen(g))} ${esc(g.teamAName)} vs ${esc(g.teamBName)}</span><span class="todo-go">입력하기</span></button>`).join('');
 }
 function autoPrompt(){
-  if(pendingLink||!players.length||!teams.length)return;
+  if(pendingLink||pendingNews||!players.length||!teams.length)return;
   if(!window._authReady||document.querySelector('.modal-bg.open'))return; // 로그인 확인이 끝난 뒤에 띄워야 암호를 다시 묻지 않는다
   const me=getMe();
   // 불참이라고 미리 답한 사람에게는 창을 띄우지 않는다 (홈 배너는 남는다)
